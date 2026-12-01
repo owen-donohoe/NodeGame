@@ -9,7 +9,6 @@ namespace NodeWar.View
         Shadows = 16,
         CrestColour = 256,
         LappingLines = 2048,
-        SecondFoamLayer = 8192,
         Dither = 16384,
     }
 
@@ -17,7 +16,7 @@ namespace NodeWar.View
     public static class WaterFeatures
     {
         public static float WorldToBoard(float cellSize) => 6f / cellSize;
-        public const int All = 32767 & ~(4096 | 512 | 1024 | 1 | 4 | 8 | 32 | 64 | 128); // Retired feature bits stay reserved.
+        public const int All = 32767 & ~(4096 | 512 | 1024 | 1 | 4 | 8 | 32 | 64 | 128 | 8192); // Retired feature bits stay reserved.
         private const GraphicsFeature Medium = GraphicsFeature.SurfaceFoamDistortion
             | GraphicsFeature.CrestColour
             | GraphicsFeature.Dither | GraphicsFeature.LappingLines;

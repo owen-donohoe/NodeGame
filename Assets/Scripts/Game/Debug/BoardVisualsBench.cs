@@ -181,7 +181,6 @@ namespace NodeWar.View
             FeatureToggle(GraphicsFeature.Dither, "Smooth gradients");
             FeatureToggle(GraphicsFeature.Shadows, "Shadows on water");
             FeatureToggle(GraphicsFeature.LappingLines, "Swash lapping");
-            FeatureToggle(GraphicsFeature.SecondFoamLayer, "Double foam");
             Material material = WaterMaterialFactory.Shared();
             GUILayout.Label("Waves");
             MaterialSlider(material, "_NoiseWaveHeight", "Noise wave height", 0f, 1f);

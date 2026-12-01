@@ -147,10 +147,8 @@ namespace NodeWar.UI
             public const string GraphicsRowShadows = "settings-row-shadows";
             public const string GraphicsLappingLines = "settings-lapping-lines";
             public const string GraphicsRowLappingLines = "settings-row-lapping-lines";
-            public const string GraphicsSecondFoamLayer = "settings-second-foam-layer";
-            public const string GraphicsRowSecondFoamLayer = "settings-row-second-foam-layer";
-            public static readonly string[] GraphicsToggles = { GraphicsSurfaceFoamDistortion, GraphicsCrestColour, GraphicsDither, GraphicsShadows, GraphicsLappingLines, GraphicsSecondFoamLayer };
-            public static readonly string[] GraphicsRows = { GraphicsRowSurfaceFoamDistortion, GraphicsRowCrestColour, GraphicsRowDither, GraphicsRowShadows, GraphicsRowLappingLines, GraphicsRowSecondFoamLayer };
+            public static readonly string[] GraphicsToggles = { GraphicsSurfaceFoamDistortion, GraphicsCrestColour, GraphicsDither, GraphicsShadows, GraphicsLappingLines };
+            public static readonly string[] GraphicsRows = { GraphicsRowSurfaceFoamDistortion, GraphicsRowCrestColour, GraphicsRowDither, GraphicsRowShadows, GraphicsRowLappingLines };
             public static readonly string[] All =
             {
                 SettingsAccountStatus,
@@ -178,7 +176,6 @@ namespace NodeWar.UI
                 GraphicsDither, GraphicsRowDither,
                 GraphicsShadows, GraphicsRowShadows,
                 GraphicsLappingLines, GraphicsRowLappingLines,
-                GraphicsSecondFoamLayer, GraphicsRowSecondFoamLayer,
                 SettingsRowSize,
                 SettingsRowFramecap,
                 SettingsRowControls,

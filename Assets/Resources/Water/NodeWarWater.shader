@@ -25,7 +25,6 @@ Shader "NodeWar/Water"
         [HideInInspector] _FoamDistortionQuality("Distortion sine count", Float) = 9
         _SurfaceFoamDistortion("Surface foam distortion", Range(0,10)) = 0.5
         _SurfaceFoamColor("Surface foam (alpha = amount)", Color) = (0.909804,0.956863,1,0.2)
-        [HideInInspector] _DetailNormalSamples("Normal samples", Float) = 1
         _SwellTex("Swell height and derivatives", 2D) = "black" {}
         _ShoreFoamWidth("Shore foam width (cells)", Float) = 0.08
         _ShoreFoamWobble("Shore foam wobble (fraction of width)", Range(0,1)) = 1
@@ -97,7 +96,6 @@ Shader "NodeWar/Water"
             #pragma dynamic_branch _WATER_SHADOWS
             #pragma dynamic_branch _WATER_CREST_COLOUR
             #pragma dynamic_branch _WATER_LAPPING_LINES
-            #pragma dynamic_branch _WATER_SECOND_FOAM_LAYER
             #pragma dynamic_branch _WATER_DITHER
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             ENDHLSL
@@ -117,7 +115,6 @@ Shader "NodeWar/Water"
             #pragma dynamic_branch _WATER_SHADOWS
             #pragma dynamic_branch _WATER_CREST_COLOUR
             #pragma dynamic_branch _WATER_LAPPING_LINES
-            #pragma dynamic_branch _WATER_SECOND_FOAM_LAYER
             #pragma dynamic_branch _WATER_DITHER
             ENDHLSL
         }
@@ -135,7 +132,6 @@ Shader "NodeWar/Water"
             #pragma dynamic_branch _WATER_SHADOWS
             #pragma dynamic_branch _WATER_CREST_COLOUR
             #pragma dynamic_branch _WATER_LAPPING_LINES
-            #pragma dynamic_branch _WATER_SECOND_FOAM_LAYER
             #pragma dynamic_branch _WATER_DITHER
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL

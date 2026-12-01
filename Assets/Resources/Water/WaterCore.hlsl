@@ -23,7 +23,7 @@ float _ShoreWaveDamping, _ShoreMaxAmplitude, _ShoreCalmDistance;
 float _WaveGroupScale, _WaveGroupSpeed, _WaveGroupStrength, _WaveCalmLow, _WaveCalmHigh;
 float _WindDirection, _WindSpread;
 float _ShoreNoiseAmount, _BodyNoiseAmount;
-float _DetailNormalSamples, _FoamDistortionQuality;
+float _FoamDistortionQuality;
 float _SwashDesync, _SwashWetStrength, _SwashSpeed, _SwashRange, _SwashWidth, _SwashOpacity;
 float _WorldToBoard; // Exactly 1 for six-unit board cells.
 float _CellSize, _WaveFadeStart, _WaveFadeEnd, _DetailFadeEnd;
@@ -191,16 +191,6 @@ half4 WaterFragment(Varyings input) : SV_Target
     half4 foam = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex,
         DistortFoam(foamUV) * _FoamTex_ST.xy + _FoamTex_ST.zw);
     half surfaceCoverage = FoamLine(foam.r, _SurfaceFoamWidth);
-#if !defined(_WATER_LITE)
-    if (_WATER_SECOND_FOAM_LAYER)
-    {
-        float2 uv = RotateNoise(input.positionWS.xz * _WorldToBoard * _SurfaceFoamTiling) * 1.618034 + Scroll(_SurfaceFoamSpeed * 0.6, float2(-0.71, 0.7));
-        half4 secondFoam = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex,
-            DistortFoam(uv) * _FoamTex_ST.xy + _FoamTex_ST.zw);
-        foam.g = (foam.g + secondFoam.g) * 0.5;
-        surfaceCoverage = max(surfaceCoverage, FoamLine(secondFoam.r, _SurfaceFoamWidth));
-    }
-#endif
     half noise = foam.g;
     half lake = step(0.125, shore.b);
     half deepLake = lake * (1 - step(0.75, shore.b));
