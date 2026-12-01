@@ -17,7 +17,7 @@ sources:
   - Assets/Scripts/Game/Core/BoardFraming.cs
   - Assets/Scripts/Lobby/Data/InputBindings.cs
   - Assets/Scripts/Lobby/Data/GameSettingsData.cs
-verified: 33ad3190
+verified: e7c52a71
 ---
 
 # Input
