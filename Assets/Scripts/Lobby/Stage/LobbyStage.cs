@@ -764,7 +764,7 @@ namespace NodeWar.Lobby
             GameObject ground = plinths.CreateBlock(parent, name);
             ground.layer = StageLayer;
             ground.transform.localPosition = top;
-            // The 0.9-unit walls extend below the deepest floor at every lobby preset.
+            // The 0.9-unit walls extend below the deepest wave trough, hiding the plinth base.
             ground.transform.localScale = new Vector3(width, 0.9f / PlinthLayout.Height, depth);
             if (pickable)
             {
@@ -777,7 +777,6 @@ namespace NodeWar.Lobby
         }
 
         private const float ShotWaterReach = 45f;
-        // The stage camera looks steeply down onto the glint hotspot; keep glints a faint sparkle.
 
         /// <summary>Water each camera shot can see, so the Social/Guild ocean view gets detailed water.</summary>
         private LobbyLandBounds[] ShotWaterViews()
