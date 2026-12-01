@@ -14,8 +14,8 @@ Shader "NodeWar/Water"
         _BorderOceanStep("Border ocean step", Range(0,1)) = 0.3
         _BorderLakeStep("Border lake step", Range(0,1)) = 0.7
         _BorderNoise("Border noise (cells)", Range(0,1)) = 0.1
-        _BodyStepA("Body blend step A", Range(0,1)) = 0.3
-        _BodyStepB("Body blend step B", Range(0,1)) = 0.65
+        _BodyStepA("Body blend step A", Range(0,1)) = 0.65
+        _BodyStepB("Body blend step B", Range(0,1)) = 0.85
         _DeepLakeEdge("Deep lake rim width (cells)", Range(0.01,1)) = 0.2
         _FoamTex("Surface foam", 2D) = "black" {}
         _SurfaceFoamTiling("Surface foam tiling", Float) = 0.05
@@ -29,7 +29,7 @@ Shader "NodeWar/Water"
         _ShoreFoamWobble("Shore foam wobble (fraction of width)", Range(0,1)) = 1
         _ShoreFoamWobbleScale("Shore foam wobble scale", Float) = 0.04
         _ShoreFoamColor("Shore foam (alpha = strength)", Color) = (1,1,1,0.8)
-        _BodyNoiseAmount("Body noise amount", Float) = 0.25
+        _BodyNoiseAmount("Body noise amount", Float) = 0.1
         _ShoreNoiseAmount("Shore noise amount (cells)", Float) = 0.25
         _SwashDesync("Swash desync", Float) = 1
         _SwashWetStrength("Swash wet strength", Range(0,1)) = 0.15

@@ -41,9 +41,9 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BodyNoiseAmount: 0.25
-    - _BodyStepA: 0.3
-    - _BodyStepB: 0.65
+    - _BodyNoiseAmount: 0.1
+    - _BodyStepA: 0.65
+    - _BodyStepB: 0.85
     - _BorderLakeStep: 0.7
     - _BorderNoise: 0.1
     - _BorderOceanStep: 0.3
