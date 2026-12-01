@@ -45,7 +45,14 @@ namespace NodeWar.Lobby
         /// 7 - adds graphicsQuality.
         /// 8 - current settings schema.
         /// </remarks>
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
+
+        public const int NotificationTypeMask = (1 << 6) - 1;
+        public const int DefaultNotificationTypes = (1 << 0) | (1 << 1) | (1 << 4);
+        public bool notificationsEnabled;
+        public int notificationTypes;
+        public bool analyticsConsent;
+        public bool personalisedOffers;
 
         public const int GraphicsQualityCount = 2;
         private static readonly string[] GraphicsQualityNames = { "Low", "High" };
@@ -147,6 +154,11 @@ namespace NodeWar.Lobby
             {
                 version = CurrentVersion,
 
+                notificationsEnabled = true,
+                notificationTypes = DefaultNotificationTypes,
+                analyticsConsent = false,
+                personalisedOffers = false,
+
                 masterVolume = 0.64f,
                 musicVolume = 0.40f,
                 effectsVolume = 0.78f,
@@ -216,9 +228,22 @@ namespace NodeWar.Lobby
                 source.cameraButtonTarget = 0;
             }
 
+            if (source.version < 9)
+            {
+                source.notificationsEnabled = true;
+                source.notificationTypes = DefaultNotificationTypes;
+                source.analyticsConsent = false;
+                source.personalisedOffers = false;
+            }
+
             return new GameSettingsData
             {
                 version = CurrentVersion,
+
+                notificationsEnabled = source.notificationsEnabled,
+                notificationTypes = source.notificationTypes & NotificationTypeMask,
+                analyticsConsent = source.analyticsConsent,
+                personalisedOffers = source.personalisedOffers,
 
                 masterVolume = Clamp01(source.masterVolume),
                 musicVolume = Clamp01(source.musicVolume),
@@ -255,7 +280,11 @@ namespace NodeWar.Lobby
         /// </summary>
         public static bool Differ(GameSettingsData a, GameSettingsData b)
         {
-            return a.masterVolume != b.masterVolume
+            return a.notificationsEnabled != b.notificationsEnabled
+                || a.notificationTypes != b.notificationTypes
+                || a.analyticsConsent != b.analyticsConsent
+                || a.personalisedOffers != b.personalisedOffers
+                || a.masterVolume != b.masterVolume
                 || a.musicVolume != b.musicVolume
                 || a.effectsVolume != b.effectsVolume
                 || a.colourblindMarks != b.colourblindMarks
@@ -302,6 +331,18 @@ namespace NodeWar.Lobby
 
             source.graphicsQuality = quality;
             return source;
+        }
+
+        public static int EffectiveGraphicsQuality(GameSettingsData settings)
+        {
+            settings = Normalized(settings);
+            return settings.batterySaver ? 0 : settings.graphicsQuality;
+        }
+
+        public static int EffectiveFrameCap(GameSettingsData settings)
+        {
+            settings = Normalized(settings);
+            return settings.batterySaver ? 0 : settings.frameCap;
         }
 
         public static int NextGraphicsQuality(int current) => (ClampGraphicsQuality(current) + 1) % GraphicsQualityCount;

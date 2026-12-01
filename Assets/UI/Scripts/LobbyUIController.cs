@@ -504,7 +504,7 @@ namespace NodeWar.Lobby
 
         private void ApplyLobbySettings(GameSettingsData settings)
         {
-            NodeWar.Core.FrameRateCap.Apply(settings.frameCap);
+            NodeWar.Core.FrameRateCap.Apply(GameSettingsData.EffectiveFrameCap(settings));
             LobbyMotion.SetReduced(settings.reducedMotion);
 
             if (lobbyRoot == null) return;

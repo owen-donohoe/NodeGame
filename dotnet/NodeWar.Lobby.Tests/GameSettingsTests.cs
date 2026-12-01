@@ -15,6 +15,57 @@ namespace NodeWar.Lobby.Tests
     /// </summary>
     public class GameSettingsTests
     {
+        [TestCase(1)] [TestCase(5)] [TestCase(8)]
+        public void VersionNineSeedsOnlyNewPreferences(int version)
+        {
+            var saved = GameSettingsData.CreateDefault();
+            saved.version = version;
+            saved.notificationsEnabled = false;
+            saved.notificationTypes = 0;
+            saved.analyticsConsent = true;
+            saved.personalisedOffers = true;
+            saved.masterVolume = 0.17f;
+            var result = GameSettingsData.Normalized(saved);
+            Assert.IsTrue(result.notificationsEnabled);
+            Assert.AreEqual(19, result.notificationTypes);
+            Assert.IsFalse(result.analyticsConsent);
+            Assert.IsFalse(result.personalisedOffers);
+            Assert.AreEqual(0.17f, result.masterVolume);
+        }
+
+        [Test]
+        public void VersionNinePreservesExplicitChoicesAndMasksUnknownNotificationBits()
+        {
+            var saved = GameSettingsData.CreateDefault();
+            saved.notificationsEnabled = false;
+            saved.notificationTypes = 128 | 4;
+            saved.analyticsConsent = true;
+            saved.personalisedOffers = true;
+            var result = GameSettingsData.Normalized(saved);
+            Assert.IsFalse(result.notificationsEnabled);
+            Assert.AreEqual(4, result.notificationTypes);
+            Assert.IsTrue(result.analyticsConsent);
+            Assert.IsTrue(result.personalisedOffers);
+            saved.notificationTypes = 0;
+            Assert.AreEqual(0, GameSettingsData.Normalized(saved).notificationTypes);
+        }
+
+        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        public void BatterySaverForcesEffectiveValuesAndRestoresStoredChoices(int cap)
+        {
+            var saved = GameSettingsData.CreateDefault();
+            saved.graphicsQuality = 1;
+            saved.frameCap = cap;
+            saved.batterySaver = true;
+            Assert.AreEqual(0, GameSettingsData.EffectiveGraphicsQuality(saved));
+            Assert.AreEqual(0, GameSettingsData.EffectiveFrameCap(saved));
+            Assert.AreEqual(1, saved.graphicsQuality);
+            Assert.AreEqual(cap, saved.frameCap);
+            saved.batterySaver = false;
+            Assert.AreEqual(1, GameSettingsData.EffectiveGraphicsQuality(saved));
+            Assert.AreEqual(cap, GameSettingsData.EffectiveFrameCap(saved));
+        }
+
         // ===== MIGRATION =====
 
         [Test]
@@ -56,7 +107,7 @@ namespace NodeWar.Lobby.Tests
         [TestCase(4)] [TestCase(int.MinValue)] [TestCase(int.MaxValue)]
         public void GraphicsQualityClampsDefaultsAndCyclesBetweenTwoTiers(int tier)
         {
-            Assert.AreEqual(8, GameSettingsData.CurrentVersion);
+            Assert.AreEqual(9, GameSettingsData.CurrentVersion);
             Assert.AreEqual(2, GameSettingsData.GraphicsQualityCount);
             Assert.AreEqual(GameSettingsData.DefaultGraphicsQuality, GameSettingsData.CreateDefault().graphicsQuality);
             Assert.AreEqual(GameSettingsData.DefaultGraphicsQuality, GameSettingsData.Normalized(default).graphicsQuality);
@@ -515,7 +566,7 @@ namespace NodeWar.Lobby.Tests
         [Test]
         public void OlderControlsMigrateWithoutResettingPreferences()
         {
-            Assert.AreEqual(8, GameSettingsData.CurrentVersion);
+            Assert.AreEqual(9, GameSettingsData.CurrentVersion);
             GameSettingsData stored = GameSettingsData.CreateDefault();
             stored.version = 5;
             System.Array.Resize(ref stored.inputBindings, 13);
