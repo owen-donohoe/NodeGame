@@ -155,7 +155,6 @@ namespace NodeWar.Lobby
                 else controlsOpen.style.display = DisplayStyle.None;
             }
 
-
             Load();
         }
 
@@ -364,8 +363,6 @@ namespace NodeWar.Lobby
             if (graphicsLabel != null) graphicsLabel.text = GameSettingsData.GraphicsQualityLabel(graphicsIndex);
         }
 
-
-
         private void UpdateSizeLabel()
         {
             if (sizeLabel == null) return;
@@ -410,13 +407,11 @@ namespace NodeWar.Lobby
             captured.frameCap = frameCapIndex;
             captured.graphicsQuality = graphicsIndex;
 
-
             captured.cameraSpeed = ReadSlider(cameraSlider, current.cameraSpeed);
             captured.confirmEachCommand = ReadSwitch(confirmSwitch, current.confirmEachCommand);
 
             captured.haptics = ReadSwitch(hapticsSwitch, current.haptics);
             captured.batterySaver = ReadSwitch(batterySwitch, current.batterySaver);
-
 
             return GameSettingsData.Normalized(captured);
         }

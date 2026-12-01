@@ -46,6 +46,15 @@ struct Varyings
 float2 RotateNoise(float2 uv) { return float2(0.831954 * uv.x - 0.554844 * uv.y, 0.554844 * uv.x + 0.831954 * uv.y); }
 float2 UnrotateNoise(float2 uv) { return float2(0.831954 * uv.x + 0.554844 * uv.y, -0.554844 * uv.x + 0.831954 * uv.y); }
 float2 Scroll(float speed, float2 direction) { return frac(_Time.y * speed * direction); }
+// Shared explicit-LOD pair; callers choose height, gradient or group-noise normalization.
+void SampleSwellPairLod(float2 uv, float speed, out float4 a, out float4 b)
+{
+    a = SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex,
+        (uv + Scroll(speed, float2(0.6, 0.8))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0);
+    b = SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex,
+        (RotateNoise(uv) * 1.618034 + Scroll(speed, float2(-0.8, 0.6))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0);
+}
+
 half4 Shore(float2 uv)
 {
     // Body ID stays categorical; only deep lake keeps its unfiltered inward mix.
@@ -100,7 +109,6 @@ Varyings WaterVertex(Attributes input)
     float2 xz = position.xz;
     output.shoreUV = (xz - _ShoreST.xy) * _ShoreST.zw;
     float3 tangent = float3(1, 0, 0), binormal = float3(0, 0, 1);
-    output.crest = 0;
     float4 shoreVertex = SAMPLE_TEXTURE2D_LOD(_ShoreTex, sampler_ShoreTex, output.shoreUV, 0);
     if (_ShoreBlend < 1) shoreVertex = lerp(SAMPLE_TEXTURE2D_LOD(_ShorePrevTex, sampler_ShorePrevTex, output.shoreUV, 0), shoreVertex, _ShoreBlend);
     float damping = _ShoreWaveDamping <= 0 ? 1 : pow(saturate(shoreVertex.r * 2), _ShoreWaveDamping);
@@ -108,8 +116,8 @@ Varyings WaterVertex(Attributes input)
     float shoreLimit = lerp(_ShoreMaxAmplitude, 1e4, smoothstep(0, max(_ShoreCalmDistance, 0.001), shoreVertex.r * 3));
 #if !defined(_WATER_HIGH)
     float2 waveUV = xz * _WorldToBoard * _NoiseWaveScale;
-    float4 swellA = SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex, (waveUV + Scroll(_NoiseWaveSpeed, float2(0.6, 0.8))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0);
-    float4 swellB = SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex, (RotateNoise(waveUV) * 1.618034 + Scroll(_NoiseWaveSpeed, float2(-0.8, 0.6))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0);
+    float4 swellA, swellB;
+    SampleSwellPairLod(waveUV, _NoiseWaveSpeed, swellA, swellB);
     float heightScale = min(max(_NoiseWaveHeight, 0) * damping, max(shoreLimit, 0));
     float height = swellA.r + swellB.r - 1;
     position.y += height * heightScale / _WorldToBoard;
@@ -123,8 +131,9 @@ Varyings WaterVertex(Attributes input)
     amplitudeSum += (_WaveC.z * _WaveC.w + _WaveD.z * _WaveD.w) * _WaveScale / 6.2831853;
     steepnessSum += _WaveC.z + _WaveD.z;
     float2 groupUV = xz * _WorldToBoard * _WaveGroupScale;
-    float groupNoise = (SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex, (groupUV + Scroll(_WaveGroupSpeed, float2(0.6, 0.8))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0).r
-        + SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex, (RotateNoise(groupUV) * 1.618034 + Scroll(_WaveGroupSpeed, float2(-0.8, 0.6))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0).r) * 0.5;
+    float4 swellA, swellB;
+    SampleSwellPairLod(groupUV, _WaveGroupSpeed, swellA, swellB);
+    float groupNoise = (swellA.r + swellB.r) * 0.5;
     // Calm patches: dark noise flattens the waves, light noise leaves them at full height.
     float groupAmount = lerp(1, smoothstep(_WaveCalmLow, max(_WaveCalmHigh, _WaveCalmLow + 0.01), groupNoise), _WaveGroupStrength);
     float waveScale = min(_WaveSteepnessScale * groupAmount, 0.95 / max(steepnessSum, 0.0001));

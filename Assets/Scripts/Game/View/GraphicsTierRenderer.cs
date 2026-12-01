@@ -41,7 +41,7 @@ namespace NodeWar.View
             runtime.renderScale = preset.RenderScale;
             runtime.msaaSampleCount = preset.MsaaSamples;
             runtime.shadowDistance = authoredShadowDistance;
-            // FSR 1 only acts below full render scale; it restores edges the downscaled Low tier blur.
+            // FSR 1 only acts below full render scale; it restores edges blurred by Low's downscaling.
             runtime.upscalingFilter = !preset.IsHigh && UseFsr ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
             runtime.fsrOverrideSharpness = true;
             runtime.fsrSharpness = FsrSharpness;

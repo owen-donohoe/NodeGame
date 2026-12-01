@@ -216,10 +216,6 @@ namespace NodeWar.View
             GUILayout.EndArea();
         }
 
-
-
-
-
         private static void MaterialSlider(Material material, string property, string label,
             float min, float max, bool integer = false, bool alpha = false)
         {
@@ -322,7 +318,7 @@ namespace NodeWar.View
         {
             if (WaterQuality.Override != tierOverride) return;
             WaterQuality.Override = -1;
-            WaterSurfaceView.RefreshAll();
+            WaterQuality.Apply();
         }
 
         private void OnDestroy() => ReleaseBoard();

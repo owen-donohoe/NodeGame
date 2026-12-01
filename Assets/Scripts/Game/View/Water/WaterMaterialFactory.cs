@@ -14,15 +14,16 @@ namespace NodeWar.View
             if (--resourceUsers == 0) ResetTextures();
         }
         private static Material fallback, runtime, far;
-        private static int runtimeTier = -1;
 
-        private static readonly HashSet<int> warmedModes = new HashSet<int>();
+        private static int warmedTiers;
 
         /// <summary>Warm the selected local tier and its URP pass variants.</summary>
         public static void WarmCurrentTier()
         {
             int tier = WaterQuality.Current;
-            if (!warmedModes.Add(tier)) return;
+            int bit = 1 << tier;
+            if ((warmedTiers & bit) != 0) return;
+            warmedTiers |= bit;
             var variants = new ShaderVariantCollection { name = "Board water warm-up" };
             Shader water = Runtime.shader;
             var keywords = new List<string>();
@@ -56,13 +57,10 @@ namespace NodeWar.View
         }
         public static Material ForQuality(bool isHigh)
         {
-            int tier = isHigh ? 1 : 0;
-            if (runtime == null || tier != runtimeTier)
-            {
-                RecreateRuntime();
-                runtimeTier = tier;
-            }
+            if (runtime == null)
+                runtime = new Material(Shared()) { name = "NodeWarWater runtime", hideFlags = HideFlags.HideAndDontSave };
             else runtime.CopyPropertiesFromMaterial(Shared()); // Keep deliberate bench edits live.
+            // CopyPropertiesFromMaterial also copies keywords; always apply the tier afterward.
             if (isHigh) runtime.EnableKeyword("_WATER_HIGH");
             else runtime.DisableKeyword("_WATER_HIGH");
             return runtime;
@@ -70,13 +68,7 @@ namespace NodeWar.View
 
         public static Material Runtime => runtime != null ? runtime : ForQuality(WaterQuality.IsHigh);
 
-        public static Material RecreateRuntime()
-        {
-            if (runtime != null) Release(runtime);
-            // Render state belongs to this runtime copy; bench edits deliberately target Shared().
-            runtime = new Material(Shared()) { name = "NodeWarWater runtime", hideFlags = HideFlags.HideAndDontSave };
-            return runtime;
-        }
+        internal static Material FarMaterial => far != null ? far : Far();
 
         public static Material Far()
         {
@@ -95,45 +87,13 @@ namespace NodeWar.View
             fallback = asset != null ? new Material(asset) : new Material(shader);
             fallback.name = "NodeWarWater tuning";
             fallback.hideFlags = HideFlags.HideAndDontSave;
-            if (asset != null)
-            {
-                // The shipped material serializes the previous defaults. Migrate only those
-                // known values, preserving deliberate artist overrides and assigned textures.
-                var defaults = new Material(shader);
-                void MigrateFloat(string property, float previous)
-                {
-                    if (Mathf.Approximately(fallback.GetFloat(property), previous))
-                        fallback.SetFloat(property, defaults.GetFloat(property));
-                }
-                void MigrateWave(string property, Vector4 previous)
-                {
-                    if (fallback.GetVector(property) == previous)
-                        fallback.SetVector(property, defaults.GetVector(property));
-                }
-                MigrateFloat("_SwashSpeed", 0.25f);
-                MigrateFloat("_SwashOpacity", 0.85f);
-                MigrateFloat("_SwashWidth", 0.08f);
-                MigrateFloat("_SurfaceFoamWidth", 0.07f);
-                MigrateFloat("_ShoreWaveDamping", 1f);
-                MigrateFloat("_WaveScale", 1.5f);
-                MigrateFloat("_BodyStepA", 0.25f);
-                MigrateFloat("_BodyStepB", 0.6f);
-                MigrateWave("_WaveB", new Vector4(0.422618f, 0.906308f, 0.22f, 11));
-                MigrateWave("_WaveC", new Vector4(-0.766044f, 0.642788f, 0.14f, 6));
-                MigrateWave("_WaveD", new Vector4(-0.422618f, -0.906308f, 0.1f, 3.5f));
-                // Deep-lake defaults (user-tuned): the rim tween and the solid deep-lake colour.
-                Color previousDeepLake = new Color(0.243137f, 0.560784f, 0.819608f, 1f);
-                foreach (string property in new[] { "_DeepLakeShallowColor", "_DeepLakeDeepColor" })
-                    if (fallback.GetColor(property) == previousDeepLake)
-                        fallback.SetColor(property, defaults.GetColor(property));
-                Release(defaults);
-            }
+
             return fallback;
         }
 
-        public static bool NeedsFoam(Material material, string slot)
+        public static bool NeedsFoam(Material material)
         {
-            Texture texture = material.GetTexture(slot);
+            Texture texture = material.GetTexture("_FoamTex");
             return texture == null || texture == Texture2D.blackTexture || texture.name == "black";
         }
 
@@ -179,14 +139,13 @@ namespace NodeWar.View
             if (surfaceFoam != null) Release(surfaceFoam);
             if (swell != null) Release(swell);
             surfaceFoam = swell = null;
-            warmedModes.Clear();
+            warmedTiers = 0;
             if (fallback != null) Release(fallback);
             fallback = null;
             if (far != null) Release(far);
             far = null;
             if (runtime != null) Release(runtime);
             runtime = null;
-            runtimeTier = -1;
         }
     }
 }

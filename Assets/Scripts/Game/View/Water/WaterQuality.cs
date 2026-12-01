@@ -24,6 +24,7 @@ namespace NodeWar.View
             GraphicsTierRenderer.Apply(tier);
             WaterMaterialFactory.ForQuality(WaterTierSettings.For(tier).IsHigh);
             WaterMaterialFactory.Far();
+            WaterMaterialFactory.WarmCurrentTier();
             WaterSurfaceView.RefreshActive();
         }
 
