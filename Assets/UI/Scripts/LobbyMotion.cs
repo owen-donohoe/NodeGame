@@ -6,6 +6,8 @@ namespace NodeWar.Lobby
     public static class LobbyMotion
     {
         public const float PageSeconds = 0.350f;
+        public const float SettingsOpenSeconds = 0.200f;
+        public const float SettingsClosedScale = 0.94f;
         public const float LongSeconds = 0.420f;
         public const float OpenSeconds = 0.300f;
         public const float CloseSeconds = 0.140f;

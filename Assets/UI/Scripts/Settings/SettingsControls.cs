@@ -7,12 +7,11 @@ namespace NodeWar.Lobby
 {
     public sealed class SettingsSection : VisualElement
     {
-        public VisualElement Card
-        {
-            get;
-        }
- = new VisualElement();
+
+        public VisualElement Card { get; } = new VisualElement();
+
         public override VisualElement contentContainer => Card;
+
         public SettingsSection(string title)
         {
             AddToClassList("st-section");
@@ -25,18 +24,13 @@ namespace NodeWar.Lobby
     }
     public class NavRow : PaperButton
     {
-        public Label Value
-        {
-            get;
-        }
- = new Label();
-        public Label Note
-        {
-            get;
-        }
- = new Label();
+
+        public Label Value { get; } = new Label();
+
+        public Label Note { get; } = new Label();
+
         public NavRow(string label, Action action = null, string value = "", bool external = false,
-            LobbyIconKind icon = LobbyIconKind.None) : base(action)
+            LobbyIconKind icon = LobbyIconKind.None, bool disclosure = true) : base(action)
         {
             AddToClassList("ui-reset-button");
             AddToClassList("st-row");
@@ -57,8 +51,9 @@ namespace NodeWar.Lobby
             Value.AddToClassList("st-row__value");
             Add(Value);
             var arrow = new LobbyIcon(external ? LobbyIconKind.External : LobbyIconKind.ChevronRight, LobbyIconContext.InlineText);
-            Add(arrow);
+            if (disclosure) Add(arrow);
         }
+
         public void SetAvailable(bool available, string note = "")
         {
             SetEnabled(available);
@@ -69,6 +64,7 @@ namespace NodeWar.Lobby
     }
     public sealed class NavCard : NavRow
     {
+
         public NavCard(string title, Action action, LobbyIconKind icon) : base(title, action, icon: icon)
         {
             AddToClassList("st-nav-card");
@@ -79,6 +75,7 @@ namespace NodeWar.Lobby
     {
         private readonly LobbyToggle toggle;
         private readonly Label state;
+
         public SwitchRow(string label, bool value, Action<bool> changed, string helper = "", bool available = true)
         {
             AddToClassList("ui-reset-button");
@@ -112,6 +109,7 @@ namespace NodeWar.Lobby
             SetEnabled(available);
             EnableInClassList("st-row--disabled", !available);
         }
+
         public void SetValue(bool value)
         {
             toggle.Value = value;
@@ -121,6 +119,7 @@ namespace NodeWar.Lobby
     }
     public sealed class SegmentedRow : VisualElement
     {
+
         public SegmentedRow(string label, IReadOnlyList<string> options, int selected, Action<int> changed,
             bool available = true, string note = "")
         {
@@ -161,6 +160,7 @@ namespace NodeWar.Lobby
     }
     public sealed class PickerRow : NavRow
     {
+
         public PickerRow(string label, IReadOnlyList<string> options, int selected, Action<int> changed, LobbySheet sheet)
             : base(label, value: selected >= 0 && selected < options.Count ? options[selected] : "")
         {
@@ -196,6 +196,14 @@ namespace NodeWar.Lobby
                 };
                 cancel.AddToClassList("mk-btn");
                 content.Add(cancel);
+                Action<VisualElement> onClosed = null;
+                onClosed = closed =>
+                {
+                    if (closed != content) return;
+                    sheet.Closed -= onClosed;
+                    Focus();
+                };
+                sheet.Closed += onClosed;
                 sheet.Open(content);
                 cancel.Focus();
             };
@@ -203,6 +211,7 @@ namespace NodeWar.Lobby
     }
     public sealed class SliderRow : VisualElement
     {
+
         public SliderRow(string label, float min, float max, float step, float value, string unit, Action<float> changed)
         {
             AddToClassList("st-row");
@@ -242,6 +251,7 @@ namespace NodeWar.Lobby
     public sealed class ChecklistAccordion : VisualElement
     {
         private readonly Label disabledNote = new Label();
+
         public ChecklistAccordion(string title, IReadOnlyList<string> labels, IReadOnlyList<string> shortLabels,
             int mask, Action<int> changed, bool available, string note)
         {
@@ -280,6 +290,7 @@ namespace NodeWar.Lobby
             Add(disabledNote);
             SetAvailable(available);
         }
+
         public void SetAvailable(bool available)
         {
             SetEnabled(available);
@@ -289,6 +300,7 @@ namespace NodeWar.Lobby
     }
     public sealed class DangerRow : NavRow
     {
+
         public DangerRow(string label, Action confirm, string helper = "") : base(label, confirm)
         {
             AddToClassList("st-row--danger");

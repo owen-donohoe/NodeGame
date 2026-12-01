@@ -3,6 +3,7 @@ namespace NodeWar.Lobby
 {
     public static class SettingsSummary
     {
+
         public static string Summarize(IReadOnlyList<string> labels, int mask)
         {
             var first = new List<string>();

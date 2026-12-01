@@ -43,7 +43,7 @@ namespace NodeWar.Lobby
             new Icon(LobbyIconKind.User, "Settings", "User", At(LobbyIconContext.InlineText, "Settings rows")),
             new Icon(LobbyIconKind.ChevronRight, "Settings", "ChevronRight", At(LobbyIconContext.InlineText, "Settings rows")),
             Retired(LobbyIconKind.Shop), Retired(LobbyIconKind.Spark), Retired(LobbyIconKind.Smile),
-            Retired(LobbyIconKind.Envelope), Retired(LobbyIconKind.Flag), Retired(LobbyIconKind.Hat),
+            new Icon(LobbyIconKind.Envelope, "Settings", "Email", At(LobbyIconContext.InlineText, "Account provider")), Retired(LobbyIconKind.Flag), Retired(LobbyIconKind.Hat),
             Retired(LobbyIconKind.Diamond), Retired(LobbyIconKind.Pip), Retired(LobbyIconKind.Alert), Retired(LobbyIconKind.Capture),
             Retired(LobbyIconKind.SuitTreeAvailable), Retired(LobbyIconKind.SuitTreeOwned), Retired(LobbyIconKind.SuitTreeEquipped), Retired(LobbyIconKind.SuitTreeLocked),
             new Icon(LobbyIconKind.Tools, "Nav bar", "Loadout", At(LobbyIconContext.NavBar, "Loadout navigation button"), At(LobbyIconContext.Home, "Testing mode label")),
