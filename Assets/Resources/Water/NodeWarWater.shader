@@ -17,8 +17,6 @@ Shader "NodeWar/Water"
         _BodyStepA("Body blend step A", Range(0,1)) = 0.3
         _BodyStepB("Body blend step B", Range(0,1)) = 0.65
         _DeepLakeEdge("Deep lake rim width (cells)", Range(0.01,1)) = 0.2
-        _HorizonColor("Horizon", Color) = (0.54902,0.560784,0.85098,1)
-        _HorizonDistance("Horizon exponent", Float) = 4
         _FoamTex("Surface foam", 2D) = "black" {}
         _SurfaceFoamTiling("Surface foam tiling", Float) = 0.05
         _SurfaceFoamDirection("Surface foam direction (turns)", Range(0,1)) = 0.09
@@ -29,15 +27,6 @@ Shader "NodeWar/Water"
         _SurfaceFoamColor("Surface foam (alpha = amount)", Color) = (0.909804,0.956863,1,0.2)
         [HideInInspector] _DetailNormalSamples("Normal samples", Float) = 1
         _SwellTex("Swell height and derivatives", 2D) = "black" {}
-        _NormalsScale("Normals scale", Float) = 0.4
-        _NormalsSpeed("Normals speed", Float) = 0.04
-        _NormalsStrength("Normals strength", Range(0,2)) = 0.6
-        _Smoothness("Smoothness", Range(0,1)) = 0.6
-        _Hardness("Specular hardness", Range(0,1)) = 0.5
-        _GlintElevation("Glint elevation (degrees)", Range(0,90)) = 12
-        _GlintFollowCamera("Glint follows camera (0 = scene sun)", Range(0,1)) = 1
-        _GlintStrength("Glint strength", Range(0,1)) = 0.5
-        _SpecularColor("Specular", Color) = (0.909804,0.956863,1,1)
         _ShoreFoamWidth("Shore foam width (cells)", Float) = 0.08
         _ShoreFoamWobble("Shore foam wobble (fraction of width)", Range(0,1)) = 1
         _ShoreFoamWobbleScale("Shore foam wobble scale", Float) = 0.04
@@ -81,11 +70,6 @@ Shader "NodeWar/Water"
         _CrestStrength("Crest strength", Range(0,1)) = 0.2
         _CrestThreshold("Crest threshold", Range(0,0.99)) = 0.6
         _CrestSharpness("Crest sharpness", Float) = 2.5
-        _ReflectionStrength("Reflection strength", Range(0,1)) = 0.6
-        _ReflectionMin("Reflection floor", Range(0,1)) = 0.25
-        _ReflectionSteps("Reflection steps (0 = smooth)", Range(0,16)) = 0
-        _MacroNormalsScale("Macro normals scale", Float) = 0.04
-        _MacroNormalsStrength("Macro normals strength", Range(0,2)) = 0.8
         [NoScaleOffset] _ShoreTex("Shore field", 2D) = "white" {}
         [NoScaleOffset] _ShorePrevTex("Previous shore field", 2D) = "white" {}
         _ShoreBlend("Shore blend", Range(0,1)) = 1
@@ -97,7 +81,6 @@ Shader "NodeWar/Water"
         ZWrite On
         Cull Back
         HLSLINCLUDE
-        #define _REFLECTION_PROBE_BOX_PROJECTION 1
         #include "WaterCore.hlsl"
         ENDHLSL
         Pass
@@ -111,12 +94,7 @@ Shader "NodeWar/Water"
             #pragma multi_compile_local _ _WATER_LITE
             #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
             #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
-            #pragma dynamic_branch _WATER_HORIZON_FRESNEL
-            #pragma dynamic_branch _WATER_SPECULAR
             #pragma dynamic_branch _WATER_SHADOWS
-            #pragma dynamic_branch _WATER_DETAIL_NORMALS
-            #pragma dynamic_branch _WATER_MACRO_NORMALS
-            #pragma dynamic_branch _WATER_REFLECTIONS
             #pragma dynamic_branch _WATER_CREST_COLOUR
             #pragma dynamic_branch _WATER_LAPPING_LINES
             #pragma dynamic_branch _WATER_SECOND_FOAM_LAYER
@@ -136,12 +114,7 @@ Shader "NodeWar/Water"
             #pragma multi_compile_local _ _WATER_LITE
             #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
             #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
-            #pragma dynamic_branch _WATER_HORIZON_FRESNEL
-            #pragma dynamic_branch _WATER_SPECULAR
             #pragma dynamic_branch _WATER_SHADOWS
-            #pragma dynamic_branch _WATER_DETAIL_NORMALS
-            #pragma dynamic_branch _WATER_MACRO_NORMALS
-            #pragma dynamic_branch _WATER_REFLECTIONS
             #pragma dynamic_branch _WATER_CREST_COLOUR
             #pragma dynamic_branch _WATER_LAPPING_LINES
             #pragma dynamic_branch _WATER_SECOND_FOAM_LAYER
@@ -159,12 +132,7 @@ Shader "NodeWar/Water"
             #pragma multi_compile_local _ _WATER_LITE
             #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
             #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
-            #pragma dynamic_branch _WATER_HORIZON_FRESNEL
-            #pragma dynamic_branch _WATER_SPECULAR
             #pragma dynamic_branch _WATER_SHADOWS
-            #pragma dynamic_branch _WATER_DETAIL_NORMALS
-            #pragma dynamic_branch _WATER_MACRO_NORMALS
-            #pragma dynamic_branch _WATER_REFLECTIONS
             #pragma dynamic_branch _WATER_CREST_COLOUR
             #pragma dynamic_branch _WATER_LAPPING_LINES
             #pragma dynamic_branch _WATER_SECOND_FOAM_LAYER

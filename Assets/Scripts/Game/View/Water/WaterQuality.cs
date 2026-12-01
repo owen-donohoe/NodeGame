@@ -8,8 +8,8 @@ namespace NodeWar.View
         /// <summary>Low=0, Medium=1, High=2, Ultra=3, Custom=4; -1 follows the profile.</summary>
         public static int Override = -1;
         public static int CustomFeatures = -1, CustomWaves = -1;
-        private static readonly GraphicsFeature[] flags = { GraphicsFeature.SurfaceFoamDistortion, GraphicsFeature.HorizonFresnel, GraphicsFeature.Specular, GraphicsFeature.Shadows, GraphicsFeature.DetailNormals, GraphicsFeature.MacroNormals, GraphicsFeature.Reflections, GraphicsFeature.CrestColour, GraphicsFeature.LappingLines, GraphicsFeature.SecondFoamLayer, GraphicsFeature.Dither };
-        private static readonly string[] keywords = { "_WATER_SURFACE_FOAM_DISTORTION", "_WATER_HORIZON_FRESNEL", "_WATER_SPECULAR", "_WATER_SHADOWS", "_WATER_DETAIL_NORMALS", "_WATER_MACRO_NORMALS", "_WATER_REFLECTIONS", "_WATER_CREST_COLOUR", "_WATER_LAPPING_LINES", "_WATER_SECOND_FOAM_LAYER", "_WATER_DITHER" };
+        private static readonly GraphicsFeature[] flags = { GraphicsFeature.SurfaceFoamDistortion, GraphicsFeature.Shadows, GraphicsFeature.CrestColour, GraphicsFeature.LappingLines, GraphicsFeature.SecondFoamLayer, GraphicsFeature.Dither };
+        private static readonly string[] keywords = { "_WATER_SURFACE_FOAM_DISTORTION", "_WATER_SHADOWS", "_WATER_CREST_COLOUR", "_WATER_LAPPING_LINES", "_WATER_SECOND_FOAM_LAYER", "_WATER_DITHER" };
         private static GameSettingsData Settings => PlayerProfile.Instance != null ? PlayerProfile.Instance.Settings : GameSettingsData.CreateDefault();
         public static int Current => Override >= 0 ? Mathf.Clamp(Override, 0, 4) : Settings.graphicsQuality;
         public static int Features => Current == 4 ? (Override == 4 && CustomFeatures >= 0 ? CustomFeatures : Settings.graphicsFeatures) & WaterFeatures.All : WaterFeatures.FeaturesFor(Current);
@@ -34,7 +34,6 @@ namespace NodeWar.View
             Material material = WaterMaterialFactory.ForQuality(features, Waves, Current);
             if (Current == 0) material.EnableKeyword("_WATER_LITE"); else material.DisableKeyword("_WATER_LITE");
             material.SetFloat("_FoamDistortionQuality", Current == 1 ? 2 : 9);
-            material.SetFloat("_Hardness", 0); // Broad, soft specular on every full tier.
             material.SetFloat("_DetailNormalSamples", Current == 3 ? 2 : 1);
             WaterMaterialFactory.Far();
             WaterSurfaceView.RefreshActive();

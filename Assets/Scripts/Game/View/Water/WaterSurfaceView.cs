@@ -15,16 +15,11 @@ namespace NodeWar.View
         private static readonly ProfilerMarker BakeMarker = new ProfilerMarker("Water.ShoreBake");
         private static readonly ProfilerMarker UploadMarker = new ProfilerMarker("Water.ShoreUpload");
         private static readonly ProfilerMarker MeshMarker = new ProfilerMarker("Water.MeshRebuild");
-        private static readonly ProfilerMarker ProbeMarker = new ProfilerMarker("Water.ProbeSubmit");
-        /// <summary>Per-view glint strength; negative uses the shared material. The lobby's steep camera
-        /// looks straight at the glint hotspot, so it runs much lower than the board.</summary>
-        public float GlintStrengthOverride = -1f;
 
         public static double LastBakeMs { get; private set; }
         public static double LastUploadMs { get; private set; }
         public static double LastMeshMs { get; private set; }
-        public static double LastProbeMs { get; private set; }
-        public static string PlacementTimings => $"Water ms ({LastBakePath}): bake {LastBakeMs:F2}, upload {LastUploadMs:F2}, mesh {LastMeshMs:F2}, probe submit {LastProbeMs:F2}";
+        public static string PlacementTimings => $"Water ms ({LastBakePath}): bake {LastBakeMs:F2}, upload {LastUploadMs:F2}, mesh {LastMeshMs:F2}";
         private static double Milliseconds(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
         private int Padding => WaterFeatures.PaddingFor(WaterQuality.Current);
         private int meshPadding;
@@ -35,12 +30,7 @@ namespace NodeWar.View
         private TerrainType[] terrain;
         private MaterialPropertyBlock properties;
         private Vector4 shoreST;
-        private ReflectionProbe reflectionProbe;
         private BoardTerrainView boardView;
-        private bool probeDirty;
-        private float probeNotBefore, lastProbeAt = float.NegativeInfinity;
-        private int probeRenderId = -1;
-        private int reflectionLayers = -1;
         private Mesh mesh;
         private MeshFilter filter;
         private MeshRenderer surfaceRenderer;
@@ -81,7 +71,6 @@ namespace NodeWar.View
             surfaceRenderer.sharedMaterials = new[] { WaterMaterialFactory.Runtime, WaterMaterialFactory.Far() };
             ApplyProperties();
             int next = WaterFeatures.SubdivisionsFor(WaterQuality.Current, WaterQuality.Waves, WaterMaterialFactory.Runtime.GetFloat("_WaveScale"), scale);
-            RefreshProbe();
             surfaceRenderer.receiveShadows = WaterQuality.Has(GraphicsFeature.Shadows);
             WaterMaterialFactory.WarmCurrentTier();
             if (next == subdivisions && meshPadding == Padding) return;
@@ -90,19 +79,18 @@ namespace NodeWar.View
             if (terrain != null) RebuildMesh(terrain);
         }
 
-        public void Initialize(int columns, int rowCount, float cellScale, float y, int skirtCells = 40, ShoreRectangle[] landRectangles = null, int reflectionLayers = -1)
+        public void Initialize(int columns, int rowCount, float cellScale, float y, int skirtCells = 40, ShoreRectangle[] landRectangles = null)
         {
             if (!ownsSharedResources)
             {
                 WaterMaterialFactory.RetainResources();
                 ownsSharedResources = true;
             }
-            // The board leaves water on Default, so it moves to Water (the probe skips that layer).
-            // An owner that chose a layer keeps it, so camera and probe masks remain owner-controlled.
+            // Default board water moves to Water for camera visibility.
+            // An owner that chose a layer keeps its camera-mask choice.
             int waterLayer = LayerMask.NameToLayer("Water");
             if (waterLayer >= 0 && gameObject.layer == 0) gameObject.layer = waterLayer;
             boardView = GetComponentInParent<BoardTerrainView>();
-            this.reflectionLayers = reflectionLayers;
             cols = columns; rows = rowCount; scale = cellScale; surfaceY = y;
             this.skirtCells = skirtCells;
             shoreWorkspace = new ShoreField.Workspace(cols, rows, rectangles: landRectangles);
@@ -123,14 +111,13 @@ namespace NodeWar.View
             surfaceRenderer.shadowCastingMode = ShadowCastingMode.Off;
             surfaceRenderer.receiveShadows = WaterQuality.Has(GraphicsFeature.Shadows);
             WaterMaterialFactory.WarmCurrentTier();
-            RefreshProbe();
         }
 
         public void SetTerrain(TerrainType[] resolved, bool fullRebake = false)
         {
             if (requestVersion > 0 && SameTerrain(resolved)) return;
             ShoreField.Validate(cols, rows, resolved, 16, 4);
-            LastBakeMs = LastUploadMs = LastMeshMs = LastProbeMs = 0;
+            LastBakeMs = LastUploadMs = LastMeshMs = 0;
             LastBakePath = "pending";
             System.Array.Copy(resolved, terrain, terrain.Length);
             requestVersion++;
@@ -140,8 +127,6 @@ namespace NodeWar.View
                 meshPadding = Padding;
                 RebuildMesh(resolved);
             }
-            probeDirty = true;
-            probeNotBefore = Time.unscaledTime + 1.5f;
             StartBake();
         }
 
@@ -179,8 +164,6 @@ namespace NodeWar.View
             if (!changed) return;
             System.Array.Copy(next, rectangles, next.Length);
             requestVersion++;
-            probeDirty = true;
-            probeNotBefore = Time.unscaledTime + 1.5f;
             StartBake();
         }
 
@@ -303,7 +286,6 @@ namespace NodeWar.View
             properties.SetFloat("_WorldToBoard", WaterFeatures.WorldToBoard(scale));
             properties.SetFloat("_WaveFadeEnd", Mathf.Min(Padding, WaterMaterialFactory.Runtime.GetFloat("_WaveFadeEnd")));
             properties.SetFloat("_DetailFadeEnd", Padding);
-            if (GlintStrengthOverride >= 0f) properties.SetFloat("_GlintStrength", GlintStrengthOverride);
             Material material = surfaceRenderer.sharedMaterial;
             bool generatedSurfaceFoam = WaterMaterialFactory.NeedsFoam(material, "_FoamTex");
             bool generatedSwell = WaterMaterialFactory.NeedsSwell(material);
@@ -312,64 +294,9 @@ namespace NodeWar.View
             surfaceRenderer.SetPropertyBlock(properties);
         }
 
-
-
-
-        private void RefreshProbe()
-        {
-            bool enabled = WaterQuality.Has(GraphicsFeature.Reflections);
-            if (!enabled)
-            {
-                if (reflectionProbe != null) reflectionProbe.gameObject.SetActive(false);
-                surfaceRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-                return;
-            }
-            if (reflectionProbe == null)
-            {
-                var child = new GameObject("Water reflection probe");
-                child.transform.SetParent(transform, false);
-                child.transform.localPosition = new Vector3((cols - 1) * scale * 0.5f, surfaceY + scale, (rows - 1) * scale * 0.5f);
-                reflectionProbe = child.AddComponent<ReflectionProbe>();
-                reflectionProbe.mode = ReflectionProbeMode.Realtime;
-                reflectionProbe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
-                reflectionProbe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
-                reflectionProbe.boxProjection = true;
-                reflectionProbe.size = new Vector3((cols + Padding * 2) * scale, 4 * scale, (rows + Padding * 2) * scale);
-                reflectionProbe.cullingMask = reflectionLayers & ~(1 << gameObject.layer);
-                reflectionProbe.nearClipPlane = 0.1f;
-                reflectionProbe.farClipPlane = Mathf.Max(cols, rows) * scale * 4;
-                reflectionProbe.importance = 10;
-                surfaceRenderer.probeAnchor = child.transform;
-                probeDirty = true;
-            }
-            if (!reflectionProbe.gameObject.activeSelf) probeDirty = true;
-            reflectionProbe.gameObject.SetActive(true);
-            int resolution = WaterQuality.Current == 3 ? 256 : 128;
-            if (reflectionProbe.resolution != resolution) { reflectionProbe.resolution = resolution; probeDirty = true; }
-            surfaceRenderer.reflectionProbeUsage = ReflectionProbeUsage.Simple;
-        }
-
         [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
         private void LogPlacementTimings() => UnityEngine.Debug.Log(PlacementTimings, this);
 
-        private void SubmitProbe()
-        {
-            long started = Stopwatch.GetTimestamp();
-            using (ProbeMarker.Auto()) probeRenderId = reflectionProbe.RenderProbe();
-            LastProbeMs = Milliseconds(started);
-            LogPlacementTimings();
-        }
-
-        private void LateUpdate()
-        {
-            if (reflectionProbe == null || !reflectionProbe.isActiveAndEnabled || !probeDirty || current == null) return;
-            if (requestVersion != appliedVersion || blend < 1f || (boardView != null && !boardView.PlinthsSettled)) return;
-            if (Time.unscaledTime < probeNotBefore || Time.unscaledTime - lastProbeAt < 1.5f) return;
-            if (probeRenderId >= 0 && !reflectionProbe.IsFinishedRendering(probeRenderId)) return;
-            SubmitProbe();
-            lastProbeAt = Time.unscaledTime;
-            probeDirty = false;
-        }
         private void OnDestroy()
         {
             // Teardown is the only fence: a worker must finish before its buffers lose their owner.

@@ -177,14 +177,9 @@ namespace NodeWar.View
             }
             GUILayout.EndHorizontal();
             FeatureToggle(GraphicsFeature.SurfaceFoamDistortion, "Foam ripple");
-            FeatureToggle(GraphicsFeature.HorizonFresnel, "Horizon sheen");
-            FeatureToggle(GraphicsFeature.Specular, "Sun glints");
             FeatureToggle(GraphicsFeature.CrestColour, "Wave crests");
             FeatureToggle(GraphicsFeature.Dither, "Smooth gradients");
             FeatureToggle(GraphicsFeature.Shadows, "Shadows on water");
-            FeatureToggle(GraphicsFeature.DetailNormals, "Detail ripples");
-            FeatureToggle(GraphicsFeature.MacroNormals, "Large swells");
-            FeatureToggle(GraphicsFeature.Reflections, "Reflections");
             FeatureToggle(GraphicsFeature.LappingLines, "Swash lapping");
             FeatureToggle(GraphicsFeature.SecondFoamLayer, "Double foam");
             Material material = WaterMaterialFactory.Shared();
@@ -201,8 +196,6 @@ namespace NodeWar.View
             MaterialSlider(material, "_WaveCalmHigh", "Calm patch high", 0f, 1f);
             MaterialSlider(material, "_WaveFadeStart", "Wave fade start (cells)", 0f, 4f);
             MaterialSlider(material, "_WaveFadeEnd", "Wave fade end (cells)", 0.1f, 10f);
-            MaterialSlider(material, "_MacroNormalsStrength", "Macro normal strength", 0f, 2f);
-            MaterialSlider(material, "_NormalsStrength", "Normals strength", 0f, 2f);
             GUILayout.Label("Crests");
             MaterialSlider(material, "_CrestSharpness", "Crest sharpness", 0.1f, 8f);
             MaterialSlider(material, "_CrestStrength", "Crest strength", 0f, 1f);
@@ -222,12 +215,6 @@ namespace NodeWar.View
             MaterialSlider(material, "_DeepLakeEdge", "Deep lake rim width", 0.01f, 1f);
             MaterialSlider(material, "_ColorSteps", "Colour steps", 0f, 16f, true);
             MaterialSlider(material, "_DepthRange", "Depth range", 0.1f, 3f);
-            MaterialSlider(material, "_ReflectionMin", "Reflection floor", 0f, 1f);
-            MaterialSlider(material, "_ReflectionStrength", "Reflection strength", 0f, 1f);
-            MaterialSlider(material, "_Smoothness", "Smoothness", 0f, 1f);
-            MaterialSlider(material, "_GlintStrength", "Glint strength", 0f, 1f);
-            MaterialSlider(material, "_GlintElevation", "Glint elevation", 0f, 90f);
-            MaterialSlider(material, "_GlintFollowCamera", "Glint follows camera", 0f, 1f);
             GUILayout.Label("Foam");
             MaterialSlider(material, "_ShoreFoamWidth", "Shore foam width", 0f, 1f);
             MaterialSlider(material, "_ShoreFoamWobble", "Shore foam wobble", 0f, 1f);

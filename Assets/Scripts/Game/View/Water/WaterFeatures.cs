@@ -6,12 +6,7 @@ namespace NodeWar.View
     public enum GraphicsFeature
     {
         SurfaceFoamDistortion = 2,
-        HorizonFresnel = 4,
-        Specular = 8,
         Shadows = 16,
-        DetailNormals = 32,
-        MacroNormals = 64,
-        Reflections = 128,
         CrestColour = 256,
         LappingLines = 2048,
         SecondFoamLayer = 8192,
@@ -22,12 +17,12 @@ namespace NodeWar.View
     public static class WaterFeatures
     {
         public static float WorldToBoard(float cellSize) => 6f / cellSize;
-        public const int All = 32767 & ~(4096 | 512 | 1024 | 1); // Retired feature bits stay reserved.
+        public const int All = 32767 & ~(4096 | 512 | 1024 | 1 | 4 | 8 | 32 | 64 | 128); // Retired feature bits stay reserved.
         private const GraphicsFeature Medium = GraphicsFeature.SurfaceFoamDistortion
-            | GraphicsFeature.Specular | GraphicsFeature.CrestColour
-            | GraphicsFeature.Dither | GraphicsFeature.MacroNormals | GraphicsFeature.LappingLines;
-        private const GraphicsFeature High = Medium | GraphicsFeature.HorizonFresnel | GraphicsFeature.Shadows | GraphicsFeature.DetailNormals
-            | GraphicsFeature.MacroNormals | GraphicsFeature.Reflections | GraphicsFeature.LappingLines;
+            | GraphicsFeature.CrestColour
+            | GraphicsFeature.Dither | GraphicsFeature.LappingLines;
+        private const GraphicsFeature High = Medium | GraphicsFeature.Shadows
+            | GraphicsFeature.LappingLines;
         public static int FeaturesFor(int preset) => preset == 0 ? (int)GraphicsFeature.LappingLines : preset == 1 ? (int)Medium : preset == 3 ? All : (int)High;
         public static int WavesFor(int preset) => preset == 0 ? 0 : preset == 1 ? 1 : 4;
         public static int PaddingFor(int tier) => tier == 0 ? 4 : tier == 1 ? 6 : 10;

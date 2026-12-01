@@ -139,14 +139,6 @@
                             <engine:Label class="lb-grow__label ui-w500" text="Foam ripple" picking-mode="Ignore" />
                             <lobby:LobbyToggle name="settings-surface-foam-distortion" value="false" />
                         </lobby:PaperButton>
-                        <lobby:PaperButton name="settings-row-horizon-fresnel" class="ui-reset-button lb-grow">
-                            <engine:Label class="lb-grow__label ui-w500" text="Horizon sheen" picking-mode="Ignore" />
-                            <lobby:LobbyToggle name="settings-horizon-fresnel" value="false" />
-                        </lobby:PaperButton>
-                        <lobby:PaperButton name="settings-row-specular" class="ui-reset-button lb-grow">
-                            <engine:Label class="lb-grow__label ui-w500" text="Sun glints" picking-mode="Ignore" />
-                            <lobby:LobbyToggle name="settings-specular" value="false" />
-                        </lobby:PaperButton>
                         <lobby:PaperButton name="settings-row-crest-colour" class="ui-reset-button lb-grow">
                             <engine:Label class="lb-grow__label ui-w500" text="Wave crests" picking-mode="Ignore" />
                             <lobby:LobbyToggle name="settings-crest-colour" value="false" />
@@ -158,18 +150,6 @@
                         <lobby:PaperButton name="settings-row-shadows" class="ui-reset-button lb-grow">
                             <engine:Label class="lb-grow__label ui-w500" text="Shadows on water" picking-mode="Ignore" />
                             <lobby:LobbyToggle name="settings-shadows" value="false" />
-                        </lobby:PaperButton>
-                        <lobby:PaperButton name="settings-row-detail-normals" class="ui-reset-button lb-grow">
-                            <engine:Label class="lb-grow__label ui-w500" text="Detail ripples" picking-mode="Ignore" />
-                            <lobby:LobbyToggle name="settings-detail-normals" value="false" />
-                        </lobby:PaperButton>
-                        <lobby:PaperButton name="settings-row-macro-normals" class="ui-reset-button lb-grow">
-                            <engine:Label class="lb-grow__label ui-w500" text="Large swells" picking-mode="Ignore" />
-                            <lobby:LobbyToggle name="settings-macro-normals" value="false" />
-                        </lobby:PaperButton>
-                        <lobby:PaperButton name="settings-row-reflections" class="ui-reset-button lb-grow">
-                            <engine:Label class="lb-grow__label ui-w500" text="Reflections" picking-mode="Ignore" />
-                            <lobby:LobbyToggle name="settings-reflections" value="false" />
                         </lobby:PaperButton>
                         <lobby:PaperButton name="settings-row-lapping-lines" class="ui-reset-button lb-grow">
                             <engine:Label class="lb-grow__label ui-w500" text="Swash lapping" picking-mode="Ignore" />

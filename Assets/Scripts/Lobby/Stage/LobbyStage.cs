@@ -778,7 +778,6 @@ namespace NodeWar.Lobby
 
         private const float ShotWaterReach = 45f;
         // The stage camera looks steeply down onto the glint hotspot; keep glints a faint sparkle.
-        private const float LobbyGlintStrength = 0.06f;
 
         /// <summary>Water each camera shot can see, so the Social/Guild ocean view gets detailed water.</summary>
         private LobbyLandBounds[] ShotWaterViews()
@@ -814,7 +813,7 @@ namespace NodeWar.Lobby
                 Destroy(water.gameObject);
             }
             var ocean = new GameObject("Ocean (unplaceable edge)");
-            // Water gets its own layer so the probe can see stage land without reflecting itself.
+            // Water has its own layer in the stage camera mask.
             ocean.layer = LayerMask.NameToLayer("Water");
             ocean.transform.SetParent(transform, false);
             ocean.transform.localPosition = new Vector3(grid.originX, 0f, grid.originZ);
@@ -825,8 +824,7 @@ namespace NodeWar.Lobby
             // The grid supplies extent only: the entire stage water body is Ocean.
             for (int i = 0; i < grid.terrain.Length; i++) grid.terrain[i] = NodeWar.Simulation.TerrainType.Ocean;
             water.Initialize(grid.cols, grid.rows, grid.cellSize, WaterY, skirtCells: 80,
-                landRectangles: waterRectangles, reflectionLayers: 1 << StageLayer);
-            water.GlintStrengthOverride = LobbyGlintStrength;
+                landRectangles: waterRectangles);
             water.SetTerrain(grid.terrain);
         }
 

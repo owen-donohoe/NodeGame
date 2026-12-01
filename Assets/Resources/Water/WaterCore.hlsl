@@ -10,7 +10,7 @@ TEXTURE2D(_SwellTex); SAMPLER(sampler_SwellTex);
 CBUFFER_START(UnityPerMaterial)
 half4 _OceanShallowColor, _OceanDeepColor, _LakeShallowColor, _LakeDeepColor;
 half4 _DeepLakeShallowColor, _DeepLakeDeepColor;
-half4 _HorizonColor, _SurfaceFoamColor, _SpecularColor, _ShoreFoamColor;
+half4 _SurfaceFoamColor, _ShoreFoamColor;
 float _ShoreFoamWidth, _ShoreFoamWobble, _ShoreFoamWobbleScale;
 float4 _WaveA, _WaveB, _WaveC, _WaveD, _ShoreST;
 float4 _FoamTex_ST, _SwellTex_ST;
@@ -22,7 +22,6 @@ float _NoiseWaveHeight, _NoiseWaveScale, _NoiseWaveSpeed;
 float _ShoreWaveDamping, _ShoreMaxAmplitude, _ShoreCalmDistance;
 float _WaveGroupScale, _WaveGroupSpeed, _WaveGroupStrength, _WaveCalmLow, _WaveCalmHigh;
 float _WindDirection, _WindSpread;
-float _ReflectionMin, _ReflectionSteps, _MacroNormalsScale, _MacroNormalsStrength;
 float _ShoreNoiseAmount, _BodyNoiseAmount;
 float _DetailNormalSamples, _FoamDistortionQuality;
 float _SwashDesync, _SwashWetStrength, _SwashSpeed, _SwashRange, _SwashWidth, _SwashOpacity;
@@ -30,11 +29,9 @@ float _WorldToBoard; // Exactly 1 for six-unit board cells.
 float _CellSize, _WaveFadeStart, _WaveFadeEnd, _DetailFadeEnd;
 float _BodyStepA, _BodyStepB, _DeepLakeEdge;
 float _BorderStepWidth, _BorderOceanStep, _BorderLakeStep, _BorderNoise;
-float _DepthRange, _ColorSteps, _HorizonDistance;
+float _DepthRange, _ColorSteps;
 float _SurfaceFoamTiling, _SurfaceFoamDirection, _SurfaceFoamSpeed, _SurfaceFoamWidth, _SurfaceFoamDistortion;
-float _NormalsScale, _NormalsSpeed, _NormalsStrength;
-float _GlintElevation, _GlintFollowCamera, _GlintStrength;
-float _Smoothness, _Hardness, _WaveSpeed, _WaveSteepnessScale, _ReflectionStrength, _ShoreBlend;
+float _WaveSpeed, _WaveSteepnessScale, _ShoreBlend;
 CBUFFER_END
 struct Attributes { float4 positionOS : POSITION; };
 struct Varyings
@@ -44,8 +41,6 @@ struct Varyings
     float3 normalWS : TEXCOORD1;
     float2 shoreUV : TEXCOORD2;
     half crest : TEXCOORD3;
-    half3 farOcean : TEXCOORD4;
-    half horizonWeight : TEXCOORD5;
 };
 
 // Rotation 33.7 degrees, golden scale; wrap scrolls before adding world coordinates.
@@ -148,55 +143,11 @@ Varyings WaterVertex(Attributes input)
     output.crest = ((position.y - TransformObjectToWorld(input.positionOS.xyz).y) * _WorldToBoard) / max(amplitudeSum * damping, 0.0001);
 #endif
 #endif
-    // Same seam formula as WaterFar: geometric-normal vertex fresnel, then palette lerp.
-    half farWeight = 0;
-#if !defined(_WATER_LITE)
-    if (_WATER_HORIZON_FRESNEL)
-    {
-        half3 viewDir = GetWorldSpaceNormalizeViewDir(position);
-        half3 geometricNormal = TransformObjectToWorldNormal(float3(0, 1, 0));
-        farWeight = lerp(_ReflectionMin, 1, pow(1 - saturate(dot(geometricNormal, viewDir)), max(_HorizonDistance, 0.001h))) * _ReflectionStrength;
-    }
-#endif
-    output.farOcean = lerp(_OceanDeepColor.rgb, _HorizonColor.rgb, farWeight);
-    output.horizonWeight = farWeight;
     output.positionWS = position;
     output.normalWS = normalize(cross(binormal, tangent));
     output.positionCS = TransformWorldToHClip(position);
     return output;
 }
-
-#if !defined(_WATER_LITE)
-half3 WaterNormal(Varyings input, float fade)
-{
-    half3 normal = normalize(input.normalWS);
-    if (_WATER_MACRO_NORMALS)
-    {
-        float2 uv = RotateNoise(input.positionWS.xz * _WorldToBoard * _MacroNormalsScale) + Scroll(_NormalsSpeed * 0.2, float2(0.6, -0.4));
-        half3 macro = float3((SAMPLE_TEXTURE2D(_SwellTex, sampler_SwellTex, uv * _SwellTex_ST.xy + _SwellTex_ST.zw).gb - 0.5) * -4.8, 1);
-        normal = normalize(normal + float3(UnrotateNoise(macro.xy).x, 0, UnrotateNoise(macro.xy).y) * _MacroNormalsStrength * fade);
-    }
-    if (_WATER_DETAIL_NORMALS)
-    {
-        float2 uv = RotateNoise(input.positionWS.xz * _WorldToBoard * _NormalsScale);
-        half3 detail = float3((SAMPLE_TEXTURE2D(_SwellTex, sampler_SwellTex,
-            (uv + Scroll(_NormalsSpeed, float2(1, 0.63))) * _SwellTex_ST.xy + _SwellTex_ST.zw).gb - 0.5) * -4.8, 1);
-        if (_DetailNormalSamples > 1)
-        {
-            half3 second = float3((SAMPLE_TEXTURE2D(_SwellTex, sampler_SwellTex,
-                (RotateNoise(uv) * 1.618034 + Scroll(_NormalsSpeed, float2(-0.7, 1.2))) * _SwellTex_ST.xy + _SwellTex_ST.zw).gb - 0.5) * -4.8, 1);
-            detail = normalize(float3(detail.xy + UnrotateNoise(second.xy), detail.z * second.z));
-        }
-        detail.xy = UnrotateNoise(detail.xy);
-        detail = normalize(float3(detail.xy * _NormalsStrength * fade, detail.z));
-        float3 tangent = normalize(float3(normal.y, -normal.x, 0));
-        float3 binormal = cross(tangent, normal);
-        normal = normalize(tangent * detail.x + binormal * detail.y + normal * detail.z);
-    }
-    return normal;
-}
-
-#endif
 
 half3 FoamOverlay(half3 baseColor, half4 foamColor, half coverage)
 {
@@ -270,8 +221,7 @@ half4 WaterFragment(Varyings input) : SV_Target
     half3 shallow = lerp(fromShallow, _LakeShallowColor.rgb, bodyMix * (1 - deepLake));
     half3 deep = lerp(fromDeep, _LakeDeepColor.rgb, bodyMix * (1 - deepLake));
     half distance = max(0, shore.r * 3 + (noise - 0.5) * 2 * _ShoreNoiseAmount);
-    float normalFade = DetailFade(outsideDistance);
-    half detailFade = normalFade;
+    half detailFade = DetailFade(outsideDistance);
     half depth = saturate(distance / max(_DepthRange, 0.001));
     if (_ColorSteps >= 2) depth = floor(depth * (_ColorSteps - 1) + 0.5) / (_ColorSteps - 1);
     half3 color = lerp(shallow, deep, depth);
@@ -282,34 +232,12 @@ half4 WaterFragment(Varyings input) : SV_Target
 #if !defined(_WATER_LITE)
     if (_WATER_CREST_COLOUR && deepBlend < 1 && outsideDistance < max(_WaveFadeEnd, _WaveFadeStart + 0.01) * _CellSize)
     {
-        // Only the top of the tallest crests tint; glints carry the rest of the wave read.
+        // Only the top of the tallest crests tint.
         half crestHighlight = pow(saturate((input.crest - _CrestThreshold) / max(1 - _CrestThreshold, 0.01)), max(_CrestSharpness, 0.001));
         if (_ColorSteps >= 2) crestHighlight = floor(crestHighlight * (_ColorSteps - 1) + 0.5) / (_ColorSteps - 1);
         color = lerp(color, max(color, saturate(shallow * _CrestColor.rgb)), crestHighlight * _CrestStrength * WaveFade(outsideDistance) * (1 - deepBlend)); // Deep lake stays one solid colour.
     }
-    half3 normal = WaterNormal(input, normalFade);
-    half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
-    if (_WATER_HORIZON_FRESNEL || _WATER_REFLECTIONS)
-    {
-        half fresnel = pow(1 - saturate(dot(normal, view)), max(_HorizonDistance, 0.001));
-        half weight = lerp(_ReflectionMin, 1, fresnel) * _ReflectionStrength;
-        half3 reflection = _HorizonColor.rgb;
-        if (_WATER_REFLECTIONS)
-        {
-            reflection = GlossyEnvironmentReflection(reflect(-view, normal), input.positionWS, 0.15h, 1.0h);
-            if (_ReflectionSteps >= 2)
-            {
-                half luminance = max(dot(reflection, half3(0.2126, 0.7152, 0.0722)), 0.0001);
-                reflection *= (floor(luminance * _ReflectionSteps) + 0.5) / (_ReflectionSteps * luminance);
-            }
-            reflection = lerp(_HorizonColor.rgb, reflection, detailFade);
-        }
-        // Horizon and probe are independently selectable in Custom.
-        if (!_WATER_HORIZON_FRESNEL) weight *= detailFade;
-        color = lerp(color, reflection, weight);
-    }
-#else
-    color = lerp(color, _HorizonColor.rgb, input.horizonWeight);
+
 #endif
     surfaceCoverage *= detailFade;
     color = FoamOverlay(color, _SurfaceFoamColor, surfaceCoverage);
@@ -345,34 +273,15 @@ half4 WaterFragment(Varyings input) : SV_Target
         shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(input.positionWS));
         color *= lerp(half3(0.7, 0.73, 0.85), half3(1, 1, 1), shadow);
     }
-    if (_WATER_SPECULAR)
-    {
-        Light mainLight = GetMainLight();
-        // Glints use their own light, low and ahead of the camera, so the sparkle hotspot sits toward
-        // the horizon whichever way a player's camera faces. The scene sun still tints and shadows them.
-        float3 cameraForward = -UNITY_MATRIX_V[2].xyz;
-        cameraForward.y = 0;
-        cameraForward = normalize(cameraForward + float3(0, 0, 1e-4));
-        float elevation = radians(_GlintElevation);
-        half3 glintDirection = normalize(cameraForward * cos(elevation) + float3(0, sin(elevation), 0));
-        glintDirection = normalize(lerp(mainLight.direction, glintDirection, _GlintFollowCamera));
-        half3 halfDirection = SafeNormalize(glintDirection + view);
-        half softSpec = pow(saturate(dot(normal, halfDirection)), exp2(10 * _Smoothness + 1));
-        half spec = softSpec;
-        if (_Hardness > 0) spec = lerp(softSpec, step(0.5, smoothstep(0.005, 0.01, softSpec)), _Hardness);
-        // Glints are stylised: cap the light at intensity 1 so a brighter scene sun (the match uses 2)
-        // and bloom do not turn them into blown-out patches. The hue still follows the light.
-        half3 glintLight = mainLight.color / max(max(max(mainLight.color.r, mainLight.color.g), mainLight.color.b), 1.0h);
-        color = min(color + spec * _GlintStrength * _SpecularColor.rgb * glintLight * shadow, 1.0h);
-    }
+
     if (_WATER_DITHER)
     {
         float dither = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715))));
         color += (dither - 0.5) / 255.0;
     }
 #endif
-    // Apply convergence last so specular, foam, shadows and dither all vanish at the shared seam.
-    color = lerp(input.farOcean, color, detailFade);
+    // Apply convergence last so foam, shadows and dither all vanish at the shared seam.
+    color = lerp(_OceanDeepColor.rgb, color, detailFade);
     return half4(color, 1);
 }
 half4 WaterDepth(Varyings input) : SV_Target

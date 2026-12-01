@@ -65,10 +65,10 @@ Indicator events/conditions use debounce and grace. HUD placement uses central-v
 
 Water uses full-grid geometry and reusable EDT buffers. R=land distance, G=swash phase; B=0 ocean, 255 lake, 128 deep-from-lake, 64 deep-from-ocean. Filtered ocean/lake A encodes signed border distance; unfiltered deep A encodes its compressed rim. Rectangle distance/masks are analytic; bodies stay cell-owned. Lake removal refreshes ocean A; deep/rectangle changes rebake. Stale results drop. Shore publication waits for plinth emergence, then crossfades 0.4 seconds; reduced motion snaps. ShowMatch requests one full bake. World lookups, waves and subdivisions normalize to six-unit cells.
 
-`WaterFeatures`: Low Off, Medium Noise, High/Ultra Gerstner 4; Custom allows Gerstner 2. Low compiles optional paths out; Low/Medium disable sheen. `WaterQuality.Apply()` refreshes presentation and the URP clone; HDR stays authored. High/Ultra probes slice faces after 1.5 quiet seconds and settled plinths. Water sorts at -10; SSAO needs DepthNormals.
+`WaterFeatures`: Low Off, Medium Noise, High/Ultra Gerstner 4; Custom allows Gerstner 2. Low compiles optional paths out. `WaterQuality.Apply()` refreshes presentation and the URP clone; HDR stays authored. Water sorts at -10; SSAO needs DepthNormals.
 Board plinth tops are GroundY (-0.12); depth=0.6 cell, water=0.45 lower. Initial land snaps; later Land rises over 0.35 unscaled seconds; reduced motion snaps. `Board/DistrictPlinth` owns colours; renderer blocks hold water height; fade is 0.3. Last-water teardown fences bakes and releases shared resources.
 
-Editor/development `BoardVisualsBench` replays drafting/shoals without simulation. Deep lake preserves slots/shoals. F1/Console report bake/upload/mesh/probe-submission times and two-second worst frame.
+Editor/development `BoardVisualsBench` replays drafting/shoals without simulation. Deep lake preserves slots/shoals. F1/Console report bake/upload/mesh times and two-second worst frame.
 
 ## Decisions
 - Runtime-added feedback components avoid prefab edits for outlines, rings and touch targets.

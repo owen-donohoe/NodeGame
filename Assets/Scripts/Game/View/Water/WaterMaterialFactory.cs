@@ -81,11 +81,6 @@ namespace NodeWar.View
             if (far == null) far = new Material(Resources.Load<Shader>("Water/WaterFar")) { name = "Water far ocean", hideFlags = HideFlags.HideAndDontSave };
             Material source = Runtime;
             far.SetColor("_OceanDeepColor", source.GetColor("_OceanDeepColor"));
-            far.SetColor("_HorizonColor", source.GetColor("_HorizonColor"));
-            far.SetFloat("_HorizonDistance", source.GetFloat("_HorizonDistance"));
-            far.SetFloat("_ReflectionMin", source.GetFloat("_ReflectionMin"));
-            far.SetFloat("_ReflectionStrength", source.GetFloat("_ReflectionStrength"));
-            far.SetFloat("_HorizonEnabled", WaterQuality.Has(GraphicsFeature.HorizonFresnel) ? 1 : 0);
             return far;
         }
 
