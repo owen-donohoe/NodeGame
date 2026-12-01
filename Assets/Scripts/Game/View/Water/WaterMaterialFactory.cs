@@ -37,9 +37,8 @@ namespace NodeWar.View
             }
             var normals = new List<string>(keywords) { "_GBUFFER_NORMALS_OCT" };
             TryAdd(variants, water, PassType.ScriptableRenderPipeline, normals.ToArray());
-            // Far ocean and floor are LightMode SRPDefaultUnlit, which is a different pass type.
+            // Far ocean is LightMode SRPDefaultUnlit, which is a different pass type.
             TryAdd(variants, Resources.Load<Shader>("Water/WaterFar"), PassType.ScriptableRenderPipelineDefaultUnlit);
-            TryAdd(variants, Resources.Load<Shader>("Water/WaterFloor"), PassType.ScriptableRenderPipelineDefaultUnlit);
             Shader plinth = Resources.Load<Shader>("Board/NodeWarPlinth");
             TryAdd(variants, plinth, PassType.ScriptableRenderPipeline);
             TryAdd(variants, plinth, PassType.ScriptableRenderPipeline, "_GBUFFER_NORMALS_OCT");

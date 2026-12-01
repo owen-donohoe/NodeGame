@@ -38,12 +38,6 @@ Shader "NodeWar/Water"
         _GlintFollowCamera("Glint follows camera (0 = scene sun)", Range(0,1)) = 1
         _GlintStrength("Glint strength", Range(0,1)) = 0.5
         _SpecularColor("Specular", Color) = (0.909804,0.956863,1,1)
-        [HideInInspector] _SrcBlend("Source blend", Float) = 1
-        [HideInInspector] _DstBlend("Destination blend", Float) = 0
-        [HideInInspector] _ZWrite("Depth write", Float) = 1
-        _ShallowAlpha("Shallow alpha", Range(0,1)) = 0.35
-        _ClearDepth("Clear depth (cells)", Float) = 0.8
-        _FloorDepth("Floor depth (world units)", Float) = 1.2
         _ShoreFoamWidth("Shore foam width (cells)", Float) = 0.08
         _ShoreFoamWobble("Shore foam wobble (fraction of width)", Range(0,1)) = 1
         _ShoreFoamWobbleScale("Shore foam wobble scale", Float) = 0.04
@@ -109,8 +103,6 @@ Shader "NodeWar/Water"
         Pass
         {
             Name "UniversalForward"
-            Blend [_SrcBlend] [_DstBlend]
-            ZWrite [_ZWrite]
             Tags { "LightMode"="UniversalForward" }
             HLSLPROGRAM
             #pragma target 3.5
@@ -118,7 +110,6 @@ Shader "NodeWar/Water"
             #pragma fragment WaterFragment
             #pragma multi_compile_local _ _WATER_LITE
             #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
-            #pragma dynamic_branch _WATER_TRANSPARENCY
             #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
             #pragma dynamic_branch _WATER_HORIZON_FRESNEL
             #pragma dynamic_branch _WATER_SPECULAR
@@ -144,7 +135,6 @@ Shader "NodeWar/Water"
             #pragma fragment WaterDepth
             #pragma multi_compile_local _ _WATER_LITE
             #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
-            #pragma dynamic_branch _WATER_TRANSPARENCY
             #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
             #pragma dynamic_branch _WATER_HORIZON_FRESNEL
             #pragma dynamic_branch _WATER_SPECULAR
@@ -168,7 +158,6 @@ Shader "NodeWar/Water"
             #pragma fragment WaterDepthNormals
             #pragma multi_compile_local _ _WATER_LITE
             #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
-            #pragma dynamic_branch _WATER_TRANSPARENCY
             #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
             #pragma dynamic_branch _WATER_HORIZON_FRESNEL
             #pragma dynamic_branch _WATER_SPECULAR

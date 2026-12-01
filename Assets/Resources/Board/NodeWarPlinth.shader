@@ -6,7 +6,6 @@ Shader "NodeWar/Plinth"
         _SideColor("Sides", Color) = (0.352941,0.274510,0.196078,1)
         _UnderwaterColor("Underwater", Color) = (0.180392,0.164706,0.419608,1)
         _WaterY("Water Y", Float) = -0.57
-        _UnderwaterFade("Underwater fade", Float) = 0.3
     }
     SubShader
     {
@@ -22,7 +21,6 @@ Shader "NodeWar/Plinth"
             half4 _SideColor;
             half4 _UnderwaterColor;
             float _WaterY;
-            float _UnderwaterFade;
         CBUFFER_END
         float3 _LightDirection;
         float3 _LightPosition;
@@ -67,7 +65,7 @@ Shader "NodeWar/Plinth"
         half4 Forward(Varyings input) : SV_Target
         {
             half3 color = input.color.rgb * (normalize(input.normalWS).y > 0.5 ? _TopColor.rgb : _SideColor.rgb);
-            float underwater = saturate((_WaterY - input.positionWS.y) / 0.3) * saturate(_UnderwaterFade);
+            float underwater = saturate((_WaterY - input.positionWS.y) / 0.3) * 0.3;
             return half4(lerp(color, _UnderwaterColor.rgb, underwater), 1);
         }
         half4 Depth(Varyings input) : SV_Target { return 0; }

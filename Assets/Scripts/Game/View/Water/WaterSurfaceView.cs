@@ -41,10 +41,6 @@ namespace NodeWar.View
         private float probeNotBefore, lastProbeAt = float.NegativeInfinity;
         private int probeRenderId = -1;
         private int reflectionLayers = -1;
-        private float floorY = float.NaN;
-        private Mesh floorMesh;
-        private Material floorMaterial;
-        private MeshRenderer floorRenderer;
         private Mesh mesh;
         private MeshFilter filter;
         private MeshRenderer surfaceRenderer;
@@ -86,7 +82,6 @@ namespace NodeWar.View
             ApplyProperties();
             int next = WaterFeatures.SubdivisionsFor(WaterQuality.Current, WaterQuality.Waves, WaterMaterialFactory.Runtime.GetFloat("_WaveScale"), scale);
             RefreshProbe();
-            RefreshFloor();
             surfaceRenderer.receiveShadows = WaterQuality.Has(GraphicsFeature.Shadows);
             WaterMaterialFactory.WarmCurrentTier();
             if (next == subdivisions && meshPadding == Padding) return;
@@ -129,7 +124,6 @@ namespace NodeWar.View
             surfaceRenderer.receiveShadows = WaterQuality.Has(GraphicsFeature.Shadows);
             WaterMaterialFactory.WarmCurrentTier();
             RefreshProbe();
-            RefreshFloor();
         }
 
         public void SetTerrain(TerrainType[] resolved, bool fullRebake = false)
@@ -316,65 +310,10 @@ namespace NodeWar.View
             if (generatedSurfaceFoam) properties.SetTexture("_FoamTex", WaterMaterialFactory.SurfaceFoam());
             if (generatedSwell) properties.SetTexture("_SwellTex", WaterMaterialFactory.Swell());
             surfaceRenderer.SetPropertyBlock(properties);
-            if (floorRenderer != null)
-            {
-                properties.SetFloat("_BodyStepA", material.GetFloat("_BodyStepA"));
-                properties.SetFloat("_BodyStepB", material.GetFloat("_BodyStepB"));
-                properties.SetColor("_OceanDeepColor", material.GetColor("_OceanDeepColor"));
-                properties.SetColor("_LakeDeepColor", material.GetColor("_LakeDeepColor"));
-                properties.SetColor("_DeepLakeDeepColor", material.GetColor("_DeepLakeDeepColor"));
-                floorRenderer.SetPropertyBlock(properties);
-            }
         }
 
-        private void UpdateFloorPosition(Material material)
-        {
-            int mode = material.IsKeywordEnabled("_WATER_LITE") ? 0 : WaterQuality.Waves;
-            double amplitude = 0;
-            int count = mode == 4 ? 4 : mode == 2 ? 2 : 0;
-            for (int i = 0; i < count; i++)
-            {
-                Vector4 wave = material.GetVector(i == 0 ? "_WaveA" : i == 1 ? "_WaveB" : i == 2 ? "_WaveC" : "_WaveD");
-                amplitude += WaterWaveBounds.Amplitude(wave.z, wave.w, material.GetFloat("_WaveScale"));
-            }
-            float factor = WaterFeatures.WorldToBoard(scale);
-            float next = surfaceY - material.GetFloat("_FloorDepth") / factor - (float)WaterWaveBounds.MaxTrough(mode,
-                material.GetFloat("_NoiseWaveHeight"), amplitude, material.GetFloat("_WaveSteepnessScale"), material.GetFloat("_WaveGroupStrength")) / factor;
-            if (next == floorY) return;
-            floorY = next;
-            floorRenderer.transform.localPosition = new Vector3(0, next, 0);
-        }
-        private void RefreshFloor()
-        {
-            bool enabled = WaterQuality.Has(GraphicsFeature.Transparency);
-            if (enabled && floorRenderer == null)
-            {
-                var child = new GameObject("Sea floor");
-                child.layer = gameObject.layer;
-                child.transform.SetParent(transform, false);
-                float left = (-Padding - 0.5f) * scale, right = (cols + Padding - 0.5f) * scale;
-                float bottom = (-Padding - 0.5f) * scale, top = (rows + Padding - 0.5f) * scale;
-                floorMesh = new Mesh { name = "Sea floor", vertices = new[] { new Vector3(left, 0, bottom), new Vector3(left, 0, top), new Vector3(right, 0, top), new Vector3(right, 0, bottom) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
-                child.AddComponent<MeshFilter>().sharedMesh = floorMesh;
-                floorRenderer = child.AddComponent<MeshRenderer>();
-                // Runtime floor material owns its render state; no material asset is changed.
-                floorMaterial = new Material(Resources.Load<Shader>("Water/WaterFloor"));
-                floorRenderer.sharedMaterial = floorMaterial;
-                floorRenderer.sortingOrder = TerrainPresentation.WaterSortingOrder;
-                floorRenderer.shadowCastingMode = ShadowCastingMode.Off;
-                floorRenderer.receiveShadows = false;
-            }
-            if (floorRenderer != null)
-            {
-                floorRenderer.gameObject.SetActive(enabled);
-                float left = (-Padding - 0.5f) * scale, right = (cols + Padding - 0.5f) * scale;
-                float bottom = (-Padding - 0.5f) * scale, top = (rows + Padding - 0.5f) * scale;
-                floorMesh.vertices = new[] { new Vector3(left, 0, bottom), new Vector3(left, 0, top), new Vector3(right, 0, top), new Vector3(right, 0, bottom) };
-                floorMesh.RecalculateBounds();
-                UpdateFloorPosition(surfaceRenderer.sharedMaterial);
-                ApplyProperties();
-            }
-        }
+
+
 
         private void RefreshProbe()
         {
@@ -441,7 +380,7 @@ namespace NodeWar.View
                 bakeTask = null;
             }
             if (previous != current) Release(previous);
-            Release(current); Release(mesh); Release(floorMesh); Release(floorMaterial);
+            Release(current); Release(mesh);
             if (ownsSharedResources) WaterMaterialFactory.ReleaseResources();
         }
 

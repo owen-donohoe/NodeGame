@@ -176,7 +176,6 @@ namespace NodeWar.View
                 WaterQuality.Apply();
             }
             GUILayout.EndHorizontal();
-            FeatureToggle(GraphicsFeature.Transparency, "Transparent shallows");
             FeatureToggle(GraphicsFeature.SurfaceFoamDistortion, "Foam ripple");
             FeatureToggle(GraphicsFeature.HorizonFresnel, "Horizon sheen");
             FeatureToggle(GraphicsFeature.Specular, "Sun glints");
@@ -212,8 +211,6 @@ namespace NodeWar.View
             MaterialSlider(material, "_ShoreWaveDamping", "Shore wave damping", 0f, 3f);
             MaterialSlider(material, "_ShoreMaxAmplitude", "Shore max amplitude", 0f, 0.4f);
             MaterialSlider(material, "_ShoreNoiseAmount", "Shore noise (cells)", 0f, 1f);
-            MaterialSlider(material, "_ShallowAlpha", "Shallow alpha", 0f, 1f);
-            MaterialSlider(material, "_ClearDepth", "Clear depth (cells)", 0.01f, 3f);
             GUILayout.Label("Colour");
             MaterialSlider(material, "_BorderStepWidth", "Border step width", 0f, 1f);
             MaterialSlider(material, "_BorderOceanStep", "Border ocean step", 0f, 1f);

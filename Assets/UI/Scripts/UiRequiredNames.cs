@@ -137,8 +137,6 @@ namespace NodeWar.UI
             public const string GraphicsDetails = "graphics-details";
             public const string SettingsWaves = "settings-waves";
             public const string SettingsRowWaves = "settings-row-waves";
-            public const string GraphicsTransparency = "settings-transparency";
-            public const string GraphicsRowTransparency = "settings-row-transparency";
             public const string GraphicsSurfaceFoamDistortion = "settings-surface-foam-distortion";
             public const string GraphicsRowSurfaceFoamDistortion = "settings-row-surface-foam-distortion";
             public const string GraphicsHorizonFresnel = "settings-horizon-fresnel";
@@ -161,8 +159,8 @@ namespace NodeWar.UI
             public const string GraphicsRowLappingLines = "settings-row-lapping-lines";
             public const string GraphicsSecondFoamLayer = "settings-second-foam-layer";
             public const string GraphicsRowSecondFoamLayer = "settings-row-second-foam-layer";
-            public static readonly string[] GraphicsToggles = { GraphicsTransparency, GraphicsSurfaceFoamDistortion, GraphicsHorizonFresnel, GraphicsSpecular, GraphicsCrestColour, GraphicsDither, GraphicsShadows, GraphicsDetailNormals, GraphicsMacroNormals, GraphicsReflections, GraphicsLappingLines, GraphicsSecondFoamLayer };
-            public static readonly string[] GraphicsRows = { GraphicsRowTransparency, GraphicsRowSurfaceFoamDistortion, GraphicsRowHorizonFresnel, GraphicsRowSpecular, GraphicsRowCrestColour, GraphicsRowDither, GraphicsRowShadows, GraphicsRowDetailNormals, GraphicsRowMacroNormals, GraphicsRowReflections, GraphicsRowLappingLines, GraphicsRowSecondFoamLayer };
+            public static readonly string[] GraphicsToggles = { GraphicsSurfaceFoamDistortion, GraphicsHorizonFresnel, GraphicsSpecular, GraphicsCrestColour, GraphicsDither, GraphicsShadows, GraphicsDetailNormals, GraphicsMacroNormals, GraphicsReflections, GraphicsLappingLines, GraphicsSecondFoamLayer };
+            public static readonly string[] GraphicsRows = { GraphicsRowSurfaceFoamDistortion, GraphicsRowHorizonFresnel, GraphicsRowSpecular, GraphicsRowCrestColour, GraphicsRowDither, GraphicsRowShadows, GraphicsRowDetailNormals, GraphicsRowMacroNormals, GraphicsRowReflections, GraphicsRowLappingLines, GraphicsRowSecondFoamLayer };
             public static readonly string[] All =
             {
                 SettingsAccountStatus,
@@ -185,7 +183,6 @@ namespace NodeWar.UI
                 SettingsGraphics,
                 SettingsRowGraphics,
                 GraphicsDetails, SettingsWaves, SettingsRowWaves,
-                GraphicsTransparency, GraphicsRowTransparency,
                 GraphicsSurfaceFoamDistortion, GraphicsRowSurfaceFoamDistortion,
                 GraphicsHorizonFresnel, GraphicsRowHorizonFresnel,
                 GraphicsSpecular, GraphicsRowSpecular,

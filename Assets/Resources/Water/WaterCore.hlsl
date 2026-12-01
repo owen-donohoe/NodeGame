@@ -23,7 +23,7 @@ float _ShoreWaveDamping, _ShoreMaxAmplitude, _ShoreCalmDistance;
 float _WaveGroupScale, _WaveGroupSpeed, _WaveGroupStrength, _WaveCalmLow, _WaveCalmHigh;
 float _WindDirection, _WindSpread;
 float _ReflectionMin, _ReflectionSteps, _MacroNormalsScale, _MacroNormalsStrength;
-float _ShallowAlpha, _ClearDepth, _ShoreNoiseAmount, _BodyNoiseAmount;
+float _ShoreNoiseAmount, _BodyNoiseAmount;
 float _DetailNormalSamples, _FoamDistortionQuality;
 float _SwashDesync, _SwashWetStrength, _SwashSpeed, _SwashRange, _SwashWidth, _SwashOpacity;
 float _WorldToBoard; // Exactly 1 for six-unit board cells.
@@ -272,10 +272,6 @@ half4 WaterFragment(Varyings input) : SV_Target
     half distance = max(0, shore.r * 3 + (noise - 0.5) * 2 * _ShoreNoiseAmount);
     float normalFade = DetailFade(outsideDistance);
     half detailFade = normalFade;
-    half alpha = 1;
-#if !defined(_WATER_LITE)
-    if (_WATER_TRANSPARENCY) alpha = lerp(_ShallowAlpha, 1, smoothstep(0, max(_ClearDepth, 0.001), distance));
-#endif
     half depth = saturate(distance / max(_DepthRange, 0.001));
     if (_ColorSteps >= 2) depth = floor(depth * (_ColorSteps - 1) + 0.5) / (_ColorSteps - 1);
     half3 color = lerp(shallow, deep, depth);
@@ -283,7 +279,6 @@ half4 WaterFragment(Varyings input) : SV_Target
     half deepBlend = deepLake * bodyMix;
     half3 deepTarget = bodyMix >= 0.999 ? _DeepLakeDeepColor.rgb : _DeepLakeShallowColor.rgb;
     color = lerp(color, deepTarget, deepBlend);
-    alpha = lerp(alpha, 1, deepBlend);
 #if !defined(_WATER_LITE)
     if (_WATER_CREST_COLOUR && deepBlend < 1 && outsideDistance < max(_WaveFadeEnd, _WaveFadeStart + 0.01) * _CellSize)
     {
@@ -318,7 +313,6 @@ half4 WaterFragment(Varyings input) : SV_Target
 #endif
     surfaceCoverage *= detailFade;
     color = FoamOverlay(color, _SurfaceFoamColor, surfaceCoverage);
-    alpha = max(alpha, surfaceCoverage * _SurfaceFoamColor.a);
     // The band's own wobble: fine, proportional to its width, measured from the true shore.
     // Its edge stays between (1 - wobble) and (1 + wobble) x width, so it never vanishes and
     // never balloons; the large colour-band noise is deliberately not used here.
@@ -334,7 +328,6 @@ half4 WaterFragment(Varyings input) : SV_Target
     }
     shoreCoverage *= detailFade;
     color = lerp(color, _ShoreFoamColor.rgb, saturate(shoreCoverage * _ShoreFoamColor.a));
-    alpha = max(alpha, shoreCoverage * _ShoreFoamColor.a);
     if (_WATER_LAPPING_LINES)
     {
         float cycle = frac(_Time.y * _SwashSpeed + shore.g * _SwashDesync);
@@ -344,7 +337,6 @@ half4 WaterFragment(Varyings input) : SV_Target
         half wet = (1 - smoothstep(reach, reach + 0.02, distance)) * smoothstep(0, 0.15, reach) * detailFade;
         color *= 1 - wet * _SwashWetStrength;
         color = lerp(color, _SwashColor.rgb, saturate(swash * _SwashColor.a));
-        alpha = max(alpha, swash * _SwashColor.a);
     }
 #if !defined(_WATER_LITE)
     half shadow = 1;
@@ -372,7 +364,6 @@ half4 WaterFragment(Varyings input) : SV_Target
         // and bloom do not turn them into blown-out patches. The hue still follows the light.
         half3 glintLight = mainLight.color / max(max(max(mainLight.color.r, mainLight.color.g), mainLight.color.b), 1.0h);
         color = min(color + spec * _GlintStrength * _SpecularColor.rgb * glintLight * shadow, 1.0h);
-        alpha = max(alpha, spec * _GlintStrength * shadow);
     }
     if (_WATER_DITHER)
     {
@@ -382,8 +373,7 @@ half4 WaterFragment(Varyings input) : SV_Target
 #endif
     // Apply convergence last so specular, foam, shadows and dither all vanish at the shared seam.
     color = lerp(input.farOcean, color, detailFade);
-    alpha = lerp(1, alpha, detailFade);
-    return half4(color, alpha);
+    return half4(color, 1);
 }
 half4 WaterDepth(Varyings input) : SV_Target
 {

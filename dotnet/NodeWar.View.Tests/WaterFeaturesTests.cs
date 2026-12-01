@@ -16,9 +16,9 @@ namespace NodeWar.View.Tests
 
         // Exact masks guard every cell in the preset table, including disabled features.
         [TestCase(0, 2048, 0, 1)]
-        [TestCase(1, 18763, 1, 3)]
-        [TestCase(2, 18943, 4, 6)]
-        [TestCase(3, 27135, 4, 8)]
+        [TestCase(1, 18762, 1, 3)]
+        [TestCase(2, 18942, 4, 6)]
+        [TestCase(3, 27134, 4, 8)]
         public void PresetsMatchFeatureTable(int preset, int features, int waves, int subdivisions)
         {
             Assert.That(WaterFeatures.FeaturesFor(preset), Is.EqualTo(features));
