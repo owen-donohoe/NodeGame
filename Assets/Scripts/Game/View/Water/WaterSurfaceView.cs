@@ -21,7 +21,7 @@ namespace NodeWar.View
         public static double LastMeshMs { get; private set; }
         public static string PlacementTimings => $"Water ms ({LastBakePath}): bake {LastBakeMs:F2}, upload {LastUploadMs:F2}, mesh {LastMeshMs:F2}";
         private static double Milliseconds(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
-        private int Padding => WaterFeatures.PaddingFor(WaterQuality.Current);
+        private int Padding => WaterTierSettings.For(WaterQuality.Current).Padding;
         private int meshPadding;
         private bool ownsSharedResources;
         private static readonly List<WaterSurfaceView> active = new List<WaterSurfaceView>();
@@ -70,8 +70,8 @@ namespace NodeWar.View
             if (surfaceRenderer == null) return; // AddComponent enables before Initialize.
             surfaceRenderer.sharedMaterials = new[] { WaterMaterialFactory.Runtime, WaterMaterialFactory.Far() };
             ApplyProperties();
-            int next = WaterFeatures.SubdivisionsFor(WaterQuality.Current, WaterQuality.Waves, WaterMaterialFactory.Runtime.GetFloat("_WaveScale"), scale);
-            surfaceRenderer.receiveShadows = WaterQuality.Has(GraphicsFeature.Shadows);
+            int next = WaterTierSettings.SubdivisionsFor(WaterQuality.Current, WaterMaterialFactory.Runtime.GetFloat("_WaveScale"), scale);
+            surfaceRenderer.receiveShadows = WaterQuality.IsHigh;
             WaterMaterialFactory.WarmCurrentTier();
             if (next == subdivisions && meshPadding == Padding) return;
             subdivisions = next;
@@ -100,7 +100,7 @@ namespace NodeWar.View
             bakingTerrain = new TerrainType[terrain.Length];
             currentBytes = new byte[shoreWorkspace.Field.rgba.Length];
             previousBytes = new byte[currentBytes.Length];
-            subdivisions = WaterFeatures.SubdivisionsFor(WaterQuality.Current, WaterQuality.Waves, WaterMaterialFactory.Runtime.GetFloat("_WaveScale"), scale);
+            subdivisions = WaterTierSettings.SubdivisionsFor(WaterQuality.Current, WaterMaterialFactory.Runtime.GetFloat("_WaveScale"), scale);
             WaterQuality.Apply();
             properties = new MaterialPropertyBlock();
             filter = gameObject.AddComponent<MeshFilter>();
@@ -109,7 +109,7 @@ namespace NodeWar.View
             ApplyProperties();
             surfaceRenderer.sortingOrder = TerrainPresentation.WaterSortingOrder;
             surfaceRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            surfaceRenderer.receiveShadows = WaterQuality.Has(GraphicsFeature.Shadows);
+            surfaceRenderer.receiveShadows = WaterQuality.IsHigh;
             WaterMaterialFactory.WarmCurrentTier();
         }
 
@@ -283,7 +283,7 @@ namespace NodeWar.View
             Vector3 max = transform.TransformPoint(new Vector3((cols - 0.5f) * scale, surfaceY, (rows - 0.5f) * scale));
             properties.SetVector("_BoardRect", new Vector4(min.x, min.z, max.x, max.z));
             properties.SetFloat("_CellSize", scale);
-            properties.SetFloat("_WorldToBoard", WaterFeatures.WorldToBoard(scale));
+            properties.SetFloat("_WorldToBoard", WaterTierSettings.WorldToBoard(scale));
             properties.SetFloat("_WaveFadeEnd", Mathf.Min(Padding, WaterMaterialFactory.Runtime.GetFloat("_WaveFadeEnd")));
             properties.SetFloat("_DetailFadeEnd", Padding);
             Material material = surfaceRenderer.sharedMaterial;

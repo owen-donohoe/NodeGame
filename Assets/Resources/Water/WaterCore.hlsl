@@ -23,7 +23,6 @@ float _ShoreWaveDamping, _ShoreMaxAmplitude, _ShoreCalmDistance;
 float _WaveGroupScale, _WaveGroupSpeed, _WaveGroupStrength, _WaveCalmLow, _WaveCalmHigh;
 float _WindDirection, _WindSpread;
 float _ShoreNoiseAmount, _BodyNoiseAmount;
-float _FoamDistortionQuality;
 float _SwashDesync, _SwashWetStrength, _SwashSpeed, _SwashRange, _SwashWidth, _SwashOpacity;
 float _WorldToBoard; // Exactly 1 for six-unit board cells.
 float _CellSize, _WaveFadeStart, _WaveFadeEnd, _DetailFadeEnd;
@@ -102,13 +101,12 @@ Varyings WaterVertex(Attributes input)
     output.shoreUV = (xz - _ShoreST.xy) * _ShoreST.zw;
     float3 tangent = float3(1, 0, 0), binormal = float3(0, 0, 1);
     output.crest = 0;
-#if !defined(_WATER_LITE) && (defined(_WATER_WAVES_NOISE) || defined(_WATER_WAVES_2) || defined(_WATER_WAVES_4))
     float4 shoreVertex = SAMPLE_TEXTURE2D_LOD(_ShoreTex, sampler_ShoreTex, output.shoreUV, 0);
     if (_ShoreBlend < 1) shoreVertex = lerp(SAMPLE_TEXTURE2D_LOD(_ShorePrevTex, sampler_ShorePrevTex, output.shoreUV, 0), shoreVertex, _ShoreBlend);
     float damping = _ShoreWaveDamping <= 0 ? 1 : pow(saturate(shoreVertex.r * 2), _ShoreWaveDamping);
     damping *= WaveFade(OutsideBoard(xz));
     float shoreLimit = lerp(_ShoreMaxAmplitude, 1e4, smoothstep(0, max(_ShoreCalmDistance, 0.001), shoreVertex.r * 3));
-#if defined(_WATER_WAVES_NOISE)
+#if !defined(_WATER_HIGH)
     float2 waveUV = xz * _WorldToBoard * _NoiseWaveScale;
     float4 swellA = SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex, (waveUV + Scroll(_NoiseWaveSpeed, float2(0.6, 0.8))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0);
     float4 swellB = SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex, (RotateNoise(waveUV) * 1.618034 + Scroll(_NoiseWaveSpeed, float2(-0.8, 0.6))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0);
@@ -122,10 +120,8 @@ Varyings WaterVertex(Attributes input)
 #else
     float amplitudeSum = (_WaveA.z * _WaveA.w + _WaveB.z * _WaveB.w) * _WaveScale / 6.2831853;
     float steepnessSum = _WaveA.z + _WaveB.z;
-#if defined(_WATER_WAVES_4)
     amplitudeSum += (_WaveC.z * _WaveC.w + _WaveD.z * _WaveD.w) * _WaveScale / 6.2831853;
     steepnessSum += _WaveC.z + _WaveD.z;
-#endif
     float2 groupUV = xz * _WorldToBoard * _WaveGroupScale;
     float groupNoise = (SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex, (groupUV + Scroll(_WaveGroupSpeed, float2(0.6, 0.8))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0).r
         + SAMPLE_TEXTURE2D_LOD(_SwellTex, sampler_SwellTex, (RotateNoise(groupUV) * 1.618034 + Scroll(_WaveGroupSpeed, float2(-0.8, 0.6))) * _SwellTex_ST.xy + _SwellTex_ST.zw, 0).r) * 0.5;
@@ -136,12 +132,9 @@ Varyings WaterVertex(Attributes input)
     damping *= waveScale;
     Gerstner(_WaveA, -1.0, 0.0, xz, damping, position, tangent, binormal);
     Gerstner(_WaveB, -0.55, 1.7, xz, damping, position, tangent, binormal);
-#if defined(_WATER_WAVES_4)
     Gerstner(_WaveC, 0.62, 3.1, xz, damping, position, tangent, binormal);
     Gerstner(_WaveD, 0.85, 4.6, xz, damping, position, tangent, binormal);
-#endif
     output.crest = ((position.y - TransformObjectToWorld(input.positionOS.xyz).y) * _WorldToBoard) / max(amplitudeSum * damping, 0.0001);
-#endif
 #endif
     output.positionWS = position;
     output.normalWS = normalize(cross(binormal, tangent));
@@ -158,21 +151,15 @@ half3 FoamOverlay(half3 baseColor, half4 foamColor, half coverage)
 
 float2 DistortFoam(float2 uv)
 {
-#if defined(_WATER_LITE)
-    return uv;
-#else
-    if (!_WATER_SURFACE_FOAM_DISTORTION) return uv;
     float t = _Time.y, amount = _SurfaceFoamDistortion;
-    if (_FoamDistortionQuality <= 2)
-    {
-        uv += amount * 0.08 * float2(sin(uv.y * 4 + t * 0.5), sin(uv.x * 4.2 + t * 0.64));
-        return uv;
-    }
+#if !defined(_WATER_HIGH)
+    uv += amount * 0.08 * float2(sin(uv.y * 4 + t * 0.5), sin(uv.x * 4.2 + t * 0.64));
+#else
     uv.y += amount * 0.01 * (sin(uv.x * 3.5 + t * 0.35) + sin(uv.x * 4.8 + t * 1.05) + sin(uv.x * 7.3 + t * 0.45)) / 3;
     uv.x += amount * 0.12 * (sin(uv.y * 4 + t * 0.50) + sin(uv.y * 6.8 + t * 0.75) + sin(uv.y * 11.3 + t * 0.2)) / 3;
     uv.y += amount * 0.12 * (sin(uv.x * 4.2 + t * 0.64) + sin(uv.x * 6.3 + t * 1.65) + sin(uv.x * 8.2 + t * 0.45)) / 3;
-    return uv;
 #endif
+    return uv;
 }
 
 half FoamLine(half edge, half width)
@@ -219,8 +206,7 @@ half4 WaterFragment(Varyings input) : SV_Target
     half deepBlend = deepLake * bodyMix;
     half3 deepTarget = bodyMix >= 0.999 ? _DeepLakeDeepColor.rgb : _DeepLakeShallowColor.rgb;
     color = lerp(color, deepTarget, deepBlend);
-#if !defined(_WATER_LITE)
-    if (_WATER_CREST_COLOUR && deepBlend < 1 && outsideDistance < max(_WaveFadeEnd, _WaveFadeStart + 0.01) * _CellSize)
+    if (deepBlend < 1 && outsideDistance < max(_WaveFadeEnd, _WaveFadeStart + 0.01) * _CellSize)
     {
         // Only the top of the tallest crests tint.
         half crestHighlight = pow(saturate((input.crest - _CrestThreshold) / max(1 - _CrestThreshold, 0.01)), max(_CrestSharpness, 0.001));
@@ -228,7 +214,6 @@ half4 WaterFragment(Varyings input) : SV_Target
         color = lerp(color, max(color, saturate(shallow * _CrestColor.rgb)), crestHighlight * _CrestStrength * WaveFade(outsideDistance) * (1 - deepBlend)); // Deep lake stays one solid colour.
     }
 
-#endif
     surfaceCoverage *= detailFade;
     color = FoamOverlay(color, _SurfaceFoamColor, surfaceCoverage);
     // The band's own wobble: fine, proportional to its width, measured from the true shore.
@@ -246,30 +231,22 @@ half4 WaterFragment(Varyings input) : SV_Target
     }
     shoreCoverage *= detailFade;
     color = lerp(color, _ShoreFoamColor.rgb, saturate(shoreCoverage * _ShoreFoamColor.a));
-    if (_WATER_LAPPING_LINES)
-    {
-        float cycle = frac(_Time.y * _SwashSpeed + shore.g * _SwashDesync);
-        half reach = _SwashRange * sin(3.14159265 * saturate(cycle / 0.6));
-        half swashOpacity = _SwashOpacity * smoothstep(0, 0.15, reach) * (1 - smoothstep(0.6, 1, cycle));
-        half swash = FoamLine(abs(distance - reach), _SwashWidth) * swashOpacity * detailFade;
-        half wet = (1 - smoothstep(reach, reach + 0.02, distance)) * smoothstep(0, 0.15, reach) * detailFade;
-        color *= 1 - wet * _SwashWetStrength;
-        color = lerp(color, _SwashColor.rgb, saturate(swash * _SwashColor.a));
-    }
-#if !defined(_WATER_LITE)
-    half shadow = 1;
-    if (_WATER_SHADOWS)
-    {
-        shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(input.positionWS));
-        color *= lerp(half3(0.7, 0.73, 0.85), half3(1, 1, 1), shadow);
-    }
+    float cycle = frac(_Time.y * _SwashSpeed + shore.g * _SwashDesync);
+    half reach = _SwashRange * sin(3.14159265 * saturate(cycle / 0.6));
+    half swashOpacity = _SwashOpacity * smoothstep(0, 0.15, reach) * (1 - smoothstep(0.6, 1, cycle));
+    half swash = FoamLine(abs(distance - reach), _SwashWidth) * swashOpacity * detailFade;
+    half wet = (1 - smoothstep(reach, reach + 0.02, distance)) * smoothstep(0, 0.15, reach) * detailFade;
+    color *= 1 - wet * _SwashWetStrength;
+    color = lerp(color, _SwashColor.rgb, saturate(swash * _SwashColor.a));
 
-    if (_WATER_DITHER)
-    {
-        float dither = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715))));
-        color += (dither - 0.5) / 255.0;
-    }
+#if defined(_WATER_HIGH)
+    half shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(input.positionWS));
+    color *= lerp(half3(0.7, 0.73, 0.85), half3(1, 1, 1), shadow);
 #endif
+
+    float dither = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715))));
+    color += (dither - 0.5) / 255.0;
+
     // Apply convergence last so foam, shadows and dither all vanish at the shared seam.
     color = lerp(_OceanDeepColor.rgb, color, detailFade);
     return half4(color, 1);

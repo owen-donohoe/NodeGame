@@ -12,14 +12,13 @@ namespace NodeWar.View
         [SerializeField] private BoardConfig boardConfig;
         [Tooltip("Multiplier on BoardConfig node spacing; 1 matches the game.")]
         [SerializeField] private float nodeScale = 1f;
-        [SerializeField, Range(-1, 4)] private int tierOverride = -1;
+        [SerializeField, Range(-1, 1)] private int tierOverride = -1;
         [SerializeField] private float stepSeconds = 0.8f;
         [SerializeField] private bool autoReplay = true;
         [SerializeField] private bool frameCamera = true;
         [SerializeField] private bool includeDeepLake = true;
 
-        private static readonly string[] tiers = { "Low", "Medium", "High", "Ultra", "Custom" };
-        private static readonly int[] waveModes = { 0, 1, 2, 4 };
+        private static readonly string[] tiers = { "Low", "High" };
         private BoardConfig runtimeConfig;
         private BoardConfigData runtimeBoard;
         private BoardTerrainView view;
@@ -139,7 +138,6 @@ namespace NodeWar.View
             GUILayout.Label($"Worst frame (2 s): {worstFrameMs:F2} ms");
             GUILayout.Label(WaterSurfaceView.PlacementTimings);
             GUILayout.BeginHorizontal();
-            string[] tiers = { "Low", "Medium", "High", "Ultra", "Custom" };
             for (int i = 0; i < tiers.Length; i++)
             {
                 bool selected = WaterQuality.Current == i;
@@ -150,7 +148,7 @@ namespace NodeWar.View
                 }
             }
             GUILayout.EndHorizontal();
-            bool useFsr = GUILayout.Toggle(GraphicsTierRenderer.UseFsr, "FSR upscaling (Low/Medium)");
+            bool useFsr = GUILayout.Toggle(GraphicsTierRenderer.UseFsr, "FSR upscaling (Low)");
             GUILayout.Label($"FSR sharpness: {GraphicsTierRenderer.FsrSharpness:F2}");
             float sharpness = GUILayout.HorizontalSlider(GraphicsTierRenderer.FsrSharpness, 0f, 1f);
             if (useFsr != GraphicsTierRenderer.UseFsr || !Mathf.Approximately(sharpness, GraphicsTierRenderer.FsrSharpness))
@@ -165,22 +163,6 @@ namespace NodeWar.View
             GUILayout.EndHorizontal();
             GUILayout.Label($"Step seconds: {stepSeconds:F2}");
             stepSeconds = GUILayout.HorizontalSlider(stepSeconds, 0.05f, 3f);
-            GUILayout.Label("Waves: " + WaterFeatures.WaveName(WaterQuality.Waves));
-            GUILayout.BeginHorizontal();
-            foreach (int mode in waveModes)
-            {
-                string label = mode == 0 ? "Off" : mode == 1 ? "Noise" : mode == 2 ? "G2" : "G4";
-                if (!GUILayout.Button(label)) continue;
-                SelectCustom();
-                WaterQuality.CustomWaves = mode;
-                WaterQuality.Apply();
-            }
-            GUILayout.EndHorizontal();
-            FeatureToggle(GraphicsFeature.SurfaceFoamDistortion, "Foam ripple");
-            FeatureToggle(GraphicsFeature.CrestColour, "Wave crests");
-            FeatureToggle(GraphicsFeature.Dither, "Smooth gradients");
-            FeatureToggle(GraphicsFeature.Shadows, "Shadows on water");
-            FeatureToggle(GraphicsFeature.LappingLines, "Swash lapping");
             Material material = WaterMaterialFactory.Shared();
             GUILayout.Label("Waves");
             MaterialSlider(material, "_NoiseWaveHeight", "Noise wave height", 0f, 1f);
@@ -234,25 +216,9 @@ namespace NodeWar.View
             GUILayout.EndArea();
         }
 
-        private void SelectCustom()
-        {
-            int features = WaterQuality.Features, waves = WaterQuality.Waves;
-            tierOverride = 4;
-            WaterQuality.Override = 4;
-            WaterQuality.CustomFeatures = features;
-            WaterQuality.CustomWaves = waves;
-        }
 
-        private void FeatureToggle(GraphicsFeature feature, string label)
-        {
-            bool enabled = WaterQuality.Has(feature);
-            bool next = GUILayout.Toggle(enabled, label);
-            if (enabled == next) return;
-            SelectCustom();
-            int bit = (int)feature;
-            WaterQuality.CustomFeatures = next ? WaterQuality.CustomFeatures | bit : WaterQuality.CustomFeatures & ~bit;
-            WaterQuality.Apply();
-        }
+
+
 
         private static void MaterialSlider(Material material, string property, string label,
             float min, float max, bool integer = false, bool alpha = false)

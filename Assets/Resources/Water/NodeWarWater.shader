@@ -22,7 +22,6 @@ Shader "NodeWar/Water"
         _SurfaceFoamDirection("Surface foam direction (turns)", Range(0,1)) = 0.09
         _SurfaceFoamSpeed("Surface foam speed", Float) = 0.03
         _SurfaceFoamWidth("Surface foam width", Range(0,0.3)) = 0.08
-        [HideInInspector] _FoamDistortionQuality("Distortion sine count", Float) = 9
         _SurfaceFoamDistortion("Surface foam distortion", Range(0,10)) = 0.5
         _SurfaceFoamColor("Surface foam (alpha = amount)", Color) = (0.909804,0.956863,1,0.2)
         _SwellTex("Swell height and derivatives", 2D) = "black" {}
@@ -90,13 +89,7 @@ Shader "NodeWar/Water"
             #pragma target 3.5
             #pragma vertex WaterVertex
             #pragma fragment WaterFragment
-            #pragma multi_compile_local _ _WATER_LITE
-            #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
-            #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
-            #pragma dynamic_branch _WATER_SHADOWS
-            #pragma dynamic_branch _WATER_CREST_COLOUR
-            #pragma dynamic_branch _WATER_LAPPING_LINES
-            #pragma dynamic_branch _WATER_DITHER
+            #pragma multi_compile_local _ _WATER_HIGH
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             ENDHLSL
         }
@@ -109,13 +102,7 @@ Shader "NodeWar/Water"
             #pragma target 3.5
             #pragma vertex WaterVertex
             #pragma fragment WaterDepth
-            #pragma multi_compile_local _ _WATER_LITE
-            #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
-            #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
-            #pragma dynamic_branch _WATER_SHADOWS
-            #pragma dynamic_branch _WATER_CREST_COLOUR
-            #pragma dynamic_branch _WATER_LAPPING_LINES
-            #pragma dynamic_branch _WATER_DITHER
+            #pragma multi_compile_local _ _WATER_HIGH
             ENDHLSL
         }
         Pass
@@ -126,13 +113,7 @@ Shader "NodeWar/Water"
             #pragma target 3.5
             #pragma vertex WaterVertex
             #pragma fragment WaterDepthNormals
-            #pragma multi_compile_local _ _WATER_LITE
-            #pragma multi_compile _ _WATER_WAVES_NOISE _WATER_WAVES_2 _WATER_WAVES_4
-            #pragma dynamic_branch _WATER_SURFACE_FOAM_DISTORTION
-            #pragma dynamic_branch _WATER_SHADOWS
-            #pragma dynamic_branch _WATER_CREST_COLOUR
-            #pragma dynamic_branch _WATER_LAPPING_LINES
-            #pragma dynamic_branch _WATER_DITHER
+            #pragma multi_compile_local _ _WATER_HIGH
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL
         }

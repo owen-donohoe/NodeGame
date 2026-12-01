@@ -14,22 +14,21 @@ namespace NodeWar.View
             if (--resourceUsers == 0) ResetTextures();
         }
         private static Material fallback, runtime, far;
-        private static int runtimeFeatures = -1, runtimeWaves = -1, runtimeTier = -1;
+        private static int runtimeTier = -1;
 
         private static readonly HashSet<int> warmedModes = new HashSet<int>();
 
-        /// <summary>URP variants are SRP passes. Dynamic-branch feature keywords do not create variants.</summary>
+        /// <summary>Warm the selected local tier and its URP pass variants.</summary>
         public static void WarmCurrentTier()
         {
-            int mode = WaterQuality.Current == 0 ? -1 : WaterQuality.Waves;
-            if (!warmedModes.Add(mode)) return;
+            int tier = WaterQuality.Current;
+            if (!warmedModes.Add(tier)) return;
             var variants = new ShaderVariantCollection { name = "Board water warm-up" };
             Shader water = Runtime.shader;
             var keywords = new List<string>();
-            if (mode == -1) keywords.Add("_WATER_LITE");
-            else if (mode != 0) keywords.Add(mode == 1 ? "_WATER_WAVES_NOISE" : mode == 2 ? "_WATER_WAVES_2" : "_WATER_WAVES_4");
+            if (tier == 1) keywords.Add("_WATER_HIGH");
             // Forward shadows and depth-normal encoding are separate pass variants.
-            for (int shadows = 0; shadows < 3; shadows++)
+            for (int shadows = 0; shadows < (tier == 1 ? 3 : 1); shadows++)
             {
                 var combination = new List<string>(keywords);
                 if (shadows > 0) combination.Add(shadows == 1 ? "_MAIN_LIGHT_SHADOWS" : "_MAIN_LIGHT_SHADOWS_CASCADE");
@@ -55,18 +54,21 @@ namespace NodeWar.View
             try { collection.Add(new ShaderVariantCollection.ShaderVariant(shader, pass, keywords)); }
             catch (System.ArgumentException e) { Debug.LogWarning($"Skipped water warm-up variant: {e.Message}"); }
         }
-        public static Material ForQuality(int features, int waves, int tier)
+        public static Material ForQuality(bool isHigh)
         {
-            if (runtime == null || features != runtimeFeatures || waves != runtimeWaves || tier != runtimeTier)
+            int tier = isHigh ? 1 : 0;
+            if (runtime == null || tier != runtimeTier)
             {
                 RecreateRuntime();
-                runtimeFeatures = features; runtimeWaves = waves; runtimeTier = tier;
+                runtimeTier = tier;
             }
             else runtime.CopyPropertiesFromMaterial(Shared()); // Keep deliberate bench edits live.
+            if (isHigh) runtime.EnableKeyword("_WATER_HIGH");
+            else runtime.DisableKeyword("_WATER_HIGH");
             return runtime;
         }
 
-        public static Material Runtime => runtime != null ? runtime : RecreateRuntime();
+        public static Material Runtime => runtime != null ? runtime : ForQuality(WaterQuality.IsHigh);
 
         public static Material RecreateRuntime()
         {
@@ -184,7 +186,7 @@ namespace NodeWar.View
             far = null;
             if (runtime != null) Release(runtime);
             runtime = null;
-            runtimeFeatures = runtimeWaves = runtimeTier = -1;
+            runtimeTier = -1;
         }
     }
 }

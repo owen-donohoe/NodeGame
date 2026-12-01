@@ -12,7 +12,7 @@ namespace NodeWar.View.Tests
         private static double Scalar(string name) => double.Parse(Regex.Match(Shader, name + @"\([^\r\n]*= ([0-9.]+)").Groups[1].Value, CultureInfo.InvariantCulture);
         private static double[] Wave(int index) => Array.ConvertAll(Regex.Match(Shader, "_Wave" + (char)('A' + index) + @"\([^\r\n]*= \(([^)]+)\)").Groups[1].Value.Split(','), x => double.Parse(x, CultureInfo.InvariantCulture));
 
-        [TestCase(2, 4)] [TestCase(3, 4)]
+        [TestCase(1, 4)]
         public void ScaledWavesResolveAtDefaultAndMinimumScale(int tier, int count)
         {
             double amplitude = 0, shortest = double.MaxValue;

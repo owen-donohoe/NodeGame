@@ -52,109 +52,27 @@ namespace NodeWar.Lobby.Tests
             Assert.IsFalse(GameSettingsData.Normalized(stored).opponentEmotes);
         }
 
-        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)]
-        public void Normalized_OlderSave_GetsGraphicsDefaultAndKeepsPreferences(int version)
+        [TestCase(0)] [TestCase(1)] [TestCase(-1)] [TestCase(2)]
+        [TestCase(4)] [TestCase(int.MinValue)] [TestCase(int.MaxValue)]
+        public void GraphicsQualityClampsDefaultsAndCyclesBetweenTwoTiers(int tier)
         {
-            var stored = GameSettingsData.CreateDefault();
-            stored.version = version;
-            stored.graphicsQuality = 0; // Absent in old JSON, not a deliberate Low choice.
-            stored.musicVolume = 0.12f;
-            stored.reducedMotion = true;
-            stored.frameCap = 3;
-            var result = GameSettingsData.Normalized(stored);
-            Assert.AreEqual(GameSettingsData.CurrentVersion, result.version);
-            Assert.AreEqual(GameSettingsData.DefaultGraphicsQuality, result.graphicsQuality);
-            Assert.AreEqual(0.12f, result.musicVolume);
-            Assert.IsTrue(result.reducedMotion);
-            if (version >= 4) Assert.AreEqual(3, result.frameCap);
-            Assert.IsFalse(GameSettingsData.Differ(result, GameSettingsData.Normalized(result)));
-        }
-
-        [Test]
-        public void GraphicsDefaultAppliesToNewAndVersionZeroSettings()
-        {
+            Assert.AreEqual(8, GameSettingsData.CurrentVersion);
+            Assert.AreEqual(2, GameSettingsData.GraphicsQualityCount);
             Assert.AreEqual(GameSettingsData.DefaultGraphicsQuality, GameSettingsData.CreateDefault().graphicsQuality);
             Assert.AreEqual(GameSettingsData.DefaultGraphicsQuality, GameSettingsData.Normalized(default).graphicsQuality);
-        }
-
-        [TestCase(0, "Low")] [TestCase(1, "Medium")] [TestCase(2, "High")] [TestCase(3, "Ultra")] [TestCase(4, "Custom")]
-        public void GraphicsQualityPreservesChoicesLabelsAndCycles(int tier, string label)
-        {
+            int expected = tier == 0 || tier == 1 ? tier : GameSettingsData.DefaultGraphicsQuality;
             var settings = GameSettingsData.CreateDefault();
             settings.graphicsQuality = tier;
-            Assert.AreEqual(tier, GameSettingsData.Normalized(settings).graphicsQuality);
-            Assert.AreEqual(label, GameSettingsData.GraphicsQualityLabel(tier));
-            Assert.AreEqual((tier + 1) % 5, GameSettingsData.NextGraphicsQuality(tier));
-            var changed = settings;
-            changed.graphicsQuality = (tier + 1) % 5;
-            Assert.IsTrue(GameSettingsData.Differ(settings, changed));
-        }
-
-        [TestCase(-1)] [TestCase(5)] [TestCase(int.MinValue)] [TestCase(int.MaxValue)]
-        public void InvalidGraphicsQualityFallsBackToDefault(int tier)
-        {
-            var settings = GameSettingsData.CreateDefault();
-            settings.graphicsQuality = tier;
-            Assert.AreEqual(GameSettingsData.DefaultGraphicsQuality, GameSettingsData.Normalized(settings).graphicsQuality);
-        }
-
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
-        public void VersionSevenSeedsFeaturesWithoutLosingPreferences(int preset)
-        {
-            var stored = GameSettingsData.CreateDefault();
-            stored.version = 7; stored.graphicsQuality = preset;
-            stored.graphicsFeatures = 0; stored.waterWaves = 0; stored.musicVolume = 0.12f;
-            var result = GameSettingsData.Normalized(stored);
-            Assert.AreEqual(NodeWar.View.WaterFeatures.FeaturesFor(preset), result.graphicsFeatures);
-            Assert.AreEqual(NodeWar.View.WaterFeatures.WavesFor(preset), result.waterWaves);
-            Assert.AreEqual(preset, result.graphicsQuality);
-            Assert.AreEqual(0.12f, result.musicVolume);
-        }
-
-        [TestCase(-5, 0)] [TestCase(0, 0)] [TestCase(1, 1)] [TestCase(2, 2)] [TestCase(3, 2)] [TestCase(4, 4)] [TestCase(99, 4)]
-        public void CustomValuesAreNormalizedAndDifferTracksThem(int waves, int expected)
-        {
-            var stored = GameSettingsData.WithGraphicsQuality(GameSettingsData.CreateDefault(), 4);
-            stored.graphicsFeatures = int.MaxValue; stored.waterWaves = waves;
-            var result = GameSettingsData.Normalized(stored);
-            Assert.AreEqual(18706, result.graphicsFeatures);
-            Assert.AreEqual(expected, result.waterWaves);
-            var changed = result; changed.graphicsFeatures ^= 1;
-            Assert.IsTrue(GameSettingsData.Differ(result, changed));
-            changed = result; changed.waterWaves = expected == 0 ? 2 : 0;
-            Assert.IsTrue(GameSettingsData.Differ(result, changed));
-        }
-
-        [Test]
-        public void CustomStartsFromPresetAndPresetKeepsStoredCustomMask()
-        {
-            var source = GameSettingsData.WithGraphicsQuality(GameSettingsData.CreateDefault(), 3);
-            var custom = GameSettingsData.WithGraphicsQuality(source, 4);
-            Assert.AreEqual(18706, custom.graphicsFeatures); Assert.AreEqual(4, custom.waterWaves);
-            custom.graphicsFeatures = 1; custom.waterWaves = 0;
-            var low = GameSettingsData.WithGraphicsQuality(custom, 0);
-            Assert.AreEqual(0, low.graphicsFeatures); Assert.AreEqual(0, low.waterWaves);
-            Assert.IsFalse(GameSettingsData.Differ(low, GameSettingsData.Normalized(low)));
-        }
-
-        [Test]
-        public void RetiredWaterBitsAreMaskedWithoutChangingLiveFlags()
-        {
-            var stored = GameSettingsData.WithGraphicsQuality(GameSettingsData.CreateDefault(), 4);
-            stored.graphicsFeatures = 512 | 1024 | 4096 | (int)NodeWar.View.GraphicsFeature.LappingLines;
-            Assert.AreEqual((int)NodeWar.View.GraphicsFeature.LappingLines, GameSettingsData.Normalized(stored).graphicsFeatures);
-        }
-
-        [Test]
-        public void WaveModeCycleIncludesNoiseAndReturnsToOff()
-        {
-            int mode = 0;
-            foreach (int expected in new[] { 1, 2, 4, 0 })
-            {
-                mode = NodeWar.View.WaterFeatures.NextWaves(mode);
-                Assert.AreEqual(expected, mode);
-                Assert.AreEqual(mode, NodeWar.View.WaterFeatures.NormalizeWaves(mode));
-            }
+            var normalized = GameSettingsData.Normalized(settings);
+            Assert.AreEqual(expected, normalized.graphicsQuality);
+            Assert.AreEqual(expected == 0 ? "Low" : "High", GameSettingsData.GraphicsQualityLabel(tier));
+            Assert.AreEqual(expected, GameSettingsData.WithGraphicsQuality(settings, tier).graphicsQuality);
+            Assert.AreEqual(1 - expected, GameSettingsData.NextGraphicsQuality(tier));
+            Assert.AreEqual(1, GameSettingsData.NextGraphicsQuality(0));
+            Assert.AreEqual(0, GameSettingsData.NextGraphicsQuality(1));
+            var changed = GameSettingsData.WithGraphicsQuality(normalized, 1 - expected);
+            Assert.IsTrue(GameSettingsData.Differ(normalized, changed));
+            Assert.IsFalse(GameSettingsData.Differ(normalized, GameSettingsData.Normalized(normalized)));
         }
 
         // ===== FRAME CAP =====

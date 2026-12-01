@@ -134,21 +134,6 @@ namespace NodeWar.UI
             public const string SettingsRowConfirm = "settings-row-confirm";
             public const string SettingsRowHaptics = "settings-row-haptics";
             public const string SettingsRowBattery = "settings-row-battery";
-            public const string GraphicsDetails = "graphics-details";
-            public const string SettingsWaves = "settings-waves";
-            public const string SettingsRowWaves = "settings-row-waves";
-            public const string GraphicsSurfaceFoamDistortion = "settings-surface-foam-distortion";
-            public const string GraphicsRowSurfaceFoamDistortion = "settings-row-surface-foam-distortion";
-            public const string GraphicsCrestColour = "settings-crest-colour";
-            public const string GraphicsRowCrestColour = "settings-row-crest-colour";
-            public const string GraphicsDither = "settings-dither";
-            public const string GraphicsRowDither = "settings-row-dither";
-            public const string GraphicsShadows = "settings-shadows";
-            public const string GraphicsRowShadows = "settings-row-shadows";
-            public const string GraphicsLappingLines = "settings-lapping-lines";
-            public const string GraphicsRowLappingLines = "settings-row-lapping-lines";
-            public static readonly string[] GraphicsToggles = { GraphicsSurfaceFoamDistortion, GraphicsCrestColour, GraphicsDither, GraphicsShadows, GraphicsLappingLines };
-            public static readonly string[] GraphicsRows = { GraphicsRowSurfaceFoamDistortion, GraphicsRowCrestColour, GraphicsRowDither, GraphicsRowShadows, GraphicsRowLappingLines };
             public static readonly string[] All =
             {
                 SettingsAccountStatus,
@@ -170,12 +155,6 @@ namespace NodeWar.UI
                 SettingsFramecap,
                 SettingsGraphics,
                 SettingsRowGraphics,
-                GraphicsDetails, SettingsWaves, SettingsRowWaves,
-                GraphicsSurfaceFoamDistortion, GraphicsRowSurfaceFoamDistortion,
-                GraphicsCrestColour, GraphicsRowCrestColour,
-                GraphicsDither, GraphicsRowDither,
-                GraphicsShadows, GraphicsRowShadows,
-                GraphicsLappingLines, GraphicsRowLappingLines,
                 SettingsRowSize,
                 SettingsRowFramecap,
                 SettingsRowControls,

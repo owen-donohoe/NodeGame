@@ -92,14 +92,14 @@ namespace NodeWar.View.Tests
             workspace.Bake(terrain);
             CollectionAssert.AreEqual(ShoreField.BakeBruteForce(2, 2, terrain).rgba, workspace.Field.rgba);
         }
-        [TestCase(0, 441)] [TestCase(1, 4761)] [TestCase(2, 33489)] [TestCase(3, 59049)]
-        [TestCase(0, 441, 0.6f)] [TestCase(1, 4761, 0.6f)]
-        [TestCase(2, 91809, 0.6f)] [TestCase(3, 91809, 0.6f)]
+        [TestCase(0, 4761)] [TestCase(1, 33489)]
+        [TestCase(0, 4761, 0.6f)] [TestCase(1, 91809, 0.6f)]
+        [TestCase(1, 480249, 0.25f)]
         public void TenByTenOpenBoardVertexBudgetIncludesPaddingAndSkirt(int tier, int count, float waveScale = 1f)
         {
             var terrain = new TerrainType[100];
             for (int i = 0; i < terrain.Length; i++) terrain[i] = TerrainType.Ocean;
-            var mesh = WaterMeshBuilder.Build(10, 10, terrain, WaterMeshBuilder.SubdivisionsForTier(tier, waveScale), WaterFeatures.PaddingFor(tier), 40);
+            var mesh = WaterMeshBuilder.Build(10, 10, terrain, WaterMeshBuilder.SubdivisionsForTier(tier, waveScale), WaterTierSettings.For(tier).Padding, 40);
             Assert.AreEqual(count, mesh.positions.Length / 3);
         }
         [Test]
@@ -311,7 +311,7 @@ namespace NodeWar.View.Tests
             CheckExtent(match.positions, 40); CheckExtent(lobby.positions, 80);
         }
 
-        [TestCase(0, 1)] [TestCase(1, 3)] [TestCase(2, 6)] [TestCase(3, 8)]
+        [TestCase(0, 3)] [TestCase(1, 6)]
         public void MeshCountsMatchTierAndIncludeCoveredLand(int tier, int n)
         {
             Assert.AreEqual(n, WaterMeshBuilder.SubdivisionsForTier(tier));

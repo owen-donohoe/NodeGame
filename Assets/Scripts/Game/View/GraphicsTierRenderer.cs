@@ -37,13 +37,12 @@ namespace NodeWar.View
                 UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeChanged;
 #endif
             }
-            // Custom uses High's renderer budget; its controls customise water features only.
-            int budget = tier == 4 ? 2 : tier;
-            runtime.renderScale = budget == 0 ? 0.7f : budget == 1 ? 0.8f : 1f;
-            runtime.msaaSampleCount = budget < 2 ? 1 : budget == 2 ? 2 : 4;
-            runtime.shadowDistance = budget == 0 ? 0 : authoredShadowDistance;
-            // FSR 1 only acts below full render scale; it restores edges the downscaled tiers blur.
-            runtime.upscalingFilter = budget < 2 && UseFsr ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
+            WaterTierSettings preset = WaterTierSettings.For(tier);
+            runtime.renderScale = preset.RenderScale;
+            runtime.msaaSampleCount = preset.MsaaSamples;
+            runtime.shadowDistance = authoredShadowDistance;
+            // FSR 1 only acts below full render scale; it restores edges the downscaled Low tier blur.
+            runtime.upscalingFilter = !preset.IsHigh && UseFsr ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
             runtime.fsrOverrideSharpness = true;
             runtime.fsrSharpness = FsrSharpness;
             // Preserve authored HDR: SampleSceneProfile enables Bloom (0.25) and tonemapping.
