@@ -207,6 +207,9 @@
       InputSerializer is here only for PacketType, which DraftSerializer writes
       as its first byte.
     -->
+    <Compile Include="../../Assets/Scripts/Contracts/BuildIdentity.cs" Link="Contracts/BuildIdentity.cs" />
+    <Compile Include="../../Assets/Scripts/Contracts/LoadoutShapePolicy.cs" Link="Contracts/LoadoutShapePolicy.cs" />
+    <Compile Include="../../Assets/Scripts/Contracts/LoadoutIds.cs" Link="Contracts/LoadoutIds.cs" />
     <Compile Include="../../Assets/Scripts/Contracts/LoadoutData.cs"
              Link="Lobby/LoadoutData.cs" />
     <Compile Include="../../Assets/Scripts/Lobby/Data/PlayerProfileData.cs"
@@ -252,9 +255,9 @@
              Link="Backend/RankTable.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/MatchReportTypes.cs"
              Link="Backend/MatchReportTypes.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/CatalogIds.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/CatalogIds.cs"
              Link="Backend/CatalogIds.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/CatalogKeys.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/CatalogKeys.cs"
              Link="Backend/CatalogKeys.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/PlayerState.cs"
              Link="Backend/PlayerState.cs" />

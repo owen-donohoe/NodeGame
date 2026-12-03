@@ -1,3 +1,4 @@
+using NodeWar.Contracts;
 using NodeWar.Backend;
 using UnityEngine;
 using UnityEngine.UIElements;

@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/Game/Network/ITickDriver.cs" Link="Network/ITickDriver.cs" />
+    <Compile Include="../../Assets/Scripts/Contracts/BuildIdentity.cs" Link="Contracts/BuildIdentity.cs" />
     <Compile Include="SimLink.cs" />
     <Compile Include="HarnessPeer.cs" />
     <Compile Include="LockstepScenario.cs" />

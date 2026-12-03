@@ -1,3 +1,4 @@
+using NodeWar.Settings;
 using System.Collections.Generic;
 using NodeWar.Lobby;
 using NodeWar.Simulation;

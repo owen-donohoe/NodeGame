@@ -259,11 +259,11 @@ namespace NodeWar.Input
             classifier?.ApplySettings(settings);
         }
 
-        public bool IsEnabled(NodeWar.Lobby.InputSlot slot) => classifier == null
+        public bool IsEnabled(NodeWar.Settings.InputSlot slot) => classifier == null
             ? NodeWar.Settings.InputBindings.DefaultFor(slot).enabled : classifier.IsEnabled(slot);
 
-        public NodeWar.Lobby.InputAction ActionFor(NodeWar.Lobby.InputSlot slot) => classifier == null
-            ? (NodeWar.Lobby.InputAction)NodeWar.Settings.InputBindings.DefaultFor(slot).action : classifier.ActionFor(slot);
+        public NodeWar.Settings.InputAction ActionFor(NodeWar.Settings.InputSlot slot) => classifier == null
+            ? (NodeWar.Settings.InputAction)NodeWar.Settings.InputBindings.DefaultFor(slot).action : classifier.ActionFor(slot);
 
         private static GesturePoint ToMm(Vector2 position)
         {

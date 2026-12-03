@@ -53,10 +53,10 @@ namespace NodeWar.Lobby
         public static string CatalogBaseForDistrict(int type) => DistrictRoster.IsActive((DistrictType)type) ? CatalogKeys.DistrictBase(type) : null;
 
         /// <summary>The lobby ID an item is written with ("suit_warrior"); empty for a type with none.</summary>
-        public static string LobbyIdForSuit(SuitType type) => CatalogKeys.SuitLobbyId((int)type) ?? "";
+        public static string LobbyIdForSuit(SuitType type) => LoadoutIds.LobbyIdForSuit(type);
 
         /// <summary>The lobby ID a district is written with ("node_rampart", frozen); empty for a type with none.</summary>
-        public static string LobbyIdForDistrict(DistrictType type) => CatalogKeys.DistrictLobbyId((int)type) ?? "";
+        public static string LobbyIdForDistrict(DistrictType type) => LoadoutIds.LobbyIdForDistrict(type);
 
         /// <summary>
         /// The era of every suit and district a player has equipped, as the

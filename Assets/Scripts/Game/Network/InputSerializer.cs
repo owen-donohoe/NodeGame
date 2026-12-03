@@ -1,5 +1,4 @@
 using NodeWar.Simulation;
-using NodeWar.Core;
 using NodeWar.Contracts;
 
 namespace NodeWar.Network
