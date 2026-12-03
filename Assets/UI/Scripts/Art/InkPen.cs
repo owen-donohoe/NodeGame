@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace NodeWar.Lobby
 {
     /// <summary>Cached glyphs use a stable pen drift; callers still draw in 24-point space.</summary>
-    internal sealed class InkPen : IDisposable
+    public sealed class InkPen : IDisposable
     {
         private readonly Painter2D painter = new Painter2D();
         private readonly uint seed;

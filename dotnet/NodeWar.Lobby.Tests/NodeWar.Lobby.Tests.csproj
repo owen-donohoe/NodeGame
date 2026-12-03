@@ -45,7 +45,7 @@
     <Compile Include="../../Assets/UI/Scripts/HistoryOpponentNames.cs" Link="Lobby/HistoryOpponentNames.cs" />
     <Compile Include="../../Assets/UI/Scripts/SegmentedSwitchMath.cs" Link="Lobby/SegmentedSwitchMath.cs" />
     <Compile Include="PaperMathTests.cs" />
-    <Compile Include="../../Assets/UI/Scripts/PaperMath.cs" Link="Lobby/PaperMath.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/PaperMath.cs" Link="Lobby/PaperMath.cs" />
     <Compile Include="GuildTests.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/GuildService.cs" Link="Backend/GuildService.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/GuildPolicies.cs" Link="Backend/GuildPolicies.cs" />
@@ -94,7 +94,7 @@
     <Compile Include="LobbyModeCategoryTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LobbyModeCategory.cs" Link="Lobby/LobbyModeCategory.cs" />
     <Compile Include="LobbyToggleMathTests.cs" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyToggleMath.cs" Link="Lobby/LobbyToggleMath.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyToggleMath.cs" Link="Lobby/LobbyToggleMath.cs" />
     <Compile Include="LanRoomTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LanRoomState.cs" Link="Lobby/LanRoomState.cs" />
     <Compile Include="PrivateLobbyTests.cs" />
@@ -112,7 +112,7 @@
     <Compile Include="../../Assets/UI/Scripts/LobbyMode.cs" Link="Lobby/LobbyMode.cs" />
     <Compile Include="../../Assets/UI/Scripts/LocalCrateInventory.cs" Link="Lobby/LocalCrateInventory.cs" />
     <Compile Include="../../Assets/UI/Scripts/HomeModeDisplay.cs" Link="Lobby/HomeModeDisplay.cs" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyIconKind.cs" Link="Lobby/LobbyIconKind.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyIconKind.cs" Link="Lobby/LobbyIconKind.cs" />
     <Compile Include="../../Assets/UI/Scripts/StageLoadoutTypes.cs" Link="Lobby/StageLoadoutTypes.cs" />
     <Compile Include="DistrictClusterTests.cs" />
     <Compile Include="StageShotsTests.cs" />
@@ -122,7 +122,7 @@
     <Compile Include="BankActionTests.cs" />
     <Compile Include="LobbyRouteTests.cs" />
     <Compile Include="LobbyMotionTests.cs" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyMotion.cs" Link="Lobby/LobbyMotion.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyMotion.cs" Link="Lobby/LobbyMotion.cs" />
     <Compile Include="LobbyOverlayRouterTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LobbyOverlayRouter.cs" Link="Lobby/LobbyOverlayRouter.cs" />
     <Compile Include="LobbyStateTests.cs" />
@@ -168,8 +168,8 @@
     <Compile Include="../../Assets/UI/Scripts/StatHistogram.cs" Link="Lobby/StatHistogram.cs" />
     <Compile Include="DistrictInfoFactsTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LoadoutInfoModel.cs" Link="Lobby/LoadoutInfoModel.cs" />
-    <Compile Include="../../Assets/UI/Scripts/Gameplay/DistrictInfoFacts.cs" Link="Gameplay/DistrictInfoFacts.cs" />
-    <Compile Include="../../Assets/Scripts/Game/View/DistrictFallback.cs" Link="View/DistrictFallback.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/DistrictInfoFacts.cs" Link="Gameplay/DistrictInfoFacts.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/DistrictFallback.cs" Link="View/DistrictFallback.cs" />
     <Compile Include="ItemTintTests.cs" />
     <Compile Include="ItemFamilyTests.cs" />
     <Compile Include="CommandEligibilityTests.cs" />
@@ -233,7 +233,7 @@
              Link="Lobby/GameSettingsData.cs" />
     <Compile Include="../../Assets/Scripts/Settings/InputBindings.cs"
              Link="Lobby/InputBindings.cs" />
-    <Compile Include="../../Assets/UI/Scripts/ControlsViewModel.cs"
+    <Compile Include="../../Assets/Scripts/Settings/ControlsViewModel.cs"
              Link="Lobby/ControlsViewModel.cs" />
 
     <!--
@@ -281,7 +281,7 @@
              Link="Backend/DisconnectHold.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/PresenceHeartbeat.cs"
              Link="Backend/PresenceHeartbeat.cs" />
-    <Compile Include="../../Assets/UI/Scripts/ItemTint.cs"
+    <Compile Include="../../Assets/UI/Scripts/Art/ItemTint.cs"
              Link="Lobby/ItemTint.cs" />
     <Compile Include="../../Assets/UI/Scripts/ItemFamily.cs"
              Link="Lobby/ItemFamily.cs" />
