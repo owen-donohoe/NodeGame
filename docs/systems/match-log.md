@@ -48,8 +48,8 @@ One input log serves local replay data and server result verification. A referee
 - Never replay concurrently in one process: simulation configuration is static.
 
 ## Status
-- Done: format, recorder, replay, referee use and local retention; the assembly exists.
-- Expected: stream A holds this card; no format change in wave 0. Wave 3 adds a log chunk for grid commands; wave 6 moves the referee onto Grid.
+- Done: format, recorder, replay, referee use and local retention; the assembly exists and wave 0 preserves the format.
+- Expected: wave 3 adds a log chunk for grid commands; wave 6 moves the referee onto Grid.
 
 ## Pressure points
 - Commands are unsigned, so a client can fabricate a consistent log.

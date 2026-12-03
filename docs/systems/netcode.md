@@ -57,8 +57,8 @@ Deterministic lockstep between two peers: the wire carries commands and state ha
 - Wire or setup semantic changes bump `ProtocolVersion` and update serializers, handshake and tests together.
 
 ## Status
-- Done: lockstep with adaptive delay, redundancy, speculation and rollback, setup agreement, Relay and LAN, emotes.
-- Expected: foundation moves `MatchConnection`, `ProtocolVersion`, the tick and emote interfaces and `InputBuffer` out of their current folders and adds `ITickDriver` with `LocalTickDriver`; stream A moves Unity-only files into `Game/Network/Unity/` and adds both asmdefs; wave 3 bumps the protocol for grid commands.
+- Done: lockstep, setup agreement, Relay and LAN, emotes; foundation contracts and tick drivers; pure `NodeWar.Net` plus `NodeWar.Net.Unity` with Unity adapters under `Game/Network/Unity/`. `NetworkManager` requires `INetworkServices` through `UseServices`.
+- Expected: stream C wires service injection; wave 3 bumps the protocol for grid commands.
 
 ## Pressure points
 - Inputs are unsigned; checkpoint packets omit the checkpoint tick.
