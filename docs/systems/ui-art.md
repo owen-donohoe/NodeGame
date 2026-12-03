@@ -80,7 +80,7 @@ Gauge USS properties: `--res-thickness`, `--res-stop-0` through `--res-stop-5` c
 
 `SegmentedSwitch.Select/Changed` slides one face; `LobbyToggle` (the one binary control, also in the match HUD) slides a knob; `LobbyToggleMath` fixes travel. Both tick only while moving; segment colours crossfade. `--mk-private` colours Private; `--mk-mode-other` colours Other groups.
 
-`SettingsSection`, `SwitchRow`, `SegmentedRow`, `PickerRow`, `SliderRow`, `ChecklistAccordion`, `NavRow`/`NavCard` and `DangerRow` compose settings with st- modifier classes in Components.uss. Pickers use LobbySheet radio rows; dependent controls stay visible and disabled. Pages expand 0.94 to 1 over 200ms and close over 140ms; Reduced fades 80ms. Phosphor supplies provider/external/copy icons; missing art uses placeholders.
+`SettingsSection`, `SwitchRow`, `SegmentedRow`, `PickerRow`, `SliderRow`, `ChecklistAccordion`, `NavRow`/`NavCard` and `DangerRow` compose settings with st- modifier classes in Components.uss. Pickers use LobbySheet radio rows; dependent controls stay visible and disabled. Pages expand 0.94 to 1 over 200ms and close over 140ms; Reduced fades 80ms. Missing art uses placeholders.
 
 `UiRequired` and shared `UiRequiredNames` report missing/wrong behavior-bearing elements in Editor/development builds without aborting binding. Art/layout edits must preserve those names and element types.
 
