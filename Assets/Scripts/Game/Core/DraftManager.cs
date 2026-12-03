@@ -27,7 +27,7 @@ namespace NodeWar.Core
     /// receive handler treats a repeat as a no-op.
     /// Bot matches: bot places after a configurable delay, choosing closest-to-core cells.
     /// </summary>
-    public class DraftManager : MonoBehaviour
+    public class DraftManager : MonoBehaviour, NodeWar.UI.IDraftInteraction
     {
         [Header("Timing")]
         [Tooltip("Duration of the initial reveal phase (cores dropping in) before turns begin.")]
