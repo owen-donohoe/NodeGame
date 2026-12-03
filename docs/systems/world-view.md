@@ -1,6 +1,6 @@
 ---
 system: world-view
-summary: Read-only world presentation: board and unit art, movement, routes, status, outlines and event feedback.
+summary: Read-only world presentation: board and water, district and unit art, movement, routes, status, outlines and event feedback.
 sources:
   - Assets/Scripts/Game/Debug/BoardVisualsBench.cs
   - Assets/Scripts/Game/Debug/BoardVisualsBenchDraft.cs
@@ -12,76 +12,64 @@ sources:
   - Assets/Resources/Board/NodeWarPlinth.shader
   - Assets/Art/Board/Plinth.fbx
   - tools/blender/make_plinth.py
-verified: e7c52a71
+verified: 01aebc96
 ---
 
 # World view
 
 ## Purpose
-Render deterministic state as a readable board without changing results. Share movement, preview and picking geometry across delay and rollback.
+Renders match state as a readable board without changing results, with movement, previews and picking geometry that hold up under input delay and rollback.
 
-## Interface
-`NodeView.Initialize(state, id, claimThreshold)` binds a node; `TriggerHighlight(Color)` acknowledges destinations. `NodePresentation` manages district art/animation. `VillagerPositioner.Initialize(nodeID, nodeScale)`, `SetSpriteWidth` and named work positions supply standing slots; `VillagerLayoutMath` computes crowd spacing from measured sprite width.
+## Owns
+- `Game/View/`, `Game/UI/Selection/`, `Game/UI/Worldspace/`, water, plinth and paint shaders and art, the `BoardVisualsBench` files in `Game/Debug/`.
+- `Outline/` is `NodeWar.View.Outline`; the rest is Assembly-CSharp until stream B makes `NodeWar.View` and `NodeWar.View.Water`.
 
-`VillagerView.Initialize(state, id)` binds a unit; setters install `ITickProvider`, positioners, `PathCurveSettings` and `BreachCueSettings`. `TryGetSpriteBounds(out Bounds)` excludes health UI/particles/breach lines. Per-tick observations feed `VillagerFlashMath` and `VillagerSwingMath`; presentation interpolation uses `TickAlpha` and the latched physical leg duration. `VillagerHealthMath`/`VillagerTiltMath` supply pure bar/tilt maths; `VillagerTouchTarget` adds constant-screen-size picking.
+## Inputs
+- `SimulationState`, `TickEventLog` from `simulation`: read only; arrays may shrink or be restored; the log is reused, so copy what you keep.
+- `ITickProvider` (`TickAlpha`, `TickSimulated`) from `match-flow`, driven by `netcode` in networked play.
+- Initialization, shared settings instances and rollback cleanup from `match-flow`.
+- Gesture events, selection, picking and camera `POVChanged` from `input`.
+- `MoveIssued` and order-drag events from `commands`: queued, not yet applied.
+- Node inspection from `match-ui` (`NodePanelManager.NodeInspected`).
+- `BoardConfig`, terrain from `board`; `DraftPlacement[]` from `draft`.
+- Reduced motion and graphics quality from `lobby-ui` (`PlayerProfile`).
 
-`PathCurve.Build(waypoints, cornerRadius, cornerSegments)` makes a corner-rounded curve; `PositionOnLeg`, `AppendRemainder` and `CopyTo` expose it. `PathCurveSettings` is shared by walking and drawing. `RouteCurveCache` retains geometry. `OrderPresentation` derives travel/interrupted/gate intent from state; `MovementPathRenderer.Initialize` binds local seat/route settings and `SetTickProvider` binds interpolation.
+## Outputs
+- Villager transforms, `VillagerPositioner[]`, outline groups to `input`: indexed by ID; picking matches what is drawn.
+- `IndicatorDirector.Active`, `IndicatorPlacement`, `IndicatorSettings` to `match-ui`: debounced, view-only indicators.
+- `StructurePresentation`, `BreachTempoMath`, `DisconnectPresentation`, `PlayerColors`, `ViewSide` to `match-ui`, `input`, `draft`: pure display facts.
+- `DistrictVisualTable`, `DistrictFallback`, `DistrictFallbackArt` to `ui-art`, `match-ui`, `lobby-ui`: shared district art with a fallback when missing.
+- `WaterSurfaceView`, `WaterQuality`, `PlinthFactory`/`PlinthLayout` to `lobby-ui`, `match-ui`: reusable water and plinths; `Apply` refreshes quality.
+- `BoardTerrainView.ShowDraft`/`ShowMatch`, `SortHeight`, `SpriteDepthSorter` to `draft`, `match-flow`: drafting outlines, then rising plinths.
+- Nothing ever writes simulation state.
 
-`PendingOrderView.OnMoveIssued(targetNode, IDs)` draws queued intent before simulation applies it; `BeginHover`, `SetHoverNode`, `EndHover` draw drag previews. `PendingOrderTracker.Issue`, `Cancel`, `Clear`, `Sweep` track `{ villagerID, targetNode, issuedAt, routeNodes }` until acceptance/invalidation/timeout. `OpponentRouteSettings`, `OpponentRouteGate` and `RouteReveal` limit visible enemy-route geometry.
-
-`IndicatorDirector(state, tickProvider, settings, opponentSettings, localPlayer)` exposes `Active` indicators and `TryGetAnchor`; bind positioners/transforms and `Dispose` subscriptions. `IndicatorPlacement` is pure placement maths; HUD `IndicatorLayer` renders/clicks them. `ScreenShakeDirector` subscribes to ticks, invokes a supplied shake callback and is disposable.
-
-`DistrictVisual`/`DistrictVisualTable` share district prefabs, icons and metadata. `BoardArtPlacer` applies offsets/rotation/scale; `DistrictFallback`/`DistrictFallbackArt` supply missing-art glyphs/bridges. `TerrainPresentation.Describe(board, placed, hasPick, pick, draftComplete)` uses resolved terrain; its four-argument overload describes drafting. `BoardTerrainView.ShowDraft`/`ShowMatch` outline unresolved shoals and enable lazy plinths only on Land. `PlinthFactory` loads `Board/DistrictPlinth` from Resources or builds a cube with the plinth shader. `PlinthLayout` supplies top-centre positions; `PlinthMotion` supplies clamped cubic rise maths. Resolved terrain feeds `WaterSurfaceView.SetTerrain`; `ShoreField.Workspace` and `WaterMeshBuilder.Build` supply shore data and full-grid geometry.
-
-Outline is assembly `NodeWar.View.Outline`: `OutlineGroup.Attach(root, renderers)` supplies one silhouette; `SetIntent`, `SetTint` and renderer rebuild/exclusion methods update it. `OutlineDriver` alone decides intents from hover, selection, inspected node and presence. `OutlineRegistry` exposes active groups to URP mask/composite passes and allocates IDs only while style is non-None. `OutlineStyle` numeric order is priority; ownership tint is separate. `OutlineRendererFeature` must be installed in both Mobile_Renderer and PC_Renderer assets.
-
-`SelectionLasso.Initialize(gestureSource, camera)` consumes authoritative screen-space paint samples and radius; it draws a coverage mask, not a world-space selection authority.
-
-## Connects to
-- `simulation`: reads state/leg clocks and optional tick events; no state writes.
-- `match-flow`: constructs views/shared settings, binds providers, handles population growth/rollback and disposes directors.
-- `input`: provides transforms/positioners for picking; consumes gestures and camera `POVChanged`; paint membership and rendering share samples.
-- `commands`: `MoveIssued` starts pending feedback; applied state eventually replaces it.
-- `match-ui`: IndicatorLayer and status UI consume view models; breach/accessibility settings and camera focus are shared.
-- `ui-art`: district icons/palettes come from shared visual/theme assets with independent board/UI fallbacks.
-- `board`: terrain and node mappings drive code-built ground and placements.
-- `tooling`: editor builders author visual assets; pure view and Outline suites guard maths/lifecycle.
-- `draft`: camera/terrain and grid-to-world placement support presenter ghosts and placed pieces.
-- `netcode`: tick interpolation/cues and rollback cleanup follow confirmed/speculative driver events.
+## Files
+- `NodeView`, `NodePresentation`: node binding, highlight, district animation.
+- `VillagerView`, `VillagerPositioner`, `Villager*Math`, `VillagerTouchTarget`: unit art, standing slots, flash, swing, picking.
+- `MovementPathRenderer`, `PathCurve`, `RouteCurveCache`, `OrderPresentation`, `RouteReveal`, `OpponentRoute*`: routes from state; enemy routes revealed only near local territory.
+- `PendingOrderView`, `PendingOrderTracker`: queued-move and drag previews until accepted, invalidated or timed out.
+- `IndicatorDirector`, `ScreenShakeDirector`: tick-driven indicators and shake; disposable.
+- `OutlineDriver`, `Outline/`: the driver alone sets intents; mask and composite passes draw them.
+- `BoardTerrainView`, `TerrainPresentation`, `Plinth*`, `Water/`: ground, shore fields, mesh, quality tiers.
+- `DistrictVisual*`, `BoardArtPlacer`, `BoardArtRules`, `Billboard`, `ViewSide`: art placement and camera-facing sorting.
+- `UI/Selection/` (paint overlay, armed cue), `UI/Worldspace/` (health, claim, breach bars, bank pips).
 
 ## Invariants
-Rendering and effects never mutate simulation. Tick logs are reused output; retain copies only. Walking/routes share curve shape and leg boundaries. Interpolation anchors to `movePath[movePathIndex]`, including reversal, never a guessed sprite position. Hidden enemy route tails cannot influence visible grouping. Outline priority and ID lifecycle remain deterministic presentation contracts.
+- Walking and route drawing share curve shape and leg boundaries; interpolation anchors to `movePath[movePathIndex]`, including reversal.
+- `PathCurve` uses shared scratch state: copy retained geometry.
+- Hidden enemy route tails never influence visible grouping; there is no general fog of war.
+- Outline style order is priority; IDs are allocated only while a style is set. The renderer feature stays installed in both `Mobile_Renderer` and `PC_Renderer`.
+- Sprites tilt; canvases and floor items do not. Re-sort on POV or art changes, not per frame.
+- Water is opaque, sorts below the board, and bakes drop stale results; teardown fences bakes. Reduced motion snaps plinth rise and swing.
 
-## How it works
-State supplies conditions; `TickSimulated` supplies per-tick moments. HP decreases flash; fighting cooldown resets swing the Billboard child. Reduced motion disables swing.
-
-Sprites default to 20-degree pitch, while canvases/floor items stay untilted. Camera POV changes billboard facing and horizontal CustomAxis; node/draft art uses SortingGroups, internal order `height * 256 + depth rank`, ties by index. Recompute on POV/art changes rather than every frame; ground moves to its own group.
-
-Damaged living units show camera-facing health bars above sprite bounds; next-breacher ring is separate. Node indicators show claim/district-health, bank pips and Core breach progress. District health hides at full; bank pips sit outside district sorting at 402/403, Core bars at 400/401. Ocean/open Lake have no collider; legal draft cells use fill plus outline.
-
-Local routes merge and fade with age; interrupted/Pier-gated intent is amber/dashed. Enemy routes default to two revealed legs within three hops of local territory, with screen/distance fades; there is no general fog of war.
-
-Indicator events/conditions use debounce and grace. HUD placement uses central-view hysteresis, dock/sheet exclusion, edge clamping and merged counts. Screen shake reacts to breach/capture/game-over, with strongest-wins camera composition. Paint uses an opaque union mask composited once, preventing overlap darkening; its shader loads from Resources.
-
-Water uses full-grid geometry and reusable EDT buffers. R=land distance, G=swash phase; B=0 ocean, 255 lake, 128 deep-from-lake, 64 deep-from-ocean. Filtered ocean/lake A encodes signed border distance; unfiltered deep A encodes its compressed rim. Rectangle distance/masks are analytic; bodies stay cell-owned. Lake removal refreshes ocean A; deep/rectangle changes rebake. Stale results drop. Shore publication waits for plinth emergence, then crossfades 0.4 seconds; reduced motion snaps. ShowMatch requests one full bake. World lookups, waves and subdivisions normalize to six-unit cells.
-
-`WaterTierSettings` supplies Low noise swell and High four-wave Gerstner presets with renderer and mesh budgets. Water is opaque; High adds shadows and finer foam distortion. `WaterQuality.Apply()` refreshes presentation and the URP clone; HDR and shadow distance stay authored. Water sorts at -10; SSAO needs DepthNormals.
-Board plinth tops are GroundY (-0.12); depth=0.6 cell, water=0.45 lower. Initial land snaps; later Land rises over 0.35 unscaled seconds; reduced motion snaps. `Board/DistrictPlinth` owns colours; renderer blocks hold water height; fade is 0.3. Last-water teardown fences bakes and releases shared resources.
-
-Editor/development `BoardVisualsBench` replays drafting/shoals without simulation. Deep lake preserves slots/shoals. F1/Console report bake/upload/mesh times and two-second worst frame.
-
-## Decisions
-- Runtime-added feedback components avoid prefab edits for outlines, rings and touch targets.
-- Pure maths separates testable geometry from Unity rendering.
+## Status
+- Done: district, unit, route, outline, indicator, paint, plinth and two-tier water presentation; draft-board bench in editor and development builds.
+- Expected: stream B moves `HitFlashRouter` in, folds `Selection/` and `Worldspace/` into View, rebinds `OutlineDriver` to `INodeInspectionSource`, adds the asmdefs. Wave 4: tile view reading state by ID; wave 6 deletes node and villager views.
 
 ## Pressure points
-Per-tick state diffs miss damage cancelled by healing. Multiple visual systems need coherent POV, bounds and rollback invalidation. Outline renderer installation is asset wiring beyond compilation. PathCurve uses shared scratch state; callers must copy retained geometry. Paint fill cost and icon overlap require device checks.
-
-## Change recipes
-- Add visuals: read state/events, bind/unbind provider, support restored/shrunk arrays and reduced motion.
-- Change movement drawing: update shared curve/leg maths and reversal tests together.
-- Add district art: update the visual table, fallback descriptors and independent UI icon path through editor tools.
-- Add outlines: use driver intents and test priority, ID release/reuse and both renderer assets.
+Per-tick state diffs miss damage cancelled by healing.
+POV, bounds and rollback invalidation span several visual systems.
+Outline installation and prefab wiring are invisible to compilation; paint fill and icon overlap need device checks.
 
 ## Tests
-`NodeWar.View.Tests` covers maths, EDT/incremental equivalence, rectangle shores, mesh seams, wave density, swell, swash and presets. Outline covers lifecycle/priority. Compile-check covers components; Editor/device checks verify rendering/wiring.
+`NodeWar.View.Tests`: view maths, shore fields and mesh, water presets, plinths, routes, pending orders, indicators. `Assets/Tests/EditMode/Outline/` (editor only): outline lifecycle and priority. `compile-check` types components; rendering and scene wiring need the Editor or a device.
