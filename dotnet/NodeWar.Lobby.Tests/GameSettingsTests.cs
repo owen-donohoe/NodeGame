@@ -52,6 +52,29 @@ namespace NodeWar.Lobby.Tests
             Assert.IsFalse(GameSettingsData.Normalized(stored).opponentEmotes);
         }
 
+        [TestCase(0)] [TestCase(1)] [TestCase(-1)] [TestCase(2)]
+        [TestCase(4)] [TestCase(int.MinValue)] [TestCase(int.MaxValue)]
+        public void GraphicsQualityClampsDefaultsAndCyclesBetweenTwoTiers(int tier)
+        {
+            Assert.AreEqual(8, GameSettingsData.CurrentVersion);
+            Assert.AreEqual(2, GameSettingsData.GraphicsQualityCount);
+            Assert.AreEqual(GameSettingsData.DefaultGraphicsQuality, GameSettingsData.CreateDefault().graphicsQuality);
+            Assert.AreEqual(GameSettingsData.DefaultGraphicsQuality, GameSettingsData.Normalized(default).graphicsQuality);
+            int expected = tier == 0 || tier == 1 ? tier : GameSettingsData.DefaultGraphicsQuality;
+            var settings = GameSettingsData.CreateDefault();
+            settings.graphicsQuality = tier;
+            var normalized = GameSettingsData.Normalized(settings);
+            Assert.AreEqual(expected, normalized.graphicsQuality);
+            Assert.AreEqual(expected == 0 ? "Low" : "High", GameSettingsData.GraphicsQualityLabel(tier));
+            Assert.AreEqual(expected, GameSettingsData.WithGraphicsQuality(settings, tier).graphicsQuality);
+            Assert.AreEqual(1 - expected, GameSettingsData.NextGraphicsQuality(tier));
+            Assert.AreEqual(1, GameSettingsData.NextGraphicsQuality(0));
+            Assert.AreEqual(0, GameSettingsData.NextGraphicsQuality(1));
+            var changed = GameSettingsData.WithGraphicsQuality(normalized, 1 - expected);
+            Assert.IsTrue(GameSettingsData.Differ(normalized, changed));
+            Assert.IsFalse(GameSettingsData.Differ(normalized, GameSettingsData.Normalized(normalized)));
+        }
+
         // ===== FRAME CAP =====
 
         [Test]
@@ -490,9 +513,9 @@ namespace NodeWar.Lobby.Tests
             Assert.Greater(checkedCount, 0, "no settable fields were exercised");
         }
         [Test]
-        public void V4AndV5MigrateToV6WithoutResettingPreferences()
+        public void OlderControlsMigrateWithoutResettingPreferences()
         {
-            Assert.AreEqual(6, GameSettingsData.CurrentVersion);
+            Assert.AreEqual(8, GameSettingsData.CurrentVersion);
             GameSettingsData stored = GameSettingsData.CreateDefault();
             stored.version = 5;
             System.Array.Resize(ref stored.inputBindings, 13);
@@ -509,7 +532,7 @@ namespace NodeWar.Lobby.Tests
             stored.tooltips = false;
             stored.cameraButtonTarget = 1;
             GameSettingsData migrated = GameSettingsData.Normalized(stored);
-            Assert.AreEqual(6, migrated.version);
+            Assert.AreEqual(GameSettingsData.CurrentVersion, migrated.version);
             Assert.AreEqual(15, migrated.inputBindings.Length);
             Assert.AreNotSame(stored.inputBindings, migrated.inputBindings);
             for (int i = 0; i < 13; i++) Assert.AreEqual(stored.inputBindings[i], migrated.inputBindings[i]);
@@ -521,7 +544,7 @@ namespace NodeWar.Lobby.Tests
 
             stored.version = 4;
             GameSettingsData v4 = GameSettingsData.Normalized(stored);
-            Assert.AreEqual(6, v4.version);
+            Assert.AreEqual(GameSettingsData.CurrentVersion, v4.version);
             CollectionAssert.AreEqual(InputBindings.CreateDefault(), v4.inputBindings);
             Assert.AreEqual(GameSettingsData.DefaultHoldTime, v4.holdTime);
             Assert.IsTrue(v4.showCameraButton);
@@ -536,7 +559,7 @@ namespace NodeWar.Lobby.Tests
             Assert.AreEqual(stored.frameCap, v4.frameCap);
             Assert.AreEqual(stored.cameraSpeed, v4.cameraSpeed);
             GameSettingsData absent = GameSettingsData.Normalized(default(GameSettingsData));
-            Assert.AreEqual(6, absent.version);
+            Assert.AreEqual(GameSettingsData.CurrentVersion, absent.version);
             Assert.IsFalse(GameSettingsData.Differ(GameSettingsData.CreateDefault(), absent));
             migrated.inputBindings[13].enabled = false;
             migrated.inputBindings[14].enabled = false;

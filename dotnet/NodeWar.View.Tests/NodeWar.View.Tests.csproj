@@ -24,6 +24,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Game/View/Water/WaterFeatures.cs" Link="View/Water/WaterFeatures.cs" />
     <Compile Include="MatchStartupSequenceTests.cs" />
     <Compile Include="../../Assets/Scripts/Game/Core/MatchStartupSequence.cs" Link="Core/MatchStartupSequence.cs" />
     <Compile Include="../../Assets/Tests/EditMode/Tests/BoardFixtures.cs" Link="Fixtures/BoardFixtures.cs" />
@@ -130,7 +131,21 @@
          reads them needs a Camera and a panel and stays in Unity. -->
     <Compile Include="DisconnectPresentationTests.cs" />
     <Compile Include="../../Assets/Scripts/Game/View/DisconnectPresentation.cs" Link="View/DisconnectPresentation.cs" />
+    <Compile Include="BoardVisualsBenchDraftTests.cs" />
+    <Compile Include="../../Assets/Scripts/Game/Debug/BoardVisualsBenchDraft.cs" Link="Debug/BoardVisualsBenchDraft.cs" />
+    <Compile Include="WaterTests.cs" />
+    <Compile Include="WaterFeaturesTests.cs" />
+    <Compile Include="WaterWaveDefaultsTests.cs" />
+    <None Include="../../Assets/Resources/Water/NodeWarWater.shader" Link="Water/NodeWarWater.shader" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/Resources/Water/WaterCore.hlsl" Link="Water/WaterCore.hlsl" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="FoamNoiseTests.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/Water/FoamNoise.cs" Link="View/Water/FoamNoise.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/Water/ShoreField.cs" Link="View/Water/ShoreField.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/Water/WaterMeshBuilder.cs" Link="View/Water/WaterMeshBuilder.cs" />
     <Compile Include="TerrainPresentationTests.cs" />
+    <Compile Include="PlinthTests.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/PlinthMotion.cs" Link="View/PlinthMotion.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/PlinthLayout.cs" Link="View/PlinthLayout.cs" />
     <Compile Include="../../Assets/Scripts/Game/View/TerrainPresentation.cs"
              Link="View/TerrainPresentation.cs" />
     <Compile Include="DraftHandoverTests.cs" />
