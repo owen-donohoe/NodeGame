@@ -138,7 +138,7 @@ namespace NodeWar.Lobby.Tests
             var order = new[] { LobbyPageID.Shop, LobbyPageID.Workshop, LobbyPageID.Home, LobbyPageID.Social, LobbyPageID.Guild };
             for (int from = 0; from < order.Length; from++)
                 for (int to = 0; to < order.Length; to++)
-                    Assert.That(LobbyMotion.ContentDirection(order[from], order[to]), Is.EqualTo(Math.Sign(from - to)));
+                    Assert.That(LobbyPageMotion.ContentDirection(order[from], order[to]), Is.EqualTo(Math.Sign(from - to)));
         }
 
         [TestCase(-1f, 0f, 0f)]

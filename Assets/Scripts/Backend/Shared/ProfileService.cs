@@ -49,9 +49,9 @@ namespace NodeWar.Backend
         public LocalProfileService(Func<string> selfId, Func<PlayerState> state, IMatchHistoryService history,
             Func<string[]> suits = null, Func<string[]> districts = null)
         {
-            this.selfId = selfId;
-            this.state = state;
-            this.history = history;
+            this.selfId = selfId ?? throw new ArgumentNullException(nameof(selfId));
+            this.state = state ?? throw new ArgumentNullException(nameof(state));
+            this.history = history ?? throw new ArgumentNullException(nameof(history));
             this.suits = suits;
             this.districts = districts;
         }

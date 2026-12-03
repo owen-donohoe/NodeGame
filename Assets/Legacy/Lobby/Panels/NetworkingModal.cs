@@ -146,6 +146,7 @@ namespace NodeWar.Lobby
             CleanupNetworkManager();
             networkManagerGO = new GameObject("NetworkManager");
             networkManager = networkManagerGO.AddComponent<NetworkManager>();
+            networkManager.UseServices(new NodeWar.Backend.NetworkServicesAdapter());
 
             if (useLAN)
             {
@@ -215,6 +216,7 @@ namespace NodeWar.Lobby
             CleanupNetworkManager();
             networkManagerGO = new GameObject("NetworkManager");
             networkManager = networkManagerGO.AddComponent<NetworkManager>();
+            networkManager.UseServices(new NodeWar.Backend.NetworkServicesAdapter());
 
             if (useLAN)
             {

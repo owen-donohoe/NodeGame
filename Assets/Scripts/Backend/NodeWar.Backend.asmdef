@@ -1,0 +1,14 @@
+{
+    "name": "NodeWar.Backend",
+    "references": [
+        "NodeWar.Backend.Shared",
+        "NodeWar.Contracts",
+        "NodeWar.Simulation",
+        "Unity.Services.Core",
+        "Unity.Services.Core.Environments",
+        "Unity.Services.Authentication",
+        "Unity.Services.Authentication.PlayerAccounts",
+        "Unity.Services.CloudCode",
+        "Unity.Services.Multiplayer"
+    ]
+}

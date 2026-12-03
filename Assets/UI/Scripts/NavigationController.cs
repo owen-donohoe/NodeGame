@@ -35,7 +35,7 @@ namespace NodeWar.Lobby
 
         public NavigationController(VisualElement pageHost)
         {
-            this.pageHost = pageHost;
+            this.pageHost = pageHost ?? throw new ArgumentNullException(nameof(pageHost));
             pageHost.pickingMode = PickingMode.Position;
             track = new VisualElement { name = "page-track", pickingMode = PickingMode.Ignore };
             track.AddToClassList("lb-page-track"); pageHost.Add(track);
@@ -64,18 +64,18 @@ namespace NodeWar.Lobby
         }
         public void Register(LobbyPage page)
         {
-            if (page == null) return;
-            int i = LobbyMotion.PillIndex(page.ID); pages[i] = page; track.Add(page.Root);
+            if (page == null) throw new ArgumentNullException(nameof(page));
+            int i = LobbyPageMotion.PillIndex(page.ID); pages[i] = page; track.Add(page.Root);
             page.Root.style.position = Position.Absolute;
             page.Root.style.left = page.Root.style.right = page.Root.style.top = page.Root.style.bottom = 0;
             page.Root.style.display = DisplayStyle.None;
             // Never inherit a USS transition on the physical strip.
             page.Root.style.transitionDuration = new List<TimeValue> { new TimeValue(0) };
         }
-        public bool Has(LobbyPageID id) => pages[LobbyMotion.PillIndex(id)] != null;
+        public bool Has(LobbyPageID id) => pages[LobbyPageMotion.PillIndex(id)] != null;
         public void Show(LobbyPageID id)
         {
-            int i = LobbyMotion.PillIndex(id);
+            int i = LobbyPageMotion.PillIndex(id);
             if (pages[i] == null) return;
             if (initialized && strip.Current == i && !strip.Dragging) return;
             ReleasePointer();

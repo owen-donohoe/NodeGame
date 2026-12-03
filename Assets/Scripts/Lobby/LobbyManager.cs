@@ -74,6 +74,8 @@ namespace NodeWar.Lobby
                 MatchConnection.Instance.Shutdown();
 
             EnsurePlayerProfile();
+            NodeWar.Backend.BackendServices.Bind(new LocalBuildIdentitySource(), PlayerProfile.Instance);
+            NodeWar.View.WaterQuality.Bind(PlayerProfile.Instance);
         }
 
         private void Start()

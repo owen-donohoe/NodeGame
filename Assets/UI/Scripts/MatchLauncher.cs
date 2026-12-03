@@ -582,6 +582,7 @@ namespace NodeWar.Lobby
         {
             networkManagerGO = new GameObject("NetworkManager");
             networkManager = networkManagerGO.AddComponent<NetworkManager>();
+            networkManager.UseServices(new NodeWar.Backend.NetworkServicesAdapter());
         }
 
         private void EnterPhase(Phase phase)
