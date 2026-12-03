@@ -2,19 +2,9 @@
 system: match-flow
 summary: Composes one match: lifecycle, tick driver choice, presentation wiring, recording, disconnect and end handling, teardown.
 sources:
-  - Assets/Scripts/Game/Core/EmoteRateLimiter.cs
-  - Assets/Scripts/Game/Core/EmoteType.cs
-  - Assets/Scripts/Game/Core/FrameRateCap.cs
-  - Assets/Scripts/Game/Core/GameManager.cs
-  - Assets/Scripts/Game/Core/ICountdownPresenter.cs
-  - Assets/Scripts/Game/Core/IEmoteChannel.cs
-  - Assets/Scripts/Game/Core/ITickProvider.cs
-  - Assets/Scripts/Game/Core/LocalEmoteChannel.cs
-  - Assets/Scripts/Game/Core/MatchStartupSequence.cs
-  - Assets/Scripts/Game/Core/MatchTransitionController.cs
-  - Assets/Scripts/Game/Core/TickRunner.cs
+  - Assets/Scripts/Game/Core/
   - Assets/Scripts/Game/Debug/
-verified: 01aebc96
+verified: e4776c89
 ---
 
 # Match flow
@@ -23,7 +13,7 @@ verified: 01aebc96
 The composition root of the Gameplay scene: it turns a launch into a running match and tears it down. It is the only module that knows all the others.
 
 ## Owns
-- `Game/Core/` files in `sources` and `Game/Debug/` (the board bench scripts there are `world-view`'s). Assembly-CSharp until integration; targets `NodeWar.Session` and `NodeWar.DebugTools`.
+- `Game/Core/` and `Game/Debug/`; debug benches remain DebugTools. Assembly-CSharp until integration; targets `NodeWar.Session` and `NodeWar.DebugTools`.
 
 ## Inputs
 - `MatchConnection` from `netcode`: absent, or neither bot nor networked, means testing mode with no draft or recording.
@@ -32,25 +22,26 @@ The composition root of the Gameplay scene: it turns a launch into a running mat
 - `LockstepCore` events from `netcode`: confirmed ticks, holds, rollback, desync.
 - `BotPlayer` from `bots`: evaluated before each local tick.
 - `DisconnectHold`, `PresenceHeartbeat`, `RankedResultTracker`, `BackendServices` from `backend-client`: only the server resolves a ranked ending.
-- `CameraController`, selection and gesture components from `input`; draft, countdown and HUD presenters from `match-ui`; per-seat loadouts from `lobby-ui`.
+- `CameraController` from `world-view`, selection and gestures from `input`; draft, countdown and HUD presenters from `match-ui`; per-seat loadouts from `lobby-ui`.
 
 ## Outputs
 - `SimulationState` built through `MatchFactory.Configure`/`Fill` to `simulation`, `world-view`, `match-ui` and `input`: one instance per match; `GameManager.state` is read-only to everyone but the driver.
 - `ITickProvider` (`TickAlpha`, `TickSimulated`) to `world-view` and `match-ui`: raised once per tick, including catch-up ticks, with a reused log.
 - `InputBuffer` to `input` and `bots`: drained once per tick.
-- `IEmoteChannel` (`LocalEmoteChannel` or the core) and `EmoteRateLimiter` to `match-ui`.
+- `IEmoteChannel` (`LocalEmoteChannel` or the core) to `match-ui`.
 - `MatchLogHeader`, setup, loadouts, draft, `RecordTick`, `RecordHash`, `RecordDesync` and `Finish` to `match-log`: only confirmed ticks, one finish per match.
 - Finished log bytes and ranked match ID to `backend-client`: only server-created matches report.
 - Rollback view cleanup and rebinding to `world-view` and `input`.
+- `MatchPresentationData` supplies hold title/line/action, ranked headline/detail/gain and refreshed local arena to `match-ui`; its settings adapter implements `IGameSettingsStore` with defaults before a profile exists.
 
 ## Files
 - `GameManager.cs`: composition, phases, view spawning, recording, holds, endings.
-- `TickRunner.cs`: local driver; `CommandsApplied`, `HashComputed`.
-- `ITickProvider.cs`, `IEmoteChannel.cs`, `EmoteType.cs`: shared presentation contracts.
-- `MatchStartupSequence.cs`: PreDraft, Drafting, PostDraft, Countdown, Playing; engine-free.
-- `MatchTransitionController.cs`, `ICountdownPresenter.cs`: reveal, board waves, countdown handoff.
-- `LocalEmoteChannel.cs`, `EmoteRateLimiter.cs`, `FrameRateCap.cs`: emote path and frame cap.
-- `Debug/DebugPlayerSwitch.cs`, `PlaytestDebugMath.cs`: seat switch and local-only debug keys.
+- `MatchPresentationData.cs`: Backend DTO projections, local arena refresh and profile settings adapter.
+- `MatchStartupSequence.cs`: engine-free startup phases and unpause decisions.
+- `MatchTransitionController.cs`: reveal, board waves and countdown handoff.
+- `LocalEmoteChannel.cs`: local emote sink.
+- `DebugPlayerSwitch.cs`, `PlaytestDebugMath.cs`: runtime seat switch and local-only keys in Session.
+- `Game/Debug/BoardVisualsBench*.cs`: independent visual bench tools.
 
 ## Invariants
 - The driver stays paused until startup and countdown complete, on every entry path; unpause happens once.
@@ -63,7 +54,8 @@ The composition root of the Gameplay scene: it turns a launch into a running mat
 
 ## Status
 - Done: draft, bot, networked and testing entry paths; recording; holds; surrender and ranked result tracking; both UI stacks selected by scene toggles.
-- Expected: foundation moves the contract types out of `Core/` and adds the tick drivers in Net; stream D delivers `MatchSession` as a plain C# root with `GameManager` delegating and its serialized fields unchanged; integration adds the asmdefs; wave 6 moves Session onto Grid.
+- Done: Match UI consumes frozen interfaces and Session supplies Backend presentation data; runtime player-switch helpers live in Core.
+- Expected: integration extracts `MatchSession` from `GameManager` and adds Session/DebugTools asmdefs; wave 6 moves Session onto Grid.
 
 ## Pressure points
 - `GameManager` mixes lifecycle, view spawning, recording and backend endings in one very large class.

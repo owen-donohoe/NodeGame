@@ -9,6 +9,10 @@ sources:
   - Assets/Scripts/Game/UI/DraftPlacementPreview.cs
   - Assets/Scripts/Game/UI/DraftUI.cs
   - Assets/Scripts/Game/UI/GameOverPanel.cs
+  - Assets/Scripts/Game/UI/IDraftInteraction.cs
+  - Assets/Scripts/Game/UI/IDraftPresenter.cs
+  - Assets/Scripts/Game/UI/ICountdownPresenter.cs
+  - Assets/Scripts/Game/UI/EmoteRateLimiter.cs
   - Assets/Scripts/Game/UI/Panel/
   - Assets/UI/Layouts/DraftScreen.uxml
   - Assets/UI/Layouts/GameplayHUD.uxml
@@ -16,7 +20,6 @@ sources:
   - Assets/UI/Scripts/Gameplay/BankActionModel.cs
   - Assets/UI/Scripts/Gameplay/BankContent.cs
   - Assets/UI/Scripts/Gameplay/CoreContent.cs
-  - Assets/UI/Scripts/Gameplay/DistrictInfoFacts.cs
   - Assets/UI/Scripts/Gameplay/DraftHandover.cs
   - Assets/UI/Scripts/Gameplay/DraftPieceInfo.cs
   - Assets/UI/Scripts/Gameplay/DraftScreenController.cs
@@ -45,7 +48,7 @@ sources:
   - Assets/UI/Styles/Draft.uss
   - Assets/UI/Styles/HUD.uss
   - Assets/UI/Styles/NodeSheet.uss
-verified: 01aebc96
+verified: e4776c89
 ---
 
 # Match UI
@@ -61,24 +64,25 @@ Lets players read the match and draft, inspect districts and issue node actions 
 ## Inputs
 - `SimulationState`, `GameBalanceData` from `simulation`: read only; resources, production and bank state from `economy`.
 - `InputBuffer`, `CommandEligibility` from `commands`: the only way to act.
-- `ITickProvider`, camera, selection, emote channel, countdown and presenter contracts, holds, surrender and end requests from `match-flow`.
-- `DraftState` from `draft`: via `IDraftPresenter` calls.
+- `ITickProvider`, `IControlledPlayerSource` and `IEmoteChannel` from `contracts`, wired by `match-flow`; selection from `input` and camera from `world-view`.
+- `DraftState` and required `IDraftInteraction` from `draft`: presenters read state and forward placement requests.
 - Taps, gesture blocking, camera and settings events from `input`.
 - Indicator output and settings, district art, display facts from `world-view`.
-- Connection status and emotes from `netcode`; `HoldStatus`, `RankedResultStatus` from `backend-client`.
-- `PlayerProfile`, `LobbyToggle`, `SceneTransition` from `lobby-ui`; theme icons from `ui-art`.
+- Connection status, hold title/line/action, ranked headline/detail/gain, local arena and end requests projected by `match-flow`; no Backend DTOs cross into UI.
+- `IGameSettingsStore` and controls schemas from `settings`; `LoadoutIds` from `contracts`; theme, district definitions, toggles and icons from `ui-art`.
 
 ## Outputs
 - `GameCommand`s to `commands`: eligibility checked, stamped with the issuing tick, never sent from a stale binding.
 - `GameplayHUDController` events `HoldActionClicked`, `SurrenderConfirmed`, `ReturnToLobby` to `match-flow`: requests only; ranked results are not decided here.
 - `IDraftPresenter` placements and pending-placement query to `draft`: reports what is on screen, no rules.
 - `NodePanelManager` (`OpenForNode`, `ClosePanel`, `NodeInspected`, `SetSuppressed`) to `input`, `world-view`: tap arbitration, even when panels are hidden.
-- Saved settings changes to `lobby-ui` and `world-view`.
+- Settings writes through `IGameSettingsStore`; live view-setting changes to `world-view`.
+- `ShowHold(string title, string line, string action)`, `ShowRankedResult(string headline, string detail, bool gain)` and `ResourceVisibility.SetLocalArena(int arena)` accept Session projections.
 
 ## Files
 - `GameplayHUDController`: HUD root; `Initialize` plus `Bind*`, countdown, end card, ranked result, hold and connection banners, surrender.
 - `NodeSheet`, `NodeSheetContent` and `*Content`: per-district sheet; `Send` is the single command point.
-- `*Model`, `DistrictInfoFacts`: pure action eligibility and facts.
+- `*Model`: pure action eligibility; district facts come from `world-view`.
 - `NodePanelManager`, `DistrictPanelPolicy` (`HasSheet` picks Toolkit): legacy panels and arbitration; rest of `Panel/` is uGUI display.
 - `DraftScreenController`, `DraftUI` (uGUI): the two `IDraftPresenter`s; `Draft*` helpers cover drag, preview, handover.
 - `IndicatorLayer`, `EmotePanel`, `MatchSettingsPanel`, `GameOverPanel`, `CountdownUI`: overlays.
@@ -94,7 +98,8 @@ Lets players read the match and draft, inspect districts and issue node actions 
 
 ## Status
 - Done: HUD, node sheets, draft screen, emotes, in-match settings and surrender, end and ranked cards. Magic is display only; Town has no actions.
-- Expected: stream D removes `Core` and `Debug` references from game UI; `NodePanelManager` implements `ISheetCloser` and `INodeInspectionSource`. Integration adds `NodeWar.MatchUI`.
+- Done: frozen draft/player/settings interfaces replace Session, DebugTools and Lobby dependencies; Backend presentation enters as values. `NodePanelManager` implements `INodeInspector` and `INodeInspectionSource`.
+- Expected: integration adds `NodeWar.MatchUI`.
 
 ## Pressure points
 Three UI trees and two scene toggles multiply verification.

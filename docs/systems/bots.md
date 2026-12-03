@@ -6,7 +6,7 @@ sources:
   - Assets/Scripts/Game/Input/BotSuitChoice.cs
   - dotnet/NodeWar.BalanceRig/
   - dotnet/NodeWar.BalanceRig.Tests/
-verified: 01aebc96
+verified: e4776c89
 ---
 
 # Bots

@@ -5,10 +5,10 @@ sources:
   - Assets/Scripts/Game/Simulation/DraftState.cs
   - Assets/Scripts/Game/Simulation/PlacementLegality.cs
   - Assets/Scripts/Game/Core/DraftManager.cs
-  - Assets/Scripts/Game/Core/IDraftPresenter.cs
+  - Assets/Scripts/Game/UI/IDraftPresenter.cs
   - Assets/Scripts/Lobby/Data/LoadoutMatchSetup.cs
   - Assets/Scripts/Game/Network/DraftSerializer.cs
-verified: 01aebc96
+verified: e4776c89
 ---
 
 # Draft
@@ -18,27 +18,27 @@ Let both players place districts on the shared map before ticks begin, with iden
 
 ## Owns
 - `Game/Simulation/DraftState.cs` (`NodeWar.Simulation`).
-- `Game/Core/DraftManager.cs`, `IDraftPresenter.cs` (`NodeWar.Session`; Assembly-CSharp until integration).
+- `Game/Core/DraftManager.cs` (`NodeWar.Session`; Assembly-CSharp until integration); the presenter contract belongs to `match-ui`.
 
 ## Inputs
 - `BoardConfig` and `PlacementLegality` from `board`: map agreement (`MatchSetup`) has passed before any draft packet is honoured.
 - `NetworkManager` and `DraftSerializer` packets from `netcode`: ready, loadout, placement and ack; repeats are harmless.
 - `LoadoutData` from `lobby-ui` via `match-flow`; `LoadoutMatchSetup.DistrictPool`/`DraftedSuits`/`DraftedDistricts` skip blanks, invalid and duplicate types.
 - `DraftManager.Initialize(config, netManager, playerID, networked, botMatch, camera, cell prefab, loadout, terrain)` and `SetDraftUI` from `match-flow`.
-- `ConfirmLocalPlacement`, `SetHighlightedPick` and `TryGetPendingPlacement` from `match-ui`: the parked unconfirmed choice, never mid-drag.
+- `IDraftInteraction` forwards local placement and highlight requests; `IDraftPresenter.TryGetPendingPlacement` reports a parked unconfirmed choice, never mid-drag. Presenter and camera must be attached before initialization.
 
 ## Outputs
 - `OnDraftComplete(DraftResult{placements})` to `match-flow`, feeding `board`'s builder: every placement legal, in order; networked completion waits for outstanding acks, and the manager stops polling the shared inbound queue.
 - `OnDraftDisconnect` to `match-flow`.
 - `IDraftPresenter` calls (`Initialize`, `ShowWaiting`, `ShowInitialReveal`, `SweepIn`/`SweepOut`, `UpdateTimer`, `OnTurnChanged`, `OnPlacementConfirmed`, `GetPersistentPlacements`) to `match-ui`: the presenter draws, never decides rules; persistent placement objects outlive it.
-- `State`, `LocalPlayerID`, `IsLocalPlayerTurn`, `GetLocalLoadout`/`GetRemoteLoadout`, `GridToWorld`/`WorldToGrid` to `match-ui`, `match-flow`.
+- `IDraftInteraction` (`IsLocalPlayerTurn`, highlight, placement and grid/world conversion) to `match-ui`; `State`, `LocalPlayerID` and per-seat loadouts to `match-flow`.
 - `DraftState` queries (`CanPlace`, `LegalCells`, `IsPlayable`, `FindNearestLegalCell`, `ChooseTimeout`) and `DraftPlanner.TestingPlacements(board)` to `match-ui`, `match-flow`: only legal cells.
 - `DraftPlacement {playerID, districtType, gridX, gridZ, wasTimeout}` to `netcode`, `match-log`, `board`: carries district identity, not pick index.
 
 ## Files
 - `DraftState.cs`: phases, `DraftPick`, `DraftPlacement`, turns, acceptance, timeout choice, `DraftPlanner`, `DraftResult`.
 - `DraftManager.cs`: phases, turn clock, networking, retries, bot turns.
-- `IDraftPresenter.cs`: screen contract.
+- `Game/UI/IDraftPresenter.cs`: MatchUI screen contract; `DraftManager` consumes it.
 - Also read: `LoadoutMatchSetup.cs` and `DraftSerializer.cs`, under the `lobby-ui` and `netcode` folders.
 
 ## Invariants
@@ -52,7 +52,8 @@ Let both players place districts on the shared map before ticks begin, with iden
 
 ## Status
 - Done: networked, local and bot drafts with both presenters; repeated timeouts disconnect.
-- Expected: stream D owns `Game/Core/` and removes match UI's references to `Core` types, which includes this presenter contract; stream A owns `DraftSerializer`; foundation moves `LoadoutData` to `NodeWar.Contracts`.
+- Done: `DraftManager` implements `IDraftInteraction`; both presenters consume it, and required draft collaborators fail during initialization.
+- Expected: integration adds the Session/MatchUI asmdefs; `DraftSerializer` remains stream A-owned.
 
 ## Pressure points
 - `DraftManager` mixes retries, clocks, bot choice and world objects.
