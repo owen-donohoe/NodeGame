@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UIElements;
+using NodeWar.Settings;
 
 namespace NodeWar.Lobby
 {

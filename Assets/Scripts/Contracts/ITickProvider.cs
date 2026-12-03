@@ -1,4 +1,4 @@
-namespace NodeWar.Core
+namespace NodeWar.Contracts
 {
     /// <summary>
     /// Shared interface for TickRunner (local) and LockstepCore (networked).

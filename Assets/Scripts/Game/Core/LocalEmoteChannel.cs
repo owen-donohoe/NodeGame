@@ -1,3 +1,4 @@
+using NodeWar.Contracts;
 namespace NodeWar.Core
 {
     /// <summary>Local feedback belongs to the HUD; there is no peer or bot reply.</summary>

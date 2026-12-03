@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 
 namespace NodeWar.View
 {
@@ -38,7 +39,7 @@ namespace NodeWar.View
         private SimulationState simState;
         private int localPlayerID;
         private VillagerPositioner[] villagerPositioners;
-        private NodeWar.Core.ITickProvider tickProvider;
+        private NodeWar.Contracts.ITickProvider tickProvider;
         private Camera cam;
 
         private PathCurveSettings settings = new PathCurveSettings();
@@ -82,7 +83,7 @@ namespace NodeWar.View
         public void Initialize(SimulationState state, int playerID,
                                PathCurveSettings curveSettings,
                                OpponentRouteSettings opponentRouteSettings,
-                               NodeWar.Core.ITickProvider provider,
+                               NodeWar.Contracts.ITickProvider provider,
                                Camera camera)
         {
             simState = state;
@@ -110,7 +111,7 @@ namespace NodeWar.View
             villagerPositioners = managers;
         }
 
-        public void SetTickProvider(NodeWar.Core.ITickProvider provider)
+        public void SetTickProvider(NodeWar.Contracts.ITickProvider provider)
         {
             tickProvider = provider;
         }

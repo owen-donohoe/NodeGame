@@ -1,6 +1,7 @@
 using System.Reflection;
 using NodeWar.Lobby;
 using NUnit.Framework;
+using NodeWar.Settings;
 
 namespace NodeWar.Lobby.Tests
 {

@@ -1,4 +1,5 @@
 using UnityEngine;
+using NodeWar.Settings;
 
 namespace NodeWar.View
 {

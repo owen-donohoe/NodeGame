@@ -2,6 +2,7 @@ using System;
 using NodeWar.Backend;
 using NodeWar.Lobby;
 using NUnit.Framework;
+using NodeWar.Contracts;
 
 public class WorkshopRegressionTests
 {

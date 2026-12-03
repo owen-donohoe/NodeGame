@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using NodeWar.Core;
+using NodeWar.Network;
 
 namespace NodeWar.Lobby
 {

@@ -5,6 +5,7 @@ using NodeWar.MatchLog;
 using NodeWar.Simulation;
 using NUnit.Framework;
 using Log = NodeWar.MatchLog.MatchLog;
+using NodeWar.Contracts;
 
 namespace NodeWar.Cloud.Tests
 {

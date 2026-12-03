@@ -1,4 +1,4 @@
-namespace NodeWar.Lobby
+namespace NodeWar.Contracts
 {
     /// <summary>
     /// A player's pre-match selection: which suits and which districts they

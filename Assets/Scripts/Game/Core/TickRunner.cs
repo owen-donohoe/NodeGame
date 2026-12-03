@@ -1,5 +1,6 @@
 using UnityEngine;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 
 namespace NodeWar.Core
 {

@@ -1,4 +1,5 @@
-namespace NodeWar.Lobby
+using NodeWar.Contracts;
+namespace NodeWar.Settings
 {
     /// <summary>
     /// The player's settings, as the Settings page presents them.

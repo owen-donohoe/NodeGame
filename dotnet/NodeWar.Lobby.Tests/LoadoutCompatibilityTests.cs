@@ -5,6 +5,7 @@ using NodeWar.Lobby;
 using NodeWar.Network;
 using NodeWar.Simulation;
 using NUnit.Framework;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby.Tests
 {

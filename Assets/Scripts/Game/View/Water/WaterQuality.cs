@@ -1,5 +1,6 @@
 using UnityEngine;
 using NodeWar.Lobby;
+using NodeWar.Settings;
 
 namespace NodeWar.View
 {

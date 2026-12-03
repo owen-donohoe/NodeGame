@@ -1,4 +1,4 @@
-namespace NodeWar.Core
+namespace NodeWar.Contracts
 {
     public enum EmoteType : byte
     {

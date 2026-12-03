@@ -4,6 +4,7 @@ using NodeWar.View;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
+using NodeWar.Settings;
 
 namespace NodeWar.Core
 {
@@ -569,7 +570,7 @@ namespace NodeWar.Core
             }
         }
 
-        public void ApplyInputSettings(NodeWar.Lobby.GameSettingsData settings)
+        public void ApplyInputSettings(NodeWar.Settings.GameSettingsData settings)
         {
             if (gestureSource != null) gestureSource.ApplySettings(settings);
         }

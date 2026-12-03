@@ -3,6 +3,8 @@ using NodeWar.Core;
 using NodeWar.Lobby;
 using UnityEngine;
 using UnityEngine.UIElements;
+using NodeWar.Contracts;
+using NodeWar.Settings;
 
 namespace NodeWar.UI
 {

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using NodeWar.Core;
 using NodeWar.Network;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {

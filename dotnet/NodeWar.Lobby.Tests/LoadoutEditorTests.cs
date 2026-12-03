@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using NodeWar.Lobby;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby.Tests
 {

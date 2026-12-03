@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using NodeWar.Settings;
 namespace NodeWar.Lobby
 {
     public sealed class ControlsPanel : VisualElement

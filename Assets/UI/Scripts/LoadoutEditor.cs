@@ -1,3 +1,4 @@
+using NodeWar.Contracts;
 namespace NodeWar.Lobby
 {
     /// <summary>

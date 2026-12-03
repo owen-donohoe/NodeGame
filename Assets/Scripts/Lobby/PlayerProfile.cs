@@ -1,5 +1,7 @@
 using UnityEngine;
 using System.IO;
+using NodeWar.Contracts;
+using NodeWar.Settings;
 
 namespace NodeWar.Lobby
 {

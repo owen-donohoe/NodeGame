@@ -6,6 +6,7 @@ using Newtonsoft.Json;
 using NodeWar.Backend;
 using NUnit.Framework;
 using Unity.Services.CloudCode.Core;
+using NodeWar.Contracts;
 
 namespace NodeWar.Cloud.Tests
 {

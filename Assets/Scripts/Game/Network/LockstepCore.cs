@@ -1,6 +1,7 @@
 using NodeWar.Simulation;
 using NodeWar.Core;
 using System.Collections.Generic;
+using NodeWar.Contracts;
 
 namespace NodeWar.Network
 {
@@ -32,7 +33,7 @@ namespace NodeWar.Network
     /// against a simulated link. GameManager owns it and drives Update and
     /// Flush every frame.
     /// </summary>
-    public sealed class LockstepCore : NodeWar.Core.ITickProvider, NodeWar.Core.IEmoteChannel
+    public sealed class LockstepCore : ITickDriver, NodeWar.Contracts.IEmoteChannel
     {
         // The delay a match starts at. Ticks below it are pre-seeded empty on both
         // sides and never sent, so it must be the same on both: it is not adaptive.
@@ -377,7 +378,7 @@ namespace NodeWar.Network
             }
         }
 
-        public void Update(float time, float realTime, float deltaTime, float unscaledDeltaTime)
+        public void Advance(float time, float realTime, float deltaTime, float unscaledDeltaTime)
         {
             clock = time;
             realClock = realTime;

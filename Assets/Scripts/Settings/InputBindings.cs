@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace NodeWar.Lobby
+namespace NodeWar.Settings
 {
     // Persisted by index: keep both enums append-only.
     public enum InputSlot

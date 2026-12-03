@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using NodeWar.Backend;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 
 namespace NodeWar.Cloud
 {

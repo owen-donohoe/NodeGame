@@ -1,4 +1,5 @@
 using UnityEngine;
+using NodeWar.Settings;
 
 namespace NodeWar.Core
 {
@@ -17,13 +18,13 @@ namespace NodeWar.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ApplyDefault()
         {
-            Apply(NodeWar.Lobby.GameSettingsData.DefaultFrameCap);
+            Apply(NodeWar.Settings.GameSettingsData.DefaultFrameCap);
         }
 
         /// <summary>Sets Application.targetFrameRate from a stored frame-cap index.</summary>
         public static void Apply(int frameCap)
         {
-            int rate = NodeWar.Lobby.GameSettingsData.TargetFrameRate(frameCap);
+            int rate = NodeWar.Settings.GameSettingsData.TargetFrameRate(frameCap);
             if (Application.targetFrameRate != rate) Application.targetFrameRate = rate;
         }
     }

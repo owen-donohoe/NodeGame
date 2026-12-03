@@ -1,3 +1,4 @@
+using NodeWar.Settings;
 namespace NodeWar.Lobby
 {
     /// <summary>

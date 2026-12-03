@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NodeWar.Backend;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {

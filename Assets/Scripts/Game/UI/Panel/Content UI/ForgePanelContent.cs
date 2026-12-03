@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
@@ -29,12 +30,12 @@ namespace NodeWar.UI
         [SerializeField] private AllocationWheel allocationWheel;
 
         private SimulationState simState;
-        private NodeWar.Core.ITickProvider tickProvider;
+        private NodeWar.Contracts.ITickProvider tickProvider;
         private int nodeID;
         private bool isOwned;
         private GameBalanceData balance;
 
-        public void Initialize(SimulationState state, NodeWar.Core.ITickProvider provider,
+        public void Initialize(SimulationState state, NodeWar.Contracts.ITickProvider provider,
                                InputBuffer buffer, int node, int pid, bool owned, GameBalanceData balanceData)
         {
             balance = balanceData;

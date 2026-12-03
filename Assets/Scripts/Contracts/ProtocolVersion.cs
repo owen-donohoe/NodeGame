@@ -1,4 +1,4 @@
-namespace NodeWar.Backend
+namespace NodeWar.Contracts
 {
     /// <summary>The wire version shared by the client serializer and server allocator.</summary>
     public static class ProtocolVersion

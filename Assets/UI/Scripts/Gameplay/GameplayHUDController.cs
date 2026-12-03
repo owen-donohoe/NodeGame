@@ -9,6 +9,8 @@ using NodeWar.Input;
 // it is worth doing once the migration is finished and the namespaces settle -
 // not mid-flight, while both stacks are live.
 using NodeWar.Lobby;
+using NodeWar.Contracts;
+using NodeWar.Settings;
 
 namespace NodeWar.UI
 {
@@ -66,7 +68,7 @@ namespace NodeWar.UI
 
         private SimulationState state;
         private GameBalanceData balance;
-        private NodeWar.Core.ITickProvider ticks;
+        private NodeWar.Contracts.ITickProvider ticks;
         private DebugPlayerSwitch playerSwitch;
         private SelectionSystem selection;
         private NodePanelManager panelSource;
@@ -308,7 +310,7 @@ namespace NodeWar.UI
         /// </summary>
         public void Initialize(SimulationState simulationState, DebugPlayerSwitch debugSwitch,
                                int breachThresholdValue, InputBuffer inputBuffer,
-                               NodeWar.Core.ITickProvider tickProvider, GameBalanceData balanceData,
+                               NodeWar.Contracts.ITickProvider tickProvider, GameBalanceData balanceData,
                                NodePanelManager nodePanelManager, SelectionSystem selectionSystem)
         {
             state = simulationState;
@@ -529,7 +531,7 @@ namespace NodeWar.UI
             if (indicatorLayer != null) indicatorLayer.Bind(director);
         }
 
-        public void BindEmotes(NodeWar.Core.IEmoteChannel channel, System.Func<int> localPlayer)
+        public void BindEmotes(NodeWar.Contracts.IEmoteChannel channel, System.Func<int> localPlayer)
         {
             emotePanel.Bind(channel, localPlayer);
         }
@@ -653,7 +655,7 @@ namespace NodeWar.UI
         /// simulation computes. A setting that did would desync the match the
         /// moment the two players chose differently.
         /// </summary>
-        private void ApplyMatchSettings(NodeWar.Lobby.GameSettingsData settings)
+        private void ApplyMatchSettings(NodeWar.Settings.GameSettingsData settings)
         {
             NodeWar.Core.FrameRateCap.Apply(GameSettingsData.EffectiveFrameCap(settings));
             emotePanel.ApplySettings(settings);
@@ -690,7 +692,7 @@ namespace NodeWar.UI
         /// click (see OnHandleMove). The side is one class on the root; the
         /// rest is USS.
         /// </summary>
-        private void ApplyControls(NodeWar.Lobby.GameSettingsData settings)
+        private void ApplyControls(NodeWar.Settings.GameSettingsData settings)
         {
             if (hudRoot != null)
                 hudRoot.EnableInClassList("hud--left", settings.controlsSide == 1);

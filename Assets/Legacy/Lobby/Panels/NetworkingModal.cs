@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 using TMPro;
 using NodeWar.Core;
 using NodeWar.Network;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {

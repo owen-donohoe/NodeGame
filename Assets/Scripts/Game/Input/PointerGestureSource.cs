@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using NodeWar.Settings;
 
 namespace NodeWar.Input
 {
@@ -164,7 +165,7 @@ namespace NodeWar.Input
             nodeMask = LayerMask.GetMask(nodeLayerName);
             if (classifier == null)
             {
-                classifier = new GestureClassifier(NodeWar.Lobby.InputBindings.CreateDefault(),
+                classifier = new GestureClassifier(NodeWar.Settings.InputBindings.CreateDefault(),
                     thresholds.tapSlopMm, thresholds.longPressTime, thresholds.lassoDecimationMm,
                     thresholds.maxLassoPoints, thresholds.pinchDeadZoneMm, 1f / ScreenMetrics.PixelsPerMm,
                     GestureThresholds.HoldStillnessMm);
@@ -253,16 +254,16 @@ namespace NodeWar.Input
             if (classifier.CurrentStroke.Count == 0) strokePoints.Clear();
         }
 
-        public void ApplySettings(NodeWar.Lobby.GameSettingsData settings)
+        public void ApplySettings(NodeWar.Settings.GameSettingsData settings)
         {
             classifier?.ApplySettings(settings);
         }
 
         public bool IsEnabled(NodeWar.Lobby.InputSlot slot) => classifier == null
-            ? NodeWar.Lobby.InputBindings.DefaultFor(slot).enabled : classifier.IsEnabled(slot);
+            ? NodeWar.Settings.InputBindings.DefaultFor(slot).enabled : classifier.IsEnabled(slot);
 
         public NodeWar.Lobby.InputAction ActionFor(NodeWar.Lobby.InputSlot slot) => classifier == null
-            ? (NodeWar.Lobby.InputAction)NodeWar.Lobby.InputBindings.DefaultFor(slot).action : classifier.ActionFor(slot);
+            ? (NodeWar.Lobby.InputAction)NodeWar.Settings.InputBindings.DefaultFor(slot).action : classifier.ActionFor(slot);
 
         private static GesturePoint ToMm(Vector2 position)
         {

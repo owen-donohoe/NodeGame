@@ -1,6 +1,7 @@
 using System;
 using UnityEngine.UIElements;
 using NodeWar.Lobby;
+using NodeWar.Settings;
 
 namespace NodeWar.UI
 {

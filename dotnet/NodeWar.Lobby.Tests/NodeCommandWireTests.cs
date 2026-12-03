@@ -2,6 +2,7 @@ using System;
 using NodeWar.Network;
 using NodeWar.Simulation;
 using NUnit.Framework;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby.Tests
 {
@@ -20,7 +21,7 @@ namespace NodeWar.Lobby.Tests
         public void CurrentPacket_Market13IsRefused_Storehouse18Accepted()
         {
             foreach (string id in new[] { "node_market", "node_storehouse" }) {
-                var loadout = NodeWar.Lobby.LoadoutData.CreateEmpty(); loadout.districtIDs[0] = id;
+                var loadout = NodeWar.Contracts.LoadoutData.CreateEmpty(); loadout.districtIDs[0] = id;
                 byte[] packet = DraftSerializer.SerializeDraftLoadout(0, loadout);
                 if (id == "node_market") Assert.Throws<FormatException>(() => DraftSerializer.DeserializeDraftLoadout(packet, out _, out _));
                 else { DraftSerializer.DeserializeDraftLoadout(packet, out _, out var read); Assert.AreEqual(id, read.districtIDs[0]); }

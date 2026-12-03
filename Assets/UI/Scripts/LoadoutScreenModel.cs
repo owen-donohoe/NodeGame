@@ -1,3 +1,4 @@
+using NodeWar.Contracts;
 namespace NodeWar.Lobby
 {
     /// <summary>Passive inspection and explicit edits of chosen slots, preserving source capacity.</summary>
