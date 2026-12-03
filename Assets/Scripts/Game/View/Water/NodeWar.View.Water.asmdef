@@ -1,0 +1,10 @@
+{
+    "name": "NodeWar.View.Water",
+    "references": [
+        "NodeWar.Simulation",
+        "NodeWar.Settings",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "autoReferenced": true
+}

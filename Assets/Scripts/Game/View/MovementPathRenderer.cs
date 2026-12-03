@@ -2,41 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 using NodeWar.Simulation;
 using NodeWar.Contracts;
+using NodeWar.Settings;
 
 namespace NodeWar.View
 {
-    /// <summary>
-    /// Draws movement intent: your own routes in full, an opponent route cut
-    /// short and dissolving.
-    ///
-    /// One renderer for the whole board rather than a component per villager,
-    /// because routes are deduplicated. Villagers ordered together are almost
-    /// always standing on the same node, so Pathfinding hands them the identical
-    /// remaining node sequence -- drawing one line each would stack N copies of
-    /// the same dashes on the same pixels. Keying the pool on distinct routes
-    /// instead means a squad reads as one line, and villagers coming from
-    /// different nodes still get their own, merging where the routes genuinely
-    /// coincide. Every line drawn is a route somebody is really walking.
-    ///
-    /// Curve geometry is read from RouteCurveCache, which VillagerView populates
-    /// for its own villager every frame it moves. VillagerView is the one place
-    /// the curve is built; a second copy of the corner radius that drifted would
-    /// put every villager visibly beside its own route, so this reads the same
-    /// curve rather than rebuilding one from PathCurveSettings itself.
-    ///
-    /// The opponent half is an information gate, and the gate is the geometry.
-    /// Drawing a whole route and tapering its alpha would leave the destination
-    /// on screen for anyone who raises their brightness; the route is truncated
-    /// instead, and the fade only shapes what survives the cut. Two conditions
-    /// bound it further, and they cover each other: on-screen alone would reward
-    /// zooming out, and a hop range alone would let a route pull attention off
-    /// the visible board.
-    ///
-    /// Read-only over SimulationState, like every other view component.
-    /// </summary>
     public class MovementPathRenderer : MonoBehaviour
     {
         private SimulationState simState;
+        private IGameSettingsStore settingsStore;
         private int localPlayerID;
         private VillagerPositioner[] villagerPositioners;
         private NodeWar.Contracts.ITickProvider tickProvider;
@@ -84,9 +57,10 @@ namespace NodeWar.View
                                PathCurveSettings curveSettings,
                                OpponentRouteSettings opponentRouteSettings,
                                NodeWar.Contracts.ITickProvider provider,
-                               Camera camera)
+                               Camera camera, IGameSettingsStore settingsStore = null)
         {
-            simState = state;
+            simState = state ?? throw new System.ArgumentNullException(nameof(state));
+            this.settingsStore = settingsStore;
             localPlayerID = playerID;
             tickProvider = provider;
             cam = camera != null ? camera : Camera.main;
@@ -94,11 +68,6 @@ namespace NodeWar.View
             if (curveSettings != null) settings = curveSettings;
             if (opponentRouteSettings != null) opponentSettings = opponentRouteSettings;
         }
-
-        /// <summary>
-        /// The dash material, shared so a provisional route is drawn in exactly
-        /// the style of a real one.
-        /// </summary>
         public Material DashMaterial => EnsureDashMaterial();
 
         public void SetPlayerID(int id)
@@ -115,12 +84,6 @@ namespace NodeWar.View
         {
             tickProvider = provider;
         }
-
-        /// <summary>
-        /// LateUpdate so the routes are rebuilt after VillagerView has placed the
-        /// sprites for this frame, and the head of a line sits on its villager
-        /// rather than one frame behind it.
-        /// </summary>
         private void LateUpdate()
         {
             if (simState == null || villagerPositioners == null) return;
@@ -176,17 +139,6 @@ namespace NodeWar.View
             for (int i = used; i < pool.Count; i++)
                 pool[i].enabled = false;
         }
-
-        /// <summary>
-        /// Both gates an opponent route has to pass, and how strongly it draws if
-        /// it does. Neither gate is sufficient alone: the screen falloff by itself
-        /// would let a player zoom out to see the whole board, and the hop range
-        /// by itself would draw routes for villagers the player cannot see.
-        ///
-        /// screenAlpha comes back as a multiplier rather than a yes or no, so a
-        /// villager leaving the view dims out over offScreenFade instead of its
-        /// route blinking off the instant it crosses the edge.
-        /// </summary>
         private bool OpponentRouteVisible(VillagerData villager, out float screenAlpha)
         {
             screenAlpha = 1f;
@@ -218,12 +170,6 @@ namespace NodeWar.View
             screenAlpha = 1f - (outside / range);
             return screenAlpha > 0.001f;
         }
-
-        /// <summary>
-        /// True if a villager already drawn this frame walks the same route over
-        /// the stretch that will actually be shown. That is what collapses a
-        /// squad to one line.
-        /// </summary>
         private bool AlreadyDrawn(int villagerIndex, List<int> drawn, int compareNodes)
         {
             for (int j = 0; j < drawn.Count; j++)
@@ -296,20 +242,6 @@ namespace NodeWar.View
             for (int i = 1; i < remainder.Count; i++)
                 lastStubLength += (remainder[i] - remainder[i - 1]).magnitude;
         }
-
-        /// <summary>
-        /// Reads the whole route curve from RouteCurveCache -- built this same
-        /// frame by this villager's VillagerView, whose Update runs before this
-        /// LateUpdate -- then keeps the stretch to be drawn. The whole route,
-        /// because building from the current node would unround the corner the
-        /// villager is banking through and shift the leg indices the sprite is
-        /// placed by.
-        ///
-        /// False if nothing is cached yet, which only happens for a villager
-        /// whose VillagerView could not place it this frame either (e.g. no tick
-        /// provider) -- the route line and the sprite it belongs to fail the
-        /// same way rather than one drawing without the other.
-        /// </summary>
         private bool BuildRemainder(VillagerData villager, int villagerIndex, bool mine, int legs)
         {
             if (!RouteCurveCache.TryGetCurrent(villagerIndex, villager.movePath, out List<Vector3> curvePoints, out List<int> curveLegStarts))
@@ -356,11 +288,6 @@ namespace NodeWar.View
 
             return true;
         }
-
-        /// <summary>
-        /// How far through its current leg the villager is, matched to the same
-        /// tick interpolation VillagerView uses so the line starts on the sprite.
-        /// </summary>
         private float LegFraction(VillagerData villager)
         {
             int legFrom = villager.movePath[villager.movePathIndex];
@@ -408,8 +335,7 @@ namespace NodeWar.View
 
                 float alpha = Mathf.Lerp(settings.freshAlpha, settings.settledAlpha, settled);
                 var villager = simState.villagers[villagerIndex];
-                bool reducedMotion = NodeWar.Lobby.PlayerProfile.Instance != null &&
-                    NodeWar.Lobby.PlayerProfile.Instance.Settings.reducedMotion;
+                bool reducedMotion = settingsStore != null && settingsStore.Settings.reducedMotion;
                 var style = OrderPresentation.StyleWithState(simState,villager, Time.time - interruptedAt[villagerIndex], reducedMotion);
                 if (style.amber)
                 {
@@ -449,18 +375,6 @@ namespace NodeWar.View
         {
             return ownerID == 0 ? settings.player0Color : settings.player1Color;
         }
-
-        /// <summary>
-        /// Colour along the line: one hue, opacity running from nearAlpha at the
-        /// villager to farAlpha at fadeAt, and flat beyond that because a
-        /// Gradient holds its last key.
-        ///
-        /// multiplier scales the whole thing, which is how the off-screen falloff
-        /// dims a route without touching the shape of its fade.
-        ///
-        /// Reused key arrays rather than fresh ones, since this runs per route
-        /// per frame.
-        /// </summary>
         private void ApplyGradient(LineRenderer line, Color color,
                                    float nearAlpha, float farAlpha,
                                    float fadeAt, float multiplier)
@@ -524,12 +438,6 @@ namespace NodeWar.View
 
             return pool[index];
         }
-
-        /// <summary>
-        /// The dashes come from a tiled 8x1 texture rather than an imported
-        /// sprite, so this needs no asset and no serialized reference -- the same
-        /// reason VillagerTouchTarget builds its collider at runtime.
-        /// </summary>
         private Material EnsureDashMaterial(bool dotted = false)
         {
             Material existing = dotted ? dotMaterial : dashMaterial;
@@ -552,11 +460,6 @@ namespace NodeWar.View
             else dashMaterial = material;
             return material;
         }
-
-        /// <summary>
-        /// Villager arrays grow when a Village node is claimed, so the tracking
-        /// arrays are sized lazily rather than once at startup.
-        /// </summary>
         private void EnsureTracking()
         {
             int count = simState.villagers.Length;

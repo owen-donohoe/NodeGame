@@ -4,19 +4,6 @@ using NodeWar.View;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// The breach bar over a Core: how far the attackers on it have got toward
-    /// spending one of themselves. Counterpart to NodeClaimBar, and like it a
-    /// camera-facing world-space indicator that reads SimulationState and
-    /// nothing else -- but built in code and added to the Core node at runtime,
-    /// so the node prefab needs no edit.
-    ///
-    /// Visible to both players. Fill is PlayerData.breachBar / breachBarMax for
-    /// the defender whose Core this is; one pip sits under the bar for each
-    /// Breaching attacker on it, in the attacker's colour. Hidden while nothing
-    /// is banked and nobody is channelling, fading in and out rather than
-    /// popping.
-    /// </summary>
     public class CoreBreachBar : MonoBehaviour
     {
         private const int PipCapacity = BreachTempoMath.MaxPips;
@@ -46,14 +33,11 @@ namespace NodeWar.UI
         private float heightOffset;
         private float alpha;
         private bool initialized;
-
-        /// <param name="defender">The player whose Core this is; their breachBar fills it.</param>
-        /// <param name="nodeScale">World size of one grid step, so the bar scales with the board.</param>
         public void Initialize(SimulationState state, int defender, BreachCueSettings settings, float nodeScale)
         {
-            simState = state;
+            simState = state ?? throw new System.ArgumentNullException(nameof(state));
             defenderID = defender;
-            cues = settings;
+            cues = settings ?? throw new System.ArgumentNullException(nameof(settings));
             viewCamera = Camera.main;
 
             barWidth = nodeScale * 0.7f;
@@ -151,7 +135,7 @@ namespace NodeWar.UI
 
         private void Update()
         {
-            if (!initialized || simState == null || cues == null) return;
+            if (!initialized) return;
 
             PlayerData defender = simState.players[defenderID];
             int breachers = CountBreachers();

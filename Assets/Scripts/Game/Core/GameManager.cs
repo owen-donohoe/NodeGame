@@ -173,7 +173,9 @@ namespace NodeWar.Core
             if (boardConfig == null) { Debug.LogError("[GameManager] BoardConfig not assigned!"); return; }
 
             MatchFactory.Configure(balance.Data, boardConfig.Data);
-            terrainView = NodeWar.View.BoardTerrainView.Create(boardConfig);
+            if (NodeWar.Lobby.PlayerProfile.Instance != null)
+                NodeWar.View.WaterQuality.Bind(NodeWar.Lobby.PlayerProfile.Instance);
+            terrainView = NodeWar.View.BoardTerrainView.Create(boardConfig, NodeWar.Lobby.PlayerProfile.Instance);
             terrainView.transform.SetParent(transform, false);
 
             // The lobby's handshake advertised the shared asset's hash. Playing
@@ -591,7 +593,7 @@ namespace NodeWar.Core
             MatchConnection match = MatchConnection.Instance;
             int localPID = (match != null && match.isNetworked) ? match.localPlayerID : 0;
             pathRenderer.Initialize(state, localPID, pathCurveSettings,
-                                    opponentRouteSettings, tickProvider, Camera.main);
+                                    opponentRouteSettings, tickProvider, Camera.main, NodeWar.Lobby.PlayerProfile.Instance);
             pathRenderer.SetVillagerPositioners(villagerPositioners);
 
             // The provisional route between issuing a move and lockstep

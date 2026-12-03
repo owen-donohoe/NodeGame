@@ -60,7 +60,6 @@ namespace NodeWar.Input
         private bool gestureRouted = false;
         public bool IsSelectable(int villagerID)
         {
-            if (simState == null) return false;
             if (villagerID < 0 || villagerID >= simState.villagers.Length) return false;
 
             VillagerData v = simState.villagers[villagerID];
@@ -87,12 +86,11 @@ namespace NodeWar.Input
         }
         public int NodeOfVillager(int villagerID)
         {
-            if (simState == null || villagerID < 0 || villagerID >= simState.villagers.Length) return -1;
+            if (villagerID < 0 || villagerID >= simState.villagers.Length) return -1;
             return simState.villagers[villagerID].currentNodeID;
         }
         public void SelectAllIdle()
         {
-            if (simState == null) return;
             selectedVillagerIDs.Clear();
             for (int i = 0; i < simState.villagers.Length; i++)
                 if (IsSelectable(i) && simState.villagers[i].state == VillagerState.Idle)
@@ -100,7 +98,7 @@ namespace NodeWar.Input
         }
         public void SelectAllOnNodeOf(int villagerID)
         {
-            if (simState == null || villagerID < 0 || villagerID >= simState.villagers.Length) return;
+            if (villagerID < 0 || villagerID >= simState.villagers.Length) return;
             int node = simState.villagers[villagerID].currentNodeID;
             SelectAllOnNode(node);
         }
@@ -187,7 +185,6 @@ namespace NodeWar.Input
         }
         public void ApplyLasso(IReadOnlyList<Vector2> points)
         {
-            if (simState == null || mainCam == null) return;
             float radius = gestureSource != null ? gestureSource.CurrentPaintRadiusPx
                 : ScreenMetrics.MmToPixels(fallbackThresholds.paintRadiusMm);
             if (!LassoGeometry.IsValid(points, radius)) return;
@@ -237,7 +234,8 @@ namespace NodeWar.Input
         }
         public void DropVillagersFrom(int count)
         {
-            selectedVillagerIDs.RemoveAll(id => id >= count);
+            for (int i = selectedVillagerIDs.Count - 1; i >= 0; i--)
+                if (selectedVillagerIDs[i] >= count) selectedVillagerIDs.RemoveAt(i);
         }
 
         public bool IsSelected(int villagerID)

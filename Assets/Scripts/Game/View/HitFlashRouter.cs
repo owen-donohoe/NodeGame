@@ -16,7 +16,11 @@ namespace NodeWar.Input
         }
         public void SetVillagerTransforms(Transform[] transforms)
         {
-            villagerTransforms = transforms ?? throw new System.ArgumentNullException(nameof(transforms));
+            if (transforms == null) throw new System.ArgumentNullException(nameof(transforms));
+            for (int i = 0; i < transforms.Length; i++)
+                if (transforms[i] == null || transforms[i].GetComponent<VillagerFlash>() == null)
+                    throw new System.ArgumentException("Every villager requires a transform with flash feedback.", nameof(transforms));
+            villagerTransforms = transforms;
         }
 
         private void Subscribe()
@@ -41,12 +45,10 @@ namespace NodeWar.Input
             if (target.id < 0 || target.id >= villagerTransforms.Length) return;
 
             Transform t = villagerTransforms[target.id];
-            if (t == null) throw new System.InvalidOperationException("A picked villager must have a transform.");
 
             // Looked up per press rather than cached: this runs once per touch,
             // not per frame, and it cannot go stale when villagers respawn.
             VillagerFlash flash = t.GetComponent<VillagerFlash>();
-            if (flash == null) throw new System.InvalidOperationException("A picked villager must have flash feedback.");
             flash.Flash();
         }
     }

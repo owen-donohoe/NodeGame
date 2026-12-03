@@ -44,6 +44,7 @@ namespace NodeWar.Input
         public event Action<Vector2> OnLassoPoint;
         public event Action<IReadOnlyList<Vector2>> OnLassoComplete;
         public event Action OnZoomBegin;
+        // Absolute scale keeps a pinch reversible without accumulating rounding drift.
         public event Action<float> OnZoomUpdate;
 
         public event Action OnZoomEnd;

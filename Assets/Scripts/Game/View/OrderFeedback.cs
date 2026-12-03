@@ -11,6 +11,8 @@ namespace NodeWar.View
         public OrderFeedback(NodeView[] nodes)
         {
             this.nodes = nodes ?? throw new ArgumentNullException(nameof(nodes));
+            for (int i = 0; i < nodes.Length; i++)
+                if (nodes[i] == null) throw new ArgumentException("Every node requires a view for order feedback.", nameof(nodes));
         }
 
         public void HighlightNode(int nodeID, Color tint)

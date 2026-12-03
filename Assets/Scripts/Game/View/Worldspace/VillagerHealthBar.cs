@@ -27,9 +27,9 @@ namespace NodeWar.UI
 
         public void Initialize(SimulationState state, int id, VillagerView view)
         {
-            simState = state;
+            simState = state ?? throw new System.ArgumentNullException(nameof(state));
             villagerID = id;
-            villagerView = view;
+            villagerView = view != null ? view : throw new System.ArgumentNullException(nameof(view));
             rect = transform as RectTransform;
             if (trackImage != null)
             {
