@@ -452,7 +452,7 @@ namespace NodeWar.Core
             if (match != null && match.isNetworked)
                 StartNetworkPlay(match);
             else
-                StartLocalPlay();
+                StartLocalPlay(NoBot);
 
             SpawnNodeViews();
             SpawnVillagerViews();
@@ -721,7 +721,7 @@ namespace NodeWar.Core
             lockstepNetwork = netManager;
             lockstep = new LockstepCore(UnityLockstepLog.Write);
             lockstep.Initialize(state, inputBuffer, new NetworkManagerTransport(netManager),
-                localPlayerID, NetworkTicksPerSecond, Time.time, Time.realtimeSinceStartup);
+                localPlayerID, TicksPerSecond, Time.time, Time.realtimeSinceStartup);
             lockstep.HoldStarted += OnHoldStarted;
             lockstep.HoldEnded += OnHoldEnded;
             lockstep.OnDesync += OnDesyncDetected;
