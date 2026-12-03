@@ -8,22 +8,6 @@ using System.Collections.Generic;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Facade and coordinator for the draft phase UI.
-    /// 
-    /// This is what DraftManager talks to. Public API matches what DraftManager expects:
-    ///   ShowInitialReveal, SweepIn, SweepOut, UpdateTimer, OnTurnChanged, OnPlacementConfirmed
-    /// 
-    /// Owns:
-    ///   - Bar panel (sweep animation, slot lifecycle)
-    ///   - Timer/turn display
-    ///   - Persistent placeholder tracking
-    ///   - Sticker sprite registry
-    ///   - Routing slot drag-starts to DraftPlacementController
-    /// 
-    /// Does NOT own: placement state machine, input, preview lifecycle, confirm button.
-    /// Those live on DraftPlacementController and DraftConfirmPresenter.
-    /// </summary>
     public class DraftUI : MonoBehaviour, NodeWar.Core.IDraftPresenter
     {
         [Header("Bar Panel")]
@@ -81,8 +65,6 @@ namespace NodeWar.UI
             public DistrictType districtType;
             public Sprite sprite;
         }
-
-        // Runtime
         private IDraftInteraction draftManager;
         private DraftState draftState;
         private int localPlayerID;
@@ -93,11 +75,11 @@ namespace NodeWar.UI
         private Tween sweepTween;
         private Tween playerPanelSweepTween;
 
-        // ===== INITIALIZATION =====
-
         public void Initialize(IDraftInteraction manager, int playerID)
         {
-            draftManager = manager;
+            if (barPanel == null || placementController == null)
+                throw new System.InvalidOperationException("The draft requires its bar and placement controller.");
+            draftManager = manager ?? throw new System.ArgumentNullException(nameof(manager));
             localPlayerID = playerID;
 
             barPanel.anchoredPosition = new Vector2(barPanel.anchoredPosition.x, barOffscreenY);
@@ -105,15 +87,10 @@ namespace NodeWar.UI
             if (playerPanel != null)
                 playerPanel.anchoredPosition = new Vector2(playerPanel.anchoredPosition.x, playerPanelOffscreenY);
 
-            if (placementController != null)
-            {
-                placementController.Initialize(manager, playerID, GetStickerSprite);
-                placementController.OnDragStarted += OnSlotDragStarted;
-                placementController.OnDragCancelled += OnSlotDragCancelled;
-            }
+            placementController.Initialize(manager, playerID, GetStickerSprite);
+            placementController.OnDragStarted += OnSlotDragStarted;
+            placementController.OnDragCancelled += OnSlotDragCancelled;
         }
-
-        // ===== PUBLIC API (called by DraftManager) =====
 
         // The uGUI draft has no waiting surface.
         public void ShowWaiting(bool waiting) { }
@@ -197,11 +174,9 @@ namespace NodeWar.UI
 
         public List<GameObject> GetPersistentPlacements() => persistentPlacements;
 
-        /// <summary>
-        /// Forwards the parked-but-unconfirmed placement to DraftManager, which
-        /// asks at timeout. DraftUI is what DraftManager talks to, so the query
-        /// goes through here rather than reaching past it into the controller.
-        /// </summary>
+        // Forwards the parked-but-unconfirmed placement to DraftManager, which
+        // asks at timeout. DraftUI is what DraftManager talks to, so the query
+        // goes through here rather than reaching past it into the controller.
         public bool TryGetPendingPlacement(out int slotIndex, out int gridX, out int gridZ)
         {
             slotIndex = -1;
@@ -211,12 +186,6 @@ namespace NodeWar.UI
             return placementController != null &&
                    placementController.TryGetPendingPlacement(out slotIndex, out gridX, out gridZ);
         }
-
-        // ===== SLOT INTERACTION (called by DraftPickUI) =====
-
-        /// <summary>
-        /// Routes slot click to placement controller. Called by DraftPickUI.OnPointerDown.
-        /// </summary>
         public void BeginDrag(int slotIndex)
         {
             if (draftState == null) return;
@@ -242,8 +211,6 @@ namespace NodeWar.UI
                 activeSlotUI.SetDimmed(false);
             activeSlotUI = null;
         }
-
-        // ===== BAR MANAGEMENT =====
 
         private void RebuildBar()
         {
@@ -288,8 +255,6 @@ namespace NodeWar.UI
             return null;
         }
 
-        // ===== TURN DISPLAY =====
-
         private void UpdateTurnDisplay()
         {
             if (draftState == null) return;
@@ -301,8 +266,6 @@ namespace NodeWar.UI
             if (turnIndicatorBackground != null)
                 turnIndicatorBackground.color = c;
         }
-
-        // ===== PERSISTENT PLACEHOLDERS =====
 
         private void SpawnConfirmedPlaceholder(Vector3 pos, DistrictType type)
         {
@@ -331,8 +294,6 @@ namespace NodeWar.UI
             persistentPlacements.Add(ph);
         }
 
-        // ===== STICKER REGISTRY =====
-
         public Sprite GetStickerSprite(DistrictType type)
         {
             if (stickerMappings != null)
@@ -341,7 +302,6 @@ namespace NodeWar.UI
                         return stickerMappings[i].sprite;
             return NodeWar.View.DistrictFallbackArt.Sticker(type);
         }
-        // ===== CLEANUP =====
 
         private void OnDestroy()
         {

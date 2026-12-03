@@ -5,7 +5,6 @@ using NodeWar.Simulation;
 using NodeWar.Contracts;
 namespace NodeWar.UI
 {
-    /// <summary>Runtime controls for districts without an authored content prefab.</summary>
     public sealed class NodeActionPanelContent : MonoBehaviour
     {
         private readonly NodeActionModel model=new NodeActionModel();

@@ -4,25 +4,6 @@ using NodeWar.Simulation;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Core. Breach pressure, the roster of dead villagers waiting to come
-    /// back, and one button that pays to skip a wait.
-    ///
-    /// ONE BUTTON, LONGEST WAIT. A respawned villager returns with base stats
-    /// and no suit, so the dead differ only in how long they have left. Paying
-    /// to skip the longest wait is always the best use of the food, so the
-    /// sheet offers that rather than a button per row (settled 2026-09-15). The
-    /// roster still shows every timer, and marks the one the button brings back.
-    ///
-    /// Respawn is the one command with no district check at all:
-    /// ProcessRespawnCommand puts the villager at the player's own core
-    /// wherever the command was issued from. It is surfaced here by convention
-    /// rather than because the simulation requires it.
-    ///
-    /// AN ENEMY CORE SHOWS BREACH AND NOTHING ELSE. The casualty roster is
-    /// information the opponent never chose to reveal, and every button on it
-    /// would be refused anyway.
-    /// </summary>
     public class CoreContent : NodeSheetContent
     {
         private Label statValue;
@@ -78,11 +59,6 @@ namespace NodeWar.UI
         }
 
         public override ResourceKind InvolvedResources { get { return ResourceKind.Food; } }
-
-        /// <summary>
-        /// Whose core this is. A core belongs to the player whose coreNodeID it
-        /// is, which stays true while the node's claim is being fought over.
-        /// </summary>
         private int CorePlayer()
         {
             for (int i = 0; i < State.players.Length; i++)
@@ -168,12 +144,6 @@ namespace NodeWar.UI
 
             return shown;
         }
-
-        /// <summary>
-        /// Rows are pooled across sheet opens. The roster changes every time
-        /// anything dies or returns, and rebuilding the subtree each frame would
-        /// churn elements for nothing.
-        /// </summary>
         private RespawnRow RowAt(int index)
         {
             while (rows.Count <= index)
@@ -186,10 +156,8 @@ namespace NodeWar.UI
             return rows[index];
         }
 
-        /// <summary>
-        /// Asks again at the moment of the press, rather than trusting what the
-        /// button showed a frame ago: the longest wait may have changed.
-        /// </summary>
+        // Asks again at the moment of the press, rather than trusting what the
+        // button showed a frame ago: the longest wait may have changed.
         private void OnRespawnPressed()
         {
             int target = CommandEligibility.RespawnTarget(State, ControlledPID);
@@ -203,8 +171,6 @@ namespace NodeWar.UI
                 villagerID = target
             });
         }
-
-        /// <summary>One dead villager: how long it has left, as time and as a bar.</summary>
         private class RespawnRow
         {
             public VisualElement Root { get; private set; }

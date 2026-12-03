@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace NodeWar.Core
 {
-    /// <summary>Rolling windows over accepted emotes, using a caller's monotonic seconds.</summary>
     public class EmoteRateLimiter
     {
         private readonly List<double> accepted = new List<double>(10);
@@ -15,7 +14,7 @@ namespace NodeWar.Core
             return true;
         }
 
-        /// <summary>Returns now when ready, otherwise the first time both caps allow a send.</summary>
+        // Returns now when ready, otherwise the first time both caps allow a send.
         public double NextAllowedTime(double now)
         {
             // Oldest first, so expired entries are a prefix. A plain loop rather

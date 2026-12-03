@@ -6,9 +6,6 @@ using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Single respawn entry: horizontal bar showing timer progress + skip button.
-    /// </summary>
     public class RespawnEntryDisplay : MonoBehaviour
     {
         [Header("References (assign in prefab)")]

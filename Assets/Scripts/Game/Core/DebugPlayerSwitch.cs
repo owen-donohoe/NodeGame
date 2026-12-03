@@ -34,23 +34,16 @@ namespace NodeWar.Debugging
 
         public void Initialize(SelectionSystem selection, CommandSystem command)
         {
-            selectionSystem = selection;
-            commandSystem = command;
+            selectionSystem = selection ?? throw new System.ArgumentNullException(nameof(selection));
+            commandSystem = command ?? throw new System.ArgumentNullException(nameof(command));
         }
-
-        /// <summary>
-        /// Lock to a fixed player ID. Used in networked mode.
-        /// Tab key does nothing while locked.
-        /// </summary>
         public void LockToPlayer(int playerID)
         {
             currentPlayerID = playerID;
             isLocked = true;
 
-            if (selectionSystem != null)
-                selectionSystem.SetPlayerID(playerID);
-            if (commandSystem != null)
-                commandSystem.SetPlayerID(playerID);
+            selectionSystem.SetPlayerID(playerID);
+            commandSystem.SetPlayerID(playerID);
 
             OnPlayerSwitched?.Invoke(playerID);
         }
@@ -83,10 +76,8 @@ namespace NodeWar.Debugging
         {
             currentPlayerID = 1 - currentPlayerID;
 
-            if (selectionSystem != null)
-                selectionSystem.SetPlayerID(currentPlayerID);
-            if (commandSystem != null)
-                commandSystem.SetPlayerID(currentPlayerID);
+            selectionSystem.SetPlayerID(currentPlayerID);
+            commandSystem.SetPlayerID(currentPlayerID);
 
             OnPlayerSwitched?.Invoke(currentPlayerID);
         }

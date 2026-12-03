@@ -6,10 +6,6 @@ using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Content for Forge node panel.
-    /// Same production disks as Farm/Mine, plus the allocation wheel.
-    /// </summary>
     public class ForgePanelContent : MonoBehaviour
     {
         [Header("Disk References")]

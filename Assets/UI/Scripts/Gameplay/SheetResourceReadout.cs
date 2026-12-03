@@ -4,7 +4,6 @@ using NodeWar.Lobby;
 
 namespace NodeWar.UI
 {
-    /// <summary>A persistent resource pill that becomes a thin bar when the sheet uses it.</summary>
     public sealed class SheetResourceReadout
     {
         public VisualElement Root { get; }

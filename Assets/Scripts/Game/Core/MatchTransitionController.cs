@@ -10,15 +10,6 @@ using DG.Tweening;
 
 namespace NodeWar.Core
 {
-    /// <summary>
-    /// Orchestrates visual transitions between match phases:
-    ///   - Post-draft startup: placeholders fly away --> nodes spring up --> countdown --> play
-    ///   - Game over: nodes collapse outward from losing core
-    /// 
-    /// All timing and animation parameters are Inspector-configurable.
-    /// Stateless between sequences — receives data per invocation via method parameters.
-    /// Lives on the same GameObject as GameManager or a sibling; assigned via Inspector.
-    /// </summary>
     public class MatchTransitionController : MonoBehaviour
     {
         [Header("Placeholder Removal")]
@@ -37,21 +28,6 @@ namespace NodeWar.Core
         [Tooltip("Scale multiplier at the top of the launch. Thinner and taller " +
                  "than 1 reads as speed.")]
         [SerializeField] private Vector3 placeholderLaunchScale = new Vector3(0.55f, 1.5f, 0.55f);
-
-        // There is deliberately no serialized ease for the launch.
-        //
-        // There used to be, and Gameplay.unity had Ease.InBack serialized into
-        // it. InBack UNDERSHOOTS before it overshoots, so a tween from the
-        // board to ten units above it first travelled about one unit DOWNWARD -
-        // and the placeholders sit 0.1 above the grid, so every one of them
-        // sank through the floor before flying up. Staggered across the board
-        // that read as the whole set collapsing inward.
-        //
-        // Anticipation was the right instinct and it is kept, but it is now a
-        // squash in scale rather than a dip in position, so it cannot clip
-        // through anything however it is tuned. The field is gone rather than
-        // re-defaulted because a serialized value outranks a code default: the
-        // scene would have kept feeding InBack back in.
 
         [Header("Post-Removal Timing")]
         [Tooltip("Seconds to wait after all placeholders begin removal before starting node startup.")]
@@ -74,41 +50,12 @@ namespace NodeWar.Core
         // Set by GameManager when the UI Toolkit HUD is on, so the countdown is
         // drawn by whichever stack is live rather than by both.
         private ICountdownPresenter countdownPresenter;
-
-        /// <summary>
-        /// Hands the countdown to another UI stack. Null restores the prefab.
-        /// </summary>
         public void SetCountdownPresenter(ICountdownPresenter presenter)
         {
             countdownPresenter = presenter;
         }
-
-        // Events
-        /// <summary>
-        /// Fired at the moment the transition needs the camera/sprites to switch to gameplay side.
-        /// GameManager should call SetPlayerSide in response.
-        /// Passes the localPlayerID that was provided to PlayPostDraftTransition.
-        /// </summary>
         public System.Action<int> OnRequestPlayerSideSwitch;
-
-        /// <summary>
-        /// Fired when the full startup transition is complete (countdown finished or skipped).
-        /// GameManager should unpause tick providers in response.
-        /// </summary>
         public System.Action OnStartupTransitionComplete;
-
-        // ===== PUBLIC API =====
-
-        /// <summary>
-        /// Runs the full post-draft startup sequence:
-        ///   1. Camera exits draft mode, player side switches
-        ///   2. Placeholders animate away
-        ///   3. Wait for removal
-        ///   4. Nodes spring up in wave from center
-        ///   5. Wait for wave to settle
-        ///   6. Countdown plays (3-2-1-GO)
-        ///   7. OnStartupTransitionComplete fires
-        /// </summary>
         public void PlayPostDraftTransition(int localPlayerID,
             List<GameObject> placeholdersToRemove,
             NodePresentation[] nodePresentations,
@@ -117,11 +64,6 @@ namespace NodeWar.Core
             StartCoroutine(PostDraftSequence(
                 localPlayerID, placeholdersToRemove, nodePresentations, state, boardConfig));
         }
-
-        /// <summary>
-        /// Plays only the node startup wave animation. No countdown, no delays, no events.
-        /// Used by testing mode where gameplay starts immediately.
-        /// </summary>
         public void PlayNodeStartupWave(NodePresentation[] nodePresentations,
             SimulationState state, BoardConfig boardConfig)
         {
@@ -142,11 +84,6 @@ namespace NodeWar.Core
                 nodePresentations[i].PlayStartup(delay);
             }
         }
-
-        /// <summary>
-        /// Plays node breakdown wave originating from the losing player's core.
-        /// Used on game over.
-        /// </summary>
         public void PlayNodeBreakdownWave(NodePresentation[] nodePresentations,
             SimulationState state)
         {
@@ -169,53 +106,30 @@ namespace NodeWar.Core
             }
         }
 
-        // ===== SEQUENCES =====
-
         private IEnumerator PostDraftSequence(int localPlayerID,
             List<GameObject> placeholders,
             NodePresentation[] nodePresentations,
             SimulationState state, BoardConfig boardConfig)
         {
-            // Step 1: Switch camera to gameplay framing
             OnRequestPlayerSideSwitch?.Invoke(localPlayerID);
-
-            // Step 2: Animate placeholders away
             AnimatePlaceholdersAway(placeholders);
-
-            // Step 3: Wait for removal to finish visually
             yield return new WaitForSeconds(delayAfterPlaceholderRemoval);
-
-            // Step 4: Nodes spring up in wave
             PlayNodeStartupWave(nodePresentations, state, boardConfig);
-
-            // Step 5: Wait for wave to settle before countdown
             yield return new WaitForSeconds(delayAfterNodeStartup);
-
-            // Step 6: Countdown, by whichever UI stack is live (or skipped)
-            if (countdownPresenter != null)
-            {
-                bool presenterFinished = false;
-                countdownPresenter.PlayCountdown(() => presenterFinished = true);
-
-                while (!presenterFinished)
-                    yield return null;
-            }
-            else if (countdownPrefab != null)
+            ICountdownPresenter presenter = countdownPresenter;
+            if (presenter == null && countdownPrefab != null)
             {
                 GameObject countdownGO = Instantiate(countdownPrefab);
-                CountdownUI countdown = countdownGO.GetComponent<CountdownUI>();
-                if (countdown != null)
-                {
-                    bool countdownFinished = false;
-                    countdown.OnCountdownComplete += () => countdownFinished = true;
-                    countdown.StartCountdown();
-
-                    while (!countdownFinished)
-                        yield return null;
-                }
+                presenter = countdownGO.GetComponent<CountdownUI>();
+                if (presenter == null)
+                    throw new System.InvalidOperationException("The countdown prefab requires CountdownUI.");
             }
-
-            // Step 7: Signal completion
+            if (presenter != null)
+            {
+                bool finished = false;
+                presenter.PlayCountdown(() => finished = true);
+                while (!finished) yield return null;
+            }
             OnStartupTransitionComplete?.Invoke();
         }
 

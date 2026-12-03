@@ -1,45 +1,14 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 using NodeWar.Simulation;
-using NodeWar.Debugging;
+using NodeWar.Contracts;
 using NodeWar.Input;
 
-// SafeAreaBinder lives in NodeWar.Lobby because that is where it was first
-// needed. It is a general utility with nothing lobby-specific in it, and moving
-// it is worth doing once the migration is finished and the namespaces settle -
-// not mid-flight, while both stacks are live.
 using NodeWar.Lobby;
-using NodeWar.Contracts;
 using NodeWar.Settings;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// The UI Toolkit in-match HUD, after ingame-prototype.html. Counterpart to
-    /// HUDManager, and live only when GameManager.useUIToolkitHUD is on - the
-    /// same one-checkbox switch the lobby migration used, so the old HUD stays
-    /// one tick away for as long as the new one is unproven.
-    ///
-    /// Namespace NodeWar.UI rather than NodeWar.Lobby, unlike everything else
-    /// under Assets/UI/Scripts, because this is gameplay UI and belongs beside
-    /// HUDManager in the layer it replaces. The folder says which stack it is
-    /// in; the namespace says which layer.
-    ///
-    /// WHAT IT SHOWS is settled, not preference: both breach walls are always
-    /// visible, and only the villager count collapses. Breach is the win
-    /// condition, so it is first and it never hides. The resources sit at the
-    /// bottom of the screen and, like the rest of that row, can be covered by
-    /// the node sheet while it is open.
-    ///
-    /// YOU ARE ON THE LEFT. The left wall belongs to whichever player is being
-    /// controlled - in a networked match that may be player 1 - and each wall
-    /// carries its player mark, so position never has to say who is who.
-    ///
-    /// READ-ONLY, ABSOLUTELY. It reads SimulationState and writes nothing - not
-    /// through GameSimulation, not through CommandProcessor. The node sheet's
-    /// commands go through InputBuffer like everything else. See
-    /// .claude/rules/view-ui.md.
-    /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class GameplayHUDController : MonoBehaviour, NodeWar.Core.ICountdownPresenter
     {
@@ -56,6 +25,7 @@ namespace NodeWar.UI
         private SafeAreaBinder resSheetInset;
         private NodeSheet nodeSheet;
         private MatchSettingsPanel settingsPanel;
+        private IGameSettingsStore settingsStore;
         // Match-local mute and cooldown survive a rebuild of the visual tree.
         private readonly EmotePanel emotePanel = new EmotePanel();
         private NodeWar.View.OpponentRouteSettings routeSettings;
@@ -69,16 +39,11 @@ namespace NodeWar.UI
         private SimulationState state;
         private GameBalanceData balance;
         private NodeWar.Contracts.ITickProvider ticks;
-        private DebugPlayerSwitch playerSwitch;
+        private IControlledPlayerSource controlledPlayerSource;
         private SelectionSystem selection;
         private NodePanelManager panelSource;
         private int breachThreshold = 3;
         private bool initialized;
-
-        /// <summary>
-        /// The node sheet, or null when no layout was assigned. GameManager
-        /// asks so it knows whether to suppress the uGUI panel.
-        /// </summary>
         public bool HasNodeSheet { get { return nodeSheet != null; } }
 
         private BreachSide you;
@@ -130,11 +95,7 @@ namespace NodeWar.UI
         private IVisualElementScheduledItem bannerHideJob;
         private int lastCountdown = -1;
         private bool suddenDeathScheduled;
-
-        /// <summary>How long a tempo or sudden-death banner stays up.</summary>
         private const long BannerMilliseconds = 3200;
-
-        /// <summary>Matches the card's opacity transition, so --shown outlives the fade.</summary>
         private const long CardFadeMilliseconds = 220;
 
         private VisualElement endRoot;
@@ -151,14 +112,8 @@ namespace NodeWar.UI
         private Button holdAction;
         private VisualElement connectionBanner;
         private bool surrenderEnabled;
-
-        /// <summary>The hold overlay's one button: claim the win, or leave a private match.</summary>
         public event System.Action HoldActionClicked;
-
-        /// <summary>The player confirmed a surrender in the settings card.</summary>
         public event System.Action SurrenderConfirmed;
-
-        /// <summary>The player pressed Return to Lobby on the end overlay.</summary>
         public event System.Action ReturnToLobby;
 
         private int lastControlledPID = -1;
@@ -295,29 +250,24 @@ namespace NodeWar.UI
 
         private int CurrentPlayerID()
         {
-            int pid = playerSwitch != null ? playerSwitch.GetCurrentPlayerID() : 0;
-
             if (state == null) return 0;
-            if (pid < 0 || pid >= state.players.Length) return 0;
+            int pid = controlledPlayerSource.GetCurrentPlayerID();
 
             return pid;
         }
-
-        /// <summary>
-        /// Called by GameManager once the simulation exists. Mirrors
-        /// HUDManager.Initialize, deliberately - the two are interchangeable
-        /// and GameManager should not care which it got.
-        /// </summary>
-        public void Initialize(SimulationState simulationState, DebugPlayerSwitch debugSwitch,
+        public void Initialize(SimulationState simulationState, IControlledPlayerSource playerSource,
                                int breachThresholdValue, InputBuffer inputBuffer,
                                NodeWar.Contracts.ITickProvider tickProvider, GameBalanceData balanceData,
-                               NodePanelManager nodePanelManager, SelectionSystem selectionSystem)
+                               NodePanelManager nodePanelManager, SelectionSystem selectionSystem,
+                               IGameSettingsStore settingsStore)
         {
-            state = simulationState;
+            this.settingsStore = settingsStore ?? throw new System.ArgumentNullException(nameof(settingsStore));
+            state = simulationState ?? throw new System.ArgumentNullException(nameof(simulationState));
             balance = balanceData;
-            ticks = tickProvider;
-            playerSwitch = debugSwitch;
-            selection = selectionSystem;
+            ticks = tickProvider ?? throw new System.ArgumentNullException(nameof(tickProvider));
+            controlledPlayerSource = playerSource ?? throw new System.ArgumentNullException(nameof(playerSource));
+            selection = selectionSystem ?? throw new System.ArgumentNullException(nameof(selectionSystem));
+            if (settingsPanel == null) BuildSettingsPanel();
             breachThreshold = breachThresholdValue > 0 ? breachThresholdValue : 1;
 
             // The sudden-death steps exist only when the simulation will fire
@@ -326,11 +276,8 @@ namespace NodeWar.UI
                                    balance.suddenDeathTicks != null &&
                                    balance.suddenDeathTicks.Length > 0;
 
-            if (ticks != null)
-            {
-                ticks.TickSimulated -= OnTickSimulated;
-                ticks.TickSimulated += OnTickSimulated;
-            }
+            ticks.TickSimulated -= OnTickSimulated;
+            ticks.TickSimulated += OnTickSimulated;
 
             if (nodeSheet != null)
             {
@@ -354,8 +301,6 @@ namespace NodeWar.UI
 
             Refresh();
         }
-
-        /// <summary>Local playtest schedule supplied by GameManager; no state write here.</summary>
         public void SetDebugBalance(GameBalanceData debugBalance)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -377,7 +322,7 @@ namespace NodeWar.UI
 
             emotePanel.SetNodeSheetOpen(nodeSheet != null && nodeSheet.IsOpen);
 
-            if (!initialized || state == null) return;
+            if (!initialized) return;
 
             Refresh();
 
@@ -391,16 +336,12 @@ namespace NodeWar.UI
             runtimePanel.scale = NodeWar.View.StructurePresentation.HudScale(Screen.width, Screen.height, reference.x, reference.y);
         }
 
-        /// <summary>
-        /// Late, so indicators are projected after the camera and every villager
-        /// have moved this frame rather than trailing them by one.
-        /// </summary>
+        // Late, so indicators are projected after the camera and every villager
+        // have moved this frame rather than trailing them by one.
         private void LateUpdate()
         {
             if (indicatorLayer != null) indicatorLayer.LateUpdate();
         }
-
-        // ===== BINDING =====
 
         private void Bind(VisualElement root)
         {
@@ -494,15 +435,9 @@ namespace NodeWar.UI
             emotePanel.Attach(hudRoot);
             emotePanel.Opening -= CloseSettingsForEmotes;
             emotePanel.Opening += CloseSettingsForEmotes;
-            BuildSettingsPanel();
+            if (settingsStore != null) BuildSettingsPanel();
             BuildIndicatorLayer(root);
         }
-
-        /// <summary>
-        /// The indicators draw under everything else here. Edge icons keep clear
-        /// of the right-hand column of controls, and of the node sheet while it
-        /// is up.
-        /// </summary>
         private void BuildIndicatorLayer(VisualElement root)
         {
             if (hudRoot == null) return;
@@ -520,11 +455,6 @@ namespace NodeWar.UI
             if (indicatorDirector != null) indicatorLayer.Bind(indicatorDirector);
             if (boardCamera != null) indicatorLayer.SetCameraController(boardCamera);
         }
-
-        /// <summary>
-        /// Hands over the director that decides which indicators exist. Called
-        /// by GameManager once the board and its views are built.
-        /// </summary>
         public void BindIndicators(NodeWar.View.IndicatorDirector director)
         {
             indicatorDirector = director;
@@ -541,12 +471,10 @@ namespace NodeWar.UI
             if (settingsPanel != null) settingsPanel.ForceClose();
         }
 
-        /// <summary>
-        /// The sheet is added to the document root rather than inside the safe
-        /// area, and after everything else so it draws over the readouts. It is
-        /// the one element on this surface allowed to reach the bottom edge -
-        /// its own padding keeps its buttons clear of the home indicator.
-        /// </summary>
+        // The sheet is added to the document root rather than inside the safe
+        // area, and after everything else so it draws over the readouts. It is
+        // the one element on this surface allowed to reach the bottom edge -
+        // its own padding keeps its buttons clear of the home indicator.
         private void BuildNodeSheet(VisualElement root)
         {
             if (nodeSheetLayout == null)
@@ -564,25 +492,21 @@ namespace NodeWar.UI
             host.Add(nodeSheet.Root);
         }
 
-        /// <summary>
-        /// The in-match settings card. Its elements are authored in
-        /// GameplayHUD.uxml rather than built here, because the scrim's picking
-        /// behaviour is the load-bearing part of this surface and belongs where
-        /// the rest of the picking rules are stated.
-        /// </summary>
+        // The in-match settings card. Its elements are authored in
+        // GameplayHUD.uxml rather than built here, because the scrim's picking
+        // behaviour is the load-bearing part of this surface and belongs where
+        // the rest of the picking rules are stated.
         private void BuildSettingsPanel()
         {
             if (hudRoot == null) return;
 
-            settingsPanel = new MatchSettingsPanel(hudRoot);
+            settingsPanel = new MatchSettingsPanel(hudRoot, settingsStore);
             settingsPanel.Changed += ApplyMatchSettings;
             settingsPanel.SurrenderConfirmed += () => { if (SurrenderConfirmed != null) SurrenderConfirmed(); };
             settingsPanel.EnableSurrender(surrenderEnabled);
 
             ApplyMatchSettings(settingsPanel.Settings);
         }
-
-        /// <summary>Ranked matches only: there is a server to surrender to.</summary>
         public void EnableSurrender(bool enabled)
         {
             surrenderEnabled = enabled;
@@ -593,21 +517,14 @@ namespace NodeWar.UI
         {
             if (settingsPanel != null) settingsPanel.SurrenderFailed(message);
         }
-
-        // ===== DISCONNECT HOLD =====
-
-        /// <summary>
-        /// Shows or updates the hold overlay (8.2c). It covers the board, so
-        /// the node sheet and settings card are put away under it.
-        /// </summary>
-        public void ShowHold(NodeWar.Backend.HoldStatus status)
+        public void ShowHold(string title, string line, string action)
         {
-            if (holdRoot == null || status == null) return;
+            if (holdRoot == null) return;
 
-            holdTitle.text = status.Title;
-            holdLine.text = status.Line;
-            bool hasAction = !string.IsNullOrEmpty(status.Action);
-            holdAction.text = hasAction ? status.Action : "";
+            holdTitle.text = title;
+            holdLine.text = line;
+            bool hasAction = !string.IsNullOrEmpty(action);
+            holdAction.text = hasAction ? action : "";
             holdAction.style.display = hasAction ? DisplayStyle.Flex : DisplayStyle.None;
 
             if (!holdRoot.ClassListContains("hud__end--on"))
@@ -617,21 +534,14 @@ namespace NodeWar.UI
                 holdRoot.AddToClassList("hud__end--on");
             }
         }
-
-        /// <summary>
-        /// A light banner while the match plays on past a missing opponent input
-        /// (8.2e). It does not cover the board: the player keeps playing.
-        /// </summary>
         public void ShowConnectionBanner(bool on)
         {
             if (connectionBanner != null) connectionBanner.EnableInClassList("hud__connection--on", on);
         }
 
-        /// <summary>
-        /// Ranked only: the server could not be reached, so the dropped link is
-        /// ours and the pill must not blame the opponent. The uxml's text is the
-        /// opponent wording, which a private match keeps.
-        /// </summary>
+        // Ranked only: the server could not be reached, so the dropped link is
+        // ours and the pill must not blame the opponent. The uxml's text is the
+        // opponent wording, which a private match keeps.
         public void SetConnectionBannerSelfOffline(bool selfOffline)
         {
             var label = connectionBanner?.Q<Label>(className: "hud__connection-label");
@@ -645,16 +555,13 @@ namespace NodeWar.UI
             if (indicatorLayer != null) indicatorLayer.Resume();
         }
 
-        /// <summary>
-        /// Route visibility is shared by reference with MovementPathRenderer,
-        /// which reads <c>show</c> every frame, so writing it here takes effect
-        /// on the next draw with nothing to notify.
-        ///
-        /// This writes view configuration, never SimulationState - the setting
-        /// changes what this player is shown and cannot change what either
-        /// simulation computes. A setting that did would desync the match the
-        /// moment the two players chose differently.
-        /// </summary>
+        // Route visibility is shared by reference with MovementPathRenderer,
+        // which reads show every frame, so writing it here takes effect
+        // on the next draw with nothing to notify.
+        // This writes view configuration, never SimulationState - the setting
+        // changes what this player is shown and cannot change what either
+        // simulation computes. A setting that did would desync the match the
+        // moment the two players chose differently.
         private void ApplyMatchSettings(NodeWar.Settings.GameSettingsData settings)
         {
             NodeWar.Core.FrameRateCap.Apply(GameSettingsData.EffectiveFrameCap(settings));
@@ -681,17 +588,6 @@ namespace NodeWar.UI
 
             ApplyControls(settings);
         }
-
-        /// <summary>
-        /// The Controls settings that live on the HUD. View only: nothing here
-        /// reaches the simulation.
-        ///
-        /// Camera button off hides the handle with display:none, which removes
-        /// its hit area as well as its pixels, so it stops swallowing presses.
-        /// Drag to zoom off leaves the same element as a plain return-to-core
-        /// click (see OnHandleMove). The side is one class on the root; the
-        /// rest is USS.
-        /// </summary>
         private void ApplyControls(NodeWar.Settings.GameSettingsData settings)
         {
             if (hudRoot != null)
@@ -715,12 +611,6 @@ namespace NodeWar.UI
             lastSelected = -1;
             RefreshSelection();
         }
-
-        /// <summary>
-        /// Keeps the camera control clear of either edge and centres the selection
-        /// counter within the safe rectangle, above the home indicator. Insets
-        /// are converted from screen pixels to panel units before positioning docks.
-        /// </summary>
         private void UpdateThumbInsets()
         {
             if (hudRoot == null || Screen.width <= 0 || Screen.height <= 0) return;
@@ -760,11 +650,9 @@ namespace NodeWar.UI
             element.style.marginRight = right;
         }
 
-        /// <summary>
-        /// Handed the same OpponentRouteSettings instance GameManager gave the
-        /// path renderer. Without it the routes toggle stores a preference that
-        /// draws nothing.
-        /// </summary>
+        // Handed the same OpponentRouteSettings instance GameManager gave the
+        // path renderer. Without it the routes toggle stores a preference that
+        // draws nothing.
         public void BindRouteSettings(NodeWar.View.OpponentRouteSettings settings)
         {
             routeSettings = settings;
@@ -773,11 +661,9 @@ namespace NodeWar.UI
                 ApplyMatchSettings(settingsPanel.Settings);
         }
 
-        /// <summary>
-        /// Handed the BreachCueSettings GameManager gave the villager views and
-        /// the core bars, so the accessibility flags in the settings card reach
-        /// them. Applied at once: the card's saved values are already loaded.
-        /// </summary>
+        // Handed the BreachCueSettings GameManager gave the villager views and
+        // the core bars, so the accessibility flags in the settings card reach
+        // them. Applied at once: the card's saved values are already loaded.
         public void BindBreachCues(NodeWar.View.BreachCueSettings cues)
         {
             breachCues = cues;
@@ -787,13 +673,6 @@ namespace NodeWar.UI
         }
 
         private NodeWar.View.BreachCueSettings breachCues;
-
-        /// <summary>
-        /// The player closed the sheet from its own button or handle. The old
-        /// manager still owns the open/closed truth - it drives the camera focus
-        /// session and decides what a later tap means - so it is told rather
-        /// than bypassed.
-        /// </summary>
         private void OnSheetClosedByPlayer()
         {
             if (panelSource != null) panelSource.ClosePanel();
@@ -809,8 +688,6 @@ namespace NodeWar.UI
             if (villagerToggle != null)
                 villagerToggle.EnableInClassList("hud__units--open", villagersOpen);
         }
-
-        // ===== REFRESH =====
 
         private void Refresh()
         {
@@ -857,24 +734,14 @@ namespace NodeWar.UI
             }
         }
 
-        /// <summary>
-        /// Breaches needed to win right now. Sudden death lowers it mid-match,
-        /// so the walls and the tally read it from the tick count rather than
-        /// from the opening value Initialize was given.
-        /// </summary>
+        // Breaches needed to win right now. Sudden death lowers it mid-match,
+        // so the walls and the tally read it from the tick count rather than
+        // from the opening value Initialize was given.
         private int CurrentBreachThreshold()
         {
             int threshold = balance.BreachThresholdAt(state.tickCount);
             return threshold > 0 ? threshold : 1;
         }
-
-        // ===== TEMPO AND SUDDEN DEATH =====
-
-        /// <summary>
-        /// The moments come from the tick's event log, as they do for the
-        /// indicators and the screen shake; the countdown is read off the tick
-        /// count in Refresh. Wall-clock timing here is presentation only.
-        /// </summary>
         private void OnTickSimulated(TickEventLog log)
         {
             if (log == null || tempoBanner == null) return;
@@ -910,12 +777,10 @@ namespace NodeWar.UI
             }).StartingIn(BannerMilliseconds);
         }
 
-        /// <summary>
-        /// Shows a card by adding --shown, then --in a frame later so the
-        /// transition runs; hiding reverses it and drops --shown once the fade
-        /// is done. Reduced motion has no transition, so the same calls simply
-        /// appear and go.
-        /// </summary>
+        // Shows a card by adding --shown, then --in a frame later so the
+        // transition runs; hiding reverses it and drops --shown once the fade
+        // is done. Reduced motion has no transition, so the same calls simply
+        // appear and go.
         private static void SetCard(VisualElement card, bool on)
         {
             if (card == null) return;
@@ -935,13 +800,6 @@ namespace NodeWar.UI
                 }).StartingIn(CardFadeMilliseconds);
             }
         }
-
-        /// <summary>
-        /// "Sudden death in 5…" for the five seconds before each sudden-death
-        /// tick. Computed from the tick count against the balance arrays, so a
-        /// rollback or a paused match shows the right number; only a change of
-        /// the whole second touches the labels.
-        /// </summary>
         private void RefreshSuddenDeathCountdown()
         {
             if (suddenCard == null) return;
@@ -972,10 +830,8 @@ namespace NodeWar.UI
             }
         }
 
-        /// <summary>
-        /// Elapsed match time from the tick count. The match has no time limit -
-        /// breach is the only way it ends - so this counts up, never down.
-        /// </summary>
+        // Elapsed match time from the tick count. The match has no time limit -
+        // breach is the only way it ends - so this counts up, never down.
         private void RefreshClock()
         {
             int ticksPerSecond = balance.ticksPerSecond > 0 ? balance.ticksPerSecond : 10;
@@ -988,11 +844,9 @@ namespace NodeWar.UI
                 clockLabel.text = (seconds / 60) + ":" + (seconds % 60).ToString("00");
         }
 
-        /// <summary>
-        /// Your three resources, as segmented rings. A viewer switch resets
-        /// each readout's baseline so the redraw carries no pop; otherwise
-        /// Render decides for itself whether the value moved and which way.
-        /// </summary>
+        // Your three resources, as segmented rings. A viewer switch resets
+        // each readout's baseline so the redraw carries no pop; otherwise
+        // Render decides for itself whether the value moved and which way.
         private void RefreshResources(int pid, bool switched)
         {
             PlayerData player = state.players[pid];
@@ -1028,10 +882,6 @@ namespace NodeWar.UI
                 resources[i].SetProduction(productionBuffer, jobs);
             }
         }
-
-        /// <summary>
-        /// The typed balance caps, with finite 30/30/10 display defaults for uncapped resources.
-        /// </summary>
         private void ApplyResourceCaps()
         {
             capsApplied = true;
@@ -1043,12 +893,10 @@ namespace NodeWar.UI
                 if (resources[i] != null) resources[i].SetReducedMotion(reducedMotion);
         }
 
-        /// <summary>
-        /// Units per player: every villager not consumed, the dead included,
-        /// because the dead come back. Recounted every frame - a claimed Village
-        /// grows the villager array mid-match, so a count taken at the start
-        /// would drift - and shown against the balance cap, not a literal.
-        /// </summary>
+        // Units per player: every villager not consumed, the dead included,
+        // because the dead come back. Recounted every frame - a claimed Village
+        // grows the villager array mid-match, so a count taken at the start
+        // would drift - and shown against the balance cap, not a literal.
         private void RefreshUnits(int pid)
         {
             int p0 = 0;
@@ -1081,9 +929,6 @@ namespace NodeWar.UI
                 villagerToggle.userData = pid;
             }
         }
-
-        // ===== SELECTION COUNTER =====
-        //
         // A press captures its pointer, so the whole press-drag-release belongs to
         // this element: the board never sees it. (PointerGestureSource also reads a
         // press over UI as Blocked and latches it to release.) Only a release over
@@ -1156,9 +1001,6 @@ namespace NodeWar.UI
                 selectionBarCount.text = count.ToString();
 
         }
-
-        // ===== CAMERA AFFORDANCES =====
-        //
         // Two things, neither of them a camera control. The readout is
         // feedback that answers "am I in zoom mode" and then leaves; the
         // recentre button is the undo for having gone somewhere. The camera
@@ -1199,11 +1041,9 @@ namespace NodeWar.UI
         private float handleStartY;
         private float handleStartNormalized;
 
-        /// <summary>
-        /// Subscribes the readout to the camera. Event-driven rather than
-        /// polled: a camera at rest publishes nothing, so a HUD that is mostly
-        /// idle does no per-frame work for a control that is mostly hidden.
-        /// </summary>
+        // Subscribes the readout to the camera. Event-driven rather than
+        // polled: a camera at rest publishes nothing, so a HUD that is mostly
+        // idle does no per-frame work for a control that is mostly hidden.
         public void BindCamera(NodeWar.Core.CameraController cameraController)
         {
             if (boardCamera != null)
@@ -1244,7 +1084,6 @@ namespace NodeWar.UI
                 // no further event follows a released gesture, that stale value
                 // is the one left on screen. It made a fast drag look like it
                 // was hunting around the value it started from.
-                //
                 // Shown as a magnification the player can reason about, not as
                 // the dolly distance in world units, which means nothing to
                 // anyone looking at a board.
@@ -1277,16 +1116,13 @@ namespace NodeWar.UI
                 .StartingIn(520);
         }
 
-        /// <summary>
-        /// The handle is permanent and carries both meanings: a click returns
-        /// the camera to your core, and a vertical drag zooms. One circle, two
-        /// inputs, no board area spent on either.
-        ///
-        /// Driven by raw pointer events rather than Button.clicked, because a
-        /// Button fires its click on release regardless of how far the finger
-        /// travelled -- so every zoom drag would end by also recentring, undoing
-        /// the zoom the player just set.
-        /// </summary>
+        // The handle is permanent and carries both meanings: a click returns
+        // the camera to your core, and a vertical drag zooms. One circle, two
+        // inputs, no board area spent on either.
+        // Driven by raw pointer events rather than Button.clicked, because a
+        // Button fires its click on release regardless of how far the finger
+        // travelled -- so every zoom drag would end by also recentring, undoing
+        // the zoom the player just set.
         private void RegisterZoomHandle()
         {
             if (recentreButton == null)
@@ -1367,11 +1203,9 @@ namespace NodeWar.UI
             evt.StopPropagation();
         }
 
-        /// <summary>
-        /// A capture can be lost without a PointerUp -- the panel rebuilding, or
-        /// the OS taking the touch. Without this the handle would stay armed and
-        /// the zoom readout would never be told the gesture ended.
-        /// </summary>
+        // A capture can be lost without a PointerUp -- the panel rebuilding, or
+        // the OS taking the touch. Without this the handle would stay armed and
+        // the zoom readout would never be told the gesture ended.
         private void OnHandleCaptureLost(PointerCaptureOutEvent evt)
         {
             FinishHandleDrag();
@@ -1397,15 +1231,6 @@ namespace NodeWar.UI
 
             handleZoomed = false;
         }
-
-        // ===== COUNTDOWN =====
-
-        /// <summary>
-        /// "3 - 2 - 1 - GO" before the tick loop starts, in the same beats the
-        /// uGUI overlay used: 0.7s a number, 0.8s on GO, then a 0.3s fade. The
-        /// callback must always arrive - the transition waits on it before
-        /// unpausing the match - so it is scheduled, not tied to an animation.
-        /// </summary>
         public void PlayCountdown(System.Action onComplete)
         {
             if (countdownRoot == null || countdownStep == null)
@@ -1445,13 +1270,9 @@ namespace NodeWar.UI
             countdownStep.schedule.Execute(() => countdownStep.AddToClassList("hud__countdown-step--in")).StartingIn(16);
         }
 
-        // ===== END OF MATCH =====
-
-        /// <summary>
-        /// The result from the viewer's side. Never "PLAYER 0 WINS": that is
-        /// zero-indexed, clashes with the 1/2 marks everywhere else, and says
-        /// nothing about you.
-        /// </summary>
+        // The result from the viewer's side. Never "PLAYER 0 WINS": that is
+        // zero-indexed, clashes with the 1/2 marks everywhere else, and says
+        // nothing about you.
         public void ShowMatchEnd(int viewerPID)
         {
             if (state == null || endRoot == null) return;
@@ -1464,11 +1285,6 @@ namespace NodeWar.UI
 
             ShowEnd(viewerPID);
         }
-
-        /// <summary>
-        /// An ending the tally alone does not explain: a hold resolved, a
-        /// surrender. The caller words it; the tally still stands.
-        /// </summary>
         public void ShowMatchEndWith(int viewerPID, string title, bool won, string sub)
         {
             if (state == null || endRoot == null) return;
@@ -1482,9 +1298,7 @@ namespace NodeWar.UI
             ShowEnd(viewerPID);
         }
 
-        /// <summary>
-        /// The opponent left. Can happen mid-match, so the tally still stands.
-        /// </summary>
+        // The opponent left. Can happen mid-match, so the tally still stands.
         public void ShowDisconnected(int viewerPID)
         {
             if (endRoot == null) return;
@@ -1507,21 +1321,17 @@ namespace NodeWar.UI
             endRoot.AddToClassList("hud__end--on");
         }
 
-        /// <summary>
-        /// The ranked block under the tally. Called on every change of the
-        /// match's server result, so it starts at "Confirming" and fills in; a
-        /// match that is not ranked never calls it and the block stays hidden.
-        /// </summary>
-        public void ShowRankedResult(NodeWar.Backend.RankedResultStatus status)
+        // The ranked block under the tally. Called on every change of the
+        // match's server result, so it starts at "Confirming" and fills in; a
+        // match that is not ranked never calls it and the block stays hidden.
+        public void ShowRankedResult(string headline, string detail, bool gain)
         {
-            if (endRank == null || status == null) return;
+            if (endRank == null) return;
 
-            endRankHeadline.text = status.Headline;
-            endRankDetail.text = status.Detail;
-            endRankDetail.style.display = string.IsNullOrEmpty(status.Detail) ? DisplayStyle.None : DisplayStyle.Flex;
+            endRankHeadline.text = headline;
+            endRankDetail.text = detail;
+            endRankDetail.style.display = string.IsNullOrEmpty(detail) ? DisplayStyle.None : DisplayStyle.Flex;
 
-            bool gain = status.Phase == NodeWar.Backend.RankedResultPhase.Settled &&
-                        (status.Result?.rrDelta ?? 0) > 0;
             endRankHeadline.EnableInClassList("hud__end-rank-headline--gain", gain);
             endRank.AddToClassList("hud__end-rank--on");
         }
@@ -1539,10 +1349,6 @@ namespace NodeWar.UI
             endRoot.AddToClassList("hud__end--on");
         }
 
-        /// <summary>
-        /// How long the match ran, as time rather than ticks. The old panel
-        /// printed "Game ended at tick N", which is a number for a log.
-        /// </summary>
         private string MatchLength()
         {
             int ticksPerSecond = balance.ticksPerSecond > 0 ? balance.ticksPerSecond : 10;
@@ -1550,8 +1356,6 @@ namespace NodeWar.UI
 
             return (seconds / 60) + ":" + (seconds % 60).ToString("00");
         }
-
-        /// <summary>One player's line on the end card: mark, who, breaches.</summary>
         private class EndRow
         {
             private readonly VisualElement mark;
@@ -1580,11 +1384,6 @@ namespace NodeWar.UI
                 if (count != null) count.text = breaches + "/" + threshold;
             }
         }
-
-        /// <summary>
-        /// One breach wall: a player's mark, their count as text, and the wall
-        /// itself with the ghost of where it stood.
-        /// </summary>
         private class BreachSide
         {
             private readonly VisualElement side;
@@ -1608,8 +1407,6 @@ namespace NodeWar.UI
                 fill = root.Q<VisualElement>("hud-fill-" + which);
                 ghost = root.Q<VisualElement>("hud-ghost-" + which);
             }
-
-            /// <summary>Returns true when this call showed a new breach landing.</summary>
             public bool Set(int playerID, int breaches, int threshold, int originalMax, bool snap, bool defeated)
             {
                 if (playerID == shownPlayer && breaches == shownCount && threshold == shownThreshold && defeated == shownDefeated) return false;
@@ -1652,28 +1449,6 @@ namespace NodeWar.UI
                 return landed;
             }
         }
-
-        /// <summary>
-        /// <summary>
-        /// One resource's readout: the number, centred inside a ResourceRing
-        /// hosted on "hud-ring-*". The ring draws only what the player has -
-        /// there is no unlit track behind it - so at zero the resource is the
-        /// icon and the number alone.
-        ///
-        /// POP ON CHANGE, and only the pop. An increase scales the ring host
-        /// (rings and number together) up and back; a decrease scales it down
-        /// and back, so a spend lands with a bounce while the number changes
-        /// instantly. The class is added here and removed a moment later by
-        /// schedule.Execute(...).StartingIn(...) - the same idiom BreachSide
-        /// uses for hud__side--hit. Neither fires on the sentinel left by
-        /// Reset, so a viewer switch and the very first render redraw
-        /// silently, and the ring is told to snap on those too.
-        ///
-        /// A decrease used to also tint the resource card's border red for
-        /// the same beat. The cards lost their borders when the three moved
-        /// onto one sheet, and the ring's own white spend ghost says it
-        /// better anyway - see ResourceRing.
-        /// </summary>
         private class ResourceReadout
         {
             private const long PopMilliseconds = 150;
@@ -1733,11 +1508,9 @@ namespace NodeWar.UI
                 if (bar != null) bar.SetReducedMotion(reduced);
             }
 
-            /// <summary>
-            /// Drops the baseline so the next Render redraws with no pop:
-            /// used on a viewer switch, where the numbers change but nothing
-            /// happened in the match.
-            /// </summary>
+            // Drops the baseline so the next Render redraws with no pop:
+            // used on a viewer switch, where the numbers change but nothing
+            // happened in the match.
             public void Reset()
             {
                 CancelPop();
@@ -1761,8 +1534,6 @@ namespace NodeWar.UI
                 if (increased) Pop("hud__res-ring-host--up");
                 else if (decreased) Pop("hud__res-ring-host--down");
             }
-
-            /// <summary>Passes the resource's in-flight production to the ring.</summary>
             public void SetProduction(float[] fractions, int count)
             {
                 if (ring != null) ring.SetProduction(fractions, count);

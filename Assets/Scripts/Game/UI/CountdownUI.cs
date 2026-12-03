@@ -5,12 +5,7 @@ using System.Collections;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Screen-space countdown overlay shown between draft completion and match start.
-    /// Spawned by MatchTransitionController. Destroys itself after completion.
-    /// Fires OnCountdownComplete when the sequence finishes -- controller waits on this.
-    /// </summary>
-    public class CountdownUI : MonoBehaviour
+    public class CountdownUI : MonoBehaviour, NodeWar.Core.ICountdownPresenter
     {
         [Header("References")]
         [SerializeField] private TextMeshProUGUI countdownText;
@@ -32,6 +27,19 @@ namespace NodeWar.UI
         [SerializeField] private Ease stepPunchEase = Ease.OutBack;
 
         public System.Action OnCountdownComplete;
+
+        public void PlayCountdown(System.Action onComplete)
+        {
+            if (onComplete == null) throw new System.ArgumentNullException(nameof(onComplete));
+            OnCountdownComplete += onComplete;
+            StartCountdown();
+        }
+
+        private void Awake()
+        {
+            if (countdownText == null)
+                throw new System.InvalidOperationException("Countdown text is required.");
+        }
 
         public void StartCountdown()
         {

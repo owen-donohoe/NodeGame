@@ -2,7 +2,6 @@ using NodeWar.Simulation;
 
 namespace NodeWar.Debugging
 {
-    /// <summary>Testable policy and balance-copy preparation. Never writes simulation state.</summary>
     public static class PlaytestDebugMath
     {
         public static bool Allowed(bool development, bool networked, bool localRunner, bool playing, bool gameOver)

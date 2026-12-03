@@ -834,7 +834,7 @@ namespace NodeWar.Core
                     EndByHold(status);
                     break;
                 default:
-                    uiToolkitHud.ShowHold(status);
+                    MatchPresentationData.ShowHold(uiToolkitHud, status);
                     break;
             }
         }
@@ -1102,7 +1102,7 @@ namespace NodeWar.Core
             if (uiToolkitHud == null || rankedResult != null) return;
 
             rankedResult = new NodeWar.Backend.RankedResultTracker(NodeWar.Backend.BackendServices.RankedMatch);
-            rankedResult.Changed += uiToolkitHud.ShowRankedResult;
+            rankedResult.Changed += status => MatchPresentationData.ShowRankedResult(uiToolkitHud, status);
             rankedResult.Start(matchId, Time.realtimeSinceStartup);
         }
 
@@ -1224,6 +1224,7 @@ namespace NodeWar.Core
 
         private void InitializeUI()
         {
+            gameObject.AddComponent<MatchPresentationData>();
             if (uiManagerPrefab == null)
             {
                 Debug.LogError("[GameManager] uiManagerPrefab not assigned!");
@@ -1330,7 +1331,7 @@ namespace NodeWar.Core
 
             uiToolkitHud.Initialize(state, debugPlayerSwitch, balance.Data.breachThreshold,
                                     inputBuffer, tickProvider, balance.Data, nodePanelManager,
-                                    selectionSystem);
+                                    selectionSystem, MatchPresentationData.SettingsStore);
 
             uiToolkitHud.ReturnToLobby += ReturnToLobby;
 

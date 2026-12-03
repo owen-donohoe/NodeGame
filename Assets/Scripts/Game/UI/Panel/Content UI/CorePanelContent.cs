@@ -7,10 +7,6 @@ using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Core panel content: breach status + scrollable list of respawning villagers.
-    /// Each dead villager gets a horizontal progress bar with a skip button.
-    /// </summary>
     public class CorePanelContent : MonoBehaviour
     {
         [Header("References (assign in prefab)")]

@@ -5,22 +5,6 @@ using NodeWar.Lobby;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// The equip bench at Barracks, offering the five combat suits. The
-    /// CanEquipSuitAtNode rule determines which
-    /// suits appear, so this content covers
-    /// all four.
-    ///
-    /// SUIT FIRST, THEN UNIT, THEN EQUIP, after the prototype. The suits that
-    /// fit here sit in a row of cards; the villagers standing here sit below as
-    /// chips. Pick one of each and the action bar's button equips.
-    ///
-    /// EVERY REFUSAL IS NAMED. ProcessEquipCommand drops a command it will not
-    /// run without a word. A card says "not drafted", or shows the price when
-    /// you are short; a chip says what the villager is busy doing or which suit
-    /// it already wears; the button says what is still missing. Each answer
-    /// comes from CommandEligibility, in CommandProcessor's own order.
-    /// </summary>
     public class EquipContent : NodeSheetContent
     {
         private readonly List<SuitType> fits = new List<SuitType>();
@@ -98,12 +82,6 @@ namespace NodeWar.UI
             equipButton.Add(equipRow);
             Actions.Add(equipButton);
         }
-
-        /// <summary>
-        /// Which suits this district accepts, asked of GameBalanceData rather
-        /// than restated. Iterating the enum means a new SuitType shows up here
-        /// the moment CanEquipSuitAtNode admits it.
-        /// </summary>
         private void CollectFits()
         {
             fits.Clear();
@@ -196,11 +174,6 @@ namespace NodeWar.UI
 
             return chips[index];
         }
-
-        /// <summary>
-        /// The button says what is still missing, or what stands in the way,
-        /// and is enabled only when the simulation would accept the command.
-        /// </summary>
         private void RefreshButton()
         {
             if (pickedSuit == SuitType.None)
@@ -279,8 +252,6 @@ namespace NodeWar.UI
                 default: return "Cannot equip";
             }
         }
-
-        /// <summary>One suit that fits here: its tile, name, and price or refusal.</summary>
         private class SuitCard
         {
             public VisualElement Root { get; private set; }
@@ -300,7 +271,7 @@ namespace NodeWar.UI
 
                 string name = NodeWar.View.StructurePresentation.SuitLabel(suit);
 
-                VisualElement tile = Box("ui-tile", "equip__card-tile", ItemTint.ClassFor(NodeWar.Lobby.LoadoutTypes.LobbyIdForSuit(suit)));
+                VisualElement tile = Box("ui-tile", "equip__card-tile", ItemTint.ClassFor(NodeWar.Contracts.LoadoutIds.LobbyIdForSuit(suit)));
                 tile.Add(Text(name.Substring(0, 1), "ui-tile__monogram", "equip__card-letter"));
 
                 sub = ResourceRow("equip__card-sub");
@@ -330,7 +301,7 @@ namespace NodeWar.UI
             }
         }
 
-        /// <summary>One of your villagers standing here, and whether it can take a suit.</summary>
+        // One of your villagers standing here, and whether it can take a suit.
         private class UnitChip
         {
             public VisualElement Root { get; private set; }

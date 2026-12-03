@@ -6,30 +6,6 @@ using NodeWar.View;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Draws IndicatorDirector's list over the board: an icon over each subject
-    /// while it is in the middle of the view, and at the edge of the board with
-    /// an arrow while it is not.
-    ///
-    /// TWO RECTANGLES, ON PURPOSE. Whether a subject is "in view" is measured
-    /// against the board the player can see -- the HUD's board space, less the
-    /// node sheet while it is open. Where an edge icon may sit is that same
-    /// area inset from the control docks, so an arrow never lands on the zoom
-    /// handle or the gear. Measuring the zone against the inset area instead
-    /// would pull the player's centre of attention off the centre of the screen.
-    ///
-    /// PICKING IS LOAD-BEARING, as everywhere on this surface. The layer and
-    /// every in-view icon ignore the pointer, so they can sit over the board
-    /// without stealing a tap. Only a visible edge icon picks, and a tap on one
-    /// moves the camera to its subject. PointerGestureSource asks the
-    /// EventSystem whether a press landed on UI, so an edge icon also stops that
-    /// press reaching the board beneath it.
-    ///
-    /// MOTION IS USS. An icon arrives by adding .ind--in, whose transition is
-    /// ease-out-back, and leaves by removing it, falling back to .ind's ease-in:
-    /// the transition in force is always the target style's, so the same scale
-    /// property overshoots on the way in and tapers on the way out.
-    /// </summary>
     public class IndicatorLayer
     {
         // The element box, which is also the tap target, so no smaller than a
@@ -117,31 +93,23 @@ namespace NodeWar.UI
 
             boardSpace = hudRoot.Q<VisualElement>(className: "hud__board-space");
         }
-
-        /// <summary>A control hugging the right edge. Edge icons stay to its left.</summary>
         public void AvoidRight(VisualElement dock)
         {
             if (dock != null) rightDocks.Add(dock);
         }
-
-        /// <summary>A control hugging the left edge. Edge icons stay to its right.</summary>
         public void AvoidLeft(VisualElement dock)
         {
             if (dock != null) leftDocks.Add(dock);
         }
 
-        /// <summary>
-        /// A control that hugs whichever edge the Controls side setting picks.
-        /// Which side it is on is read each frame from where it sits, so the
-        /// mirrored layout needs no re-registration. A hidden control has no
-        /// bounds and is skipped.
-        /// </summary>
+        // A control that hugs whichever edge the Controls side setting picks.
+        // Which side it is on is read each frame from where it sits, so the
+        // mirrored layout needs no re-registration. A hidden control has no
+        // bounds and is skipped.
         public void AvoidEdge(VisualElement dock)
         {
             if (dock != null) edgeDocks.Add(dock);
         }
-
-        /// <summary>Answers with the node sheet's panel while it is open, or null.</summary>
         public void SetSheet(System.Func<VisualElement> openSheetQuery)
         {
             openSheet = openSheetQuery;
@@ -157,16 +125,11 @@ namespace NodeWar.UI
             cameraController = controller;
         }
 
-        /// <summary>Reduced motion: the pop arrives without its overshoot.</summary>
+        // Reduced motion: the pop arrives without its overshoot.
         public void SetCalm(bool calm)
         {
             layer.EnableInClassList("ind-layer--calm", calm);
         }
-
-        /// <summary>
-        /// The match is over. Everything tapers away and nothing new appears;
-        /// the end card is the only thing worth reading now.
-        /// </summary>
         public void Suppress()
         {
             if (suppressed) return;
@@ -177,16 +140,12 @@ namespace NodeWar.UI
             for (int i = 0; i < gone.Count; i++) Retire(gone[i]);
         }
 
-        /// <summary>
-        /// A disconnect hold ended and play goes on. The director's list is
-        /// still current, so the next frame redraws whatever should be up.
-        /// </summary>
+        // A disconnect hold ended and play goes on. The director's list is
+        // still current, so the next frame redraws whatever should be up.
         public void Resume()
         {
             suppressed = false;
         }
-
-        // ===== PER FRAME =====
 
         public void LateUpdate()
         {
@@ -252,11 +211,6 @@ namespace NodeWar.UI
 
             foreach (KeyValuePair<int, Entry> pair in entries) Apply(pair.Value);
         }
-
-        /// <summary>
-        /// Projects the subject and decides its form and position. False when it
-        /// has nothing to anchor to this frame, in which case it is hidden.
-        /// </summary>
         private bool Place(Entry entry, IndicatorSettings settings,
                            PlacementRect zoneRect, PlacementRect clampRect)
         {
@@ -335,13 +289,6 @@ namespace NodeWar.UI
 
             root.pickingMode = on && entry.tappable ? PickingMode.Position : PickingMode.Ignore;
         }
-
-        // ===== GEOMETRY =====
-
-        /// <summary>
-        /// zoneRect is the board the player can see; clampRect is that, less the
-        /// docks. Both in panel space. False before the HUD has laid out.
-        /// </summary>
         private bool TryBoardRects(out PlacementRect zoneRect, out PlacementRect clampRect)
         {
             Rect board = boardSpace != null ? boardSpace.worldBound : layer.worldBound;
@@ -398,8 +345,6 @@ namespace NodeWar.UI
             return (int)settings.For(model.kind).tier * 10 + (model.lost ? 5 : 0);
         }
 
-        // ===== ELEMENTS =====
-
         private Entry Acquire(ActiveIndicator model)
         {
             Entry entry = pool.Count > 0 ? pool.Pop() : Build();
@@ -428,8 +373,6 @@ namespace NodeWar.UI
 
             return entry;
         }
-
-        /// <summary>Starts the taper and recycles the element once it has finished.</summary>
         private void Retire(int id)
         {
             if (!entries.TryGetValue(id, out Entry entry)) return;
@@ -564,11 +507,6 @@ namespace NodeWar.UI
                 default: return "ind--low";
             }
         }
-
-        /// <summary>
-        /// The one table from indicator to picture. The partial and full
-        /// captures share an icon, as asked: tier is what tells them apart.
-        /// </summary>
         private static LobbyIconKind IconFor(IndicatorKind kind)
         {
             switch (kind)

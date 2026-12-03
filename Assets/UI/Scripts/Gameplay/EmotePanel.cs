@@ -8,7 +8,6 @@ using NodeWar.Settings;
 
 namespace NodeWar.UI
 {
-    /// <summary>Cosmetic match messages. No command or simulation state crosses this surface.</summary>
     public class EmotePanel
     {
         private readonly EmoteRateLimiter sendLimiter = new EmoteRateLimiter();
@@ -25,8 +24,6 @@ namespace NodeWar.UI
         private bool open;
         private bool opponentEmotes = true;
         private bool calm;
-
-        /// <summary>Gap between the emote tab and the options sheet above it.</summary>
         private const float SheetGap = 8f;
 
         private class Bubble
@@ -104,14 +101,12 @@ namespace NodeWar.UI
             muteButton = null;
         }
 
-        /// <summary>
-        /// The node sheet is up. The tab the emote button lives in moved onto
-        /// the resource sheet, so the node sheet covers it along with the rest
-        /// of that sheet - there is nothing left to step aside. What remains is
-        /// the options sheet, which draws in this layer above everything so a
-        /// bubble can clear the end card, and would otherwise stand over the
-        /// node sheet. It closes instead.
-        /// </summary>
+        // The node sheet is up. The tab the emote button lives in moved onto
+        // the resource sheet, so the node sheet covers it along with the rest
+        // of that sheet - there is nothing left to step aside. What remains is
+        // the options sheet, which draws in this layer above everything so a
+        // bubble can clear the end card, and would otherwise stand over the
+        // node sheet. It closes instead.
         public void SetNodeSheetOpen(bool sheetOpen)
         {
             if (layer == null) return;
@@ -131,18 +126,6 @@ namespace NodeWar.UI
             options[index] = root.Q<Button>("hud-emote-" + name);
             options[index].clicked += () => Send(emote);
         }
-
-        /// <summary>
-        /// Puts the options sheet directly above the emote tab, in this
-        /// layer's coordinates. The tab is a child of the resource sheet and
-        /// so sits inside the safe area; this layer spans the raw panel. On a
-        /// device with a bottom inset those two differ, and a USS constant
-        /// would part the sheet from the tab it is supposed to rise out of.
-        ///
-        /// Same world-to-panel move DraftScreenController.PositionConfirm
-        /// makes, and for the same reason: one element has to follow another
-        /// that no selector can reach.
-        /// </summary>
         private void PositionSheet()
         {
             if (sheet == null || button == null || layer == null) return;

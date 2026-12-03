@@ -5,30 +5,6 @@ using NodeWar.Settings;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// In-match settings: a corner card behind the gear in the bottom-right.
-    ///
-    /// A CARD, NOT A PAGE. Same settlement as the node sheet, for the same
-    /// reason - the opponent keeps playing while this is open, so the board
-    /// has to stay visible and the panel covers the least area that fits its
-    /// rows. There is no dim: the scrim is invisible and exists only to catch
-    /// the tap that closes it.
-    ///
-    /// NOTHING HERE IS DESTRUCTIVE WITHOUT A CONFIRM. Every row is a preference
-    /// the player can see the effect of and reverse with a second tap, so a
-    /// mis-tap while reaching for the zoom handle costs nothing. Surrender
-    /// (ranked only, D18) is the exception, so it sits apart at the foot of the
-    /// card and its first tap only asks. It is not a <c>GameCommand</c>: the
-    /// server settles it (LeaveMatch), and the opponent hears it from theirs.
-    ///
-    /// ONE THUMB. The gear is in the bottom-right corner and the card rises
-    /// out of it, so opening, adjusting and dismissing all happen inside the
-    /// arc a right thumb covers without the hand moving.
-    ///
-    /// It shares <see cref="GameSettingsData"/> and the profile's save path
-    /// with the lobby's Settings page rather than keeping a second copy - the
-    /// two screens are the same settings seen from different places.
-    /// </summary>
     public class MatchSettingsPanel
     {
         private readonly VisualElement scrim;
@@ -53,29 +29,22 @@ namespace NodeWar.UI
         private bool surrenderBusy;
 
         private GameSettingsData current;
-
-        /// <summary>Suppresses writes while saved values are pushed into controls.</summary>
+        private readonly IGameSettingsStore settingsStore;
         private bool loading;
-
-        /// <summary>A slider moved since the last commit.</summary>
         private bool dirty;
 
         public bool IsOpen { get; private set; }
 
-        /// <summary>
-        /// Raised on every change, including mid-drag, so the match can apply
-        /// a setting live. Not the save signal - see <see cref="Commit"/>.
-        /// </summary>
+        // Raised on every change, including mid-drag, so the match can apply
+        // a setting live. Not the save signal - see Commit.
         public event Action<GameSettingsData> Changed;
-
-        /// <summary>The values as the panel currently shows them.</summary>
         public GameSettingsData Settings { get { return current; } }
-
-        /// <summary>The player confirmed a surrender. The panel waits for <see cref="SurrenderFailed"/> or the match ending.</summary>
         public event Action SurrenderConfirmed;
 
-        public MatchSettingsPanel(VisualElement hudRoot)
+        public MatchSettingsPanel(VisualElement hudRoot, IGameSettingsStore settingsStore)
         {
+            if (hudRoot == null) throw new ArgumentNullException(nameof(hudRoot));
+            this.settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
             scrim = NodeWar.UI.UiRequired.Q<VisualElement>(hudRoot, NodeWar.UI.UiRequiredNames.MatchSettings.HudSettingsScrim, nameof(MatchSettingsPanel));
             panel = NodeWar.UI.UiRequired.Q<VisualElement>(hudRoot, NodeWar.UI.UiRequiredNames.MatchSettings.HudSettings, nameof(MatchSettingsPanel));
             gear = NodeWar.UI.UiRequired.Q<Button>(hudRoot, NodeWar.UI.UiRequiredNames.MatchSettings.HudSettingsGear, nameof(MatchSettingsPanel));
@@ -143,14 +112,10 @@ namespace NodeWar.UI
 
             Load();
         }
-
-        /// <summary>Shows the surrender row. Only a ranked match has a server to surrender to.</summary>
         public void EnableSurrender(bool enabled)
         {
             if (surrenderArea != null) surrenderArea.EnableInClassList("hud__settings-surrender--on", enabled);
         }
-
-        /// <summary>The server could not take the surrender. The match goes on; say why.</summary>
         public void SurrenderFailed(string message)
         {
             surrenderBusy = false;
@@ -225,10 +190,8 @@ namespace NodeWar.UI
             }).ExecuteLater(160);
         }
 
-        /// <summary>
-        /// Closes without saving prompts or animation, for a match ending or
-        /// the HUD being torn down underneath it.
-        /// </summary>
+        // Closes without saving prompts or animation, for a match ending or
+        // the HUD being torn down underneath it.
         public void ForceClose()
         {
             // Commit before the early-out, not after it. The panel being shut
@@ -264,10 +227,7 @@ namespace NodeWar.UI
 
         private void Load()
         {
-            PlayerProfile profile = PlayerProfile.Instance;
-            current = GameSettingsData.Normalized(profile != null
-                ? profile.Settings
-                : GameSettingsData.CreateDefault());
+            current = GameSettingsData.Normalized(settingsStore.Settings);
 
             loading = true;
 
@@ -345,12 +305,10 @@ namespace NodeWar.UI
             if (commitNow) Commit();
         }
 
-        /// <summary>
-        /// Reads the controls back over the stored value. Only the rows
-        /// this panel shows are taken from controls; everything else the lobby
-        /// owns is carried through untouched, so saving here never reverts a
-        /// setting this screen does not display.
-        /// </summary>
+        // Reads the controls back over the stored value. Only the rows
+        // this panel shows are taken from controls; everything else the lobby
+        // owns is carried through untouched, so saving here never reverts a
+        // setting this screen does not display.
         private GameSettingsData Capture()
         {
             GameSettingsData captured = current;
@@ -372,10 +330,7 @@ namespace NodeWar.UI
             if (!dirty) return;
             dirty = false;
 
-            PlayerProfile profile = PlayerProfile.Instance;
-            if (profile == null) return;
-
-            profile.SetSettings(current);
+            settingsStore.SetSettings(current);
         }
 
         private void RaiseChanged()

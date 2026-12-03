@@ -8,74 +8,10 @@ using DG.Tweening;
 using NodeWar.Simulation;
 using NodeWar.Core;
 
-// SafeAreaBinder lives in NodeWar.Lobby because that is where it was first
-// needed. Same borrow GameplayHUDController makes, for the same reason: it is
-// a general utility and moving it belongs after the migration, not during it.
 using NodeWar.Lobby;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// The UI Toolkit draft screen, after ingame-prototype.html. Counterpart to
-    /// the uGUI DraftUI + DraftPlacementController pair, and live only when
-    /// GameManager.useUIToolkitDraft is on - the same one-checkbox switch the
-    /// HUD migration used, so the old draft stays one tick away.
-    ///
-    /// Namespace NodeWar.UI rather than NodeWar.Lobby, like GameplayHUDController
-    /// and for the same reason: the folder says which stack, the namespace says
-    /// which layer.
-    ///
-    /// ================= WHAT THIS OWNS =================
-    ///
-    /// The chrome (banner, timer, card bar, the proxy under the finger, the
-    /// Confirm pair) AND the placement interaction, because on this stack they
-    /// cannot be separated: the drag starts on a UI Toolkit element and ends on
-    /// the 3D board, and one object has to hold both halves of it.
-    ///
-    /// It does NOT own the turn machine, the clock, the network or the rules.
-    /// Those are DraftManager's, and this class only ever asks it two things:
-    /// is it my turn, and please confirm this placement.
-    ///
-    /// ================= THE THREE INPUT ROUTES =================
-    ///
-    /// TAP a card to arm it, then tap a cell. TAP a card, then press the board
-    /// and move - the piece comes out under the finger already dragged. DRAG a
-    /// card onto a cell. All three end in the same parked state, which is why
-    /// there is one `handSlot` and not a mode flag - a piece dragged out can
-    /// then be moved by tapping a different cell, and no route has a step
-    /// another lacks.
-    ///
-    /// A CARD PRESS RESOLVES LATE. Under the slop it was a tap; past it, a
-    /// drag. Nothing visible happens until it is decided, because a card that
-    /// armed itself on touch-down would flicker under every drag.
-    ///
-    /// A BOARD PRESS RESOLVES AT ONCE. With a piece in hand the cell takes it
-    /// the instant the finger lands, and travelling afterwards lifts it off
-    /// again into a drag. The card cannot afford that and the board can,
-    /// because every part of a landed placement is reversible - move it, pick
-    /// it up, cancel it - so landing early costs nothing and waiting for the
-    /// lift is a delay you can feel. Confirm is the one thing held back until
-    /// the press resolves, or a press that became a drag would flash it.
-    ///
-    /// ================= WHY POINTER AND NOT MOUSE =================
-    ///
-    /// The uGUI draft reads Mouse.current and cancels on right-click or Escape,
-    /// neither of which a phone has. This reads Pointer.current, which is the
-    /// mouse or the touchscreen, and the cancel is a âœ• next to Confirm and a
-    /// drag back into the bar. That is the single biggest thing the prototype
-    /// was asked to fix.
-    ///
-    /// The card press comes through UI Toolkit (so it knows which card) and the
-    /// rest of the drag is read from Pointer.current in Update. The card
-    /// captures the pointer so nothing else in the panel can claim the same
-    /// finger part-way through a drag.
-    ///
-    /// ================= READ-ONLY =================
-    ///
-    /// This surface never touches SimulationState - the draft runs before there
-    /// is one. It reads DraftState, which DraftManager hands it, and writes
-    /// nothing anywhere. See .claude/rules/view-ui.md.
-    /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class DraftScreenController : MonoBehaviour, IDraftPresenter
     {
@@ -131,32 +67,10 @@ namespace NodeWar.UI
             public DistrictType districtType;
             public Sprite sprite;
         }
-
-        /// <summary>
-        /// How far above the parked cell the Confirm pair sits, in panel units.
-        /// The prototype's 70px: far enough that a thumb on Confirm is not over
-        /// the piece it is confirming.
-        /// </summary>
         private const float ConfirmLift = 70f;
-
-        /// <summary>
-        /// Travel, in panel units, that turns a press into a drag. Below it the
-        /// press is still a tap. Eight is the prototype's, and about a
-        /// millimetre on a phone - under the jitter of a resting thumb.
-        /// </summary>
         private const float DragSlop = 8f;
-
-        /// <summary>Seconds left at which the clock starts reading as a threat.</summary>
         private const float LowClockSeconds = 5f;
-
-        /// <summary>
-        /// How long the chrome takes to sweep on or off. Must match the
-        /// transition-duration on .draft__banner and .draft__bar in Draft.uss -
-        /// it is only read to know when the exit has finished playing.
-        /// </summary>
         private const float SweepSeconds = 0.4f;
-
-        // ===== UI =====
 
         private UIDocument document;
         private VisualElement root;
@@ -185,27 +99,17 @@ namespace NodeWar.UI
         private Button confirmOk;
         private Button confirmCancel;
 
-        // ===== Runtime =====
-
         private IDraftInteraction draftManager;
         private DraftState draftState;
         private int localPlayerID;
         private Camera cam;
         private bool initialized;
-
-        /// <summary>
-        /// The piece in hand, by slot index, however it got there - armed by a
-        /// tap or parked by a drag. -1 is an empty hand. One field for both
-        /// routes is what keeps them interchangeable.
-        /// </summary>
         private int handSlot = -1;
         private DistrictType handDistrict;
 
-        /// <summary>
-        /// A parked piece is on a cell and waiting for Confirm. It is a real
-        /// answer to "where" - DraftManager takes it at timeout rather than
-        /// placing something random.
-        /// </summary>
+        // A parked piece is on a cell and waiting for Confirm. It is a real
+        // answer to "where" - DraftManager takes it at timeout rather than
+        // placing something random.
         private bool parked;
         private int parkedX = -1;
         private int parkedZ = -1;
@@ -244,8 +148,6 @@ namespace NodeWar.UI
         private int lastSecondsShown = -1;
         private bool lastLowShown;
         private float lastTrackPercent = -1f;
-
-        // ===== LIFECYCLE =====
 
         private void OnEnable()
         {
@@ -341,11 +243,9 @@ namespace NodeWar.UI
             initialized = true;
         }
 
-        // ===== IDraftPresenter =====
-
         public void Initialize(IDraftInteraction manager, int playerID)
         {
-            draftManager = manager;
+            draftManager = manager ?? throw new System.ArgumentNullException(nameof(manager));
             localPlayerID = playerID;
 
             if (!initialized) BuildUI();
@@ -481,8 +381,6 @@ namespace NodeWar.UI
             return parked && handSlot >= 0 && parkedX >= 0 && parkedZ >= 0;
         }
 
-        // ===== FRAME =====
-
         private void Update()
         {
             if (!initialized) return;
@@ -500,8 +398,6 @@ namespace NodeWar.UI
             // Confirm pair has to follow it or it points at the wrong cell.
             if (parked) PositionConfirm();
         }
-
-        // ===== CARDS =====
 
         private void RebuildCards()
         {
@@ -545,12 +441,10 @@ namespace NodeWar.UI
                 bar.EnableInClassList("draft__bar--inert", !myTurn);
         }
 
-        /// <summary>
-        /// One card. The element carries its SLOT index, not its position in
-        /// the row: consumed slots are skipped when building, so the two part
-        /// company the moment anything is placed, and DraftManager indexes by
-        /// slot.
-        /// </summary>
+        // One card. The element carries its SLOT index, not its position in
+        // the row: consumed slots are skipped when building, so the two part
+        // company the moment anything is placed, and DraftManager indexes by
+        // slot.
         private VisualElement BuildCard(int slotIndex, DistrictType district)
         {
             string name = DraftPieceInfo.DisplayName(district, districtDefinitions);
@@ -613,8 +507,6 @@ namespace NodeWar.UI
             if (card != null) card.EnableInClassList("draft__card--dragging", on);
         }
 
-        // ===== INPUT: the card half =====
-
         private void OnCardPointerDown(PointerDownEvent evt)
         {
             if (draftManager == null || !draftManager.IsLocalPlayerTurn()) return;
@@ -652,29 +544,6 @@ namespace NodeWar.UI
             dragStartScreen = CurrentPointerScreen();
         }
 
-        // ===== INPUT: the board half =====
-
-        /// <summary>
-        /// A press on the board, read raw because the board is not a UI Toolkit
-        /// element. Three things can come of it: picking a parked piece back
-        /// up, dropping the piece in hand onto a free cell, or - if the press
-        /// travels with a piece in hand - becoming a drag of that piece.
-        ///
-        /// THE PRESS IS THE PLACEMENT, AND ALSO THE DRAG. Tap a card, then tap
-        /// the board and the piece is there at once. Tap a card, then press the
-        /// board and move, and the piece comes out under the finger already
-        /// dragged, as if it had been pulled off its card. Neither is a mode:
-        /// both end in the same parked state, and the finger decides which by
-        /// whether it travels. This is what a travelled press used to be
-        /// thrown away for, and it could be, because the draft locks one-finger
-        /// pan (see CameraController.isDraftMode) - pinch is the only camera
-        /// gesture the phase has, and a pinch is two fingers, not one.
-        ///
-        /// A press that lands on the bar or on Confirm is not a board press at
-        /// all. panel.Pick skips every element whose picking-mode is Ignore, and
-        /// this surface sets Ignore on all of them but the controls - so a
-        /// non-null hit means a real control and nothing else does.
-        /// </summary>
         private void ReadBoardPress()
         {
             Pointer pointer = Pointer.current;
@@ -703,7 +572,6 @@ namespace NodeWar.UI
                 // waits for the finger to lift is a tap you can feel waiting,
                 // and the placement is reversible in every direction anyway -
                 // move it, pick it up, cancel it.
-                //
                 // Confirm is held back until the press resolves, though. A
                 // press that turns into a drag would otherwise flash the
                 // Confirm pair for the frame between landing and lifting off.
@@ -755,13 +623,11 @@ namespace NodeWar.UI
             BeginBoardDrag();
         }
 
-        /// <summary>
-        /// The piece in hand comes out onto the board mid-press, already
-        /// dragged. Everything a drag off a card does the moment it passes the
-        /// slop - drop whatever was parked, put the ghost under the finger -
-        /// except that the card is not lifted out of the bar, because the piece
-        /// never came from there this time.
-        /// </summary>
+        // The piece in hand comes out onto the board mid-press, already
+        // dragged. Everything a drag off a card does the moment it passes the
+        // slop - drop whatever was parked, put the ghost under the finger -
+        // except that the card is not lifted out of the bar, because the piece
+        // never came from there this time.
         private void BeginBoardDrag()
         {
             // The piece is in the air again and the old cell is no longer an
@@ -776,13 +642,6 @@ namespace NodeWar.UI
             // comes out dragged rather than waiting to be decided again.
             dragMoved = true;
         }
-
-        /// <summary>
-        /// A second finger is down, so this is a pinch. Pinch-zoom is the only
-        /// camera control the draft has, and it outranks a placement that has
-        /// not landed: the drag ends and the piece falls back to merely armed,
-        /// where a tap can still place it.
-        /// </summary>
         private static bool IsPinching()
         {
             Touchscreen touchscreen = Touchscreen.current;
@@ -798,11 +657,9 @@ namespace NodeWar.UI
             return false;
         }
 
-        /// <summary>
-        /// Ends a board drag without placing anything and leaves the piece
-        /// armed. Used when a pinch arrives part-way through one - the first
-        /// finger may well have travelled before the second landed.
-        /// </summary>
+        // Ends a board drag without placing anything and leaves the piece
+        // armed. Used when a pinch arrives part-way through one - the first
+        // finger may well have travelled before the second landed.
         private void AbandonBoardDrag()
         {
             int slot = dragSlot;
@@ -823,8 +680,6 @@ namespace NodeWar.UI
             if (slot >= 0) ArmSlot(slot, district);
             else ClearHand();
         }
-
-        // ===== THE DRAG =====
 
         private void UpdateDrag()
         {
@@ -864,12 +719,6 @@ namespace NodeWar.UI
                 }
             }
 
-            // D5, since revised: the proxy and the ghost used to swap at the
-            // bar's edge, never both at once, which made the piece look like it
-            // teleported between two drawings of itself at a line nobody can
-            // see. They cross-fade over a band now, and the proxy gives up its
-            // weight more slowly than the ghost takes it on, so the board has
-            // the piece before the card lets go. See DraftHandover.
             float aboveBar = DistanceAboveBar(screen);
 
             if (!dragFromBoard)
@@ -894,10 +743,8 @@ namespace NodeWar.UI
                 EndDrag(false);
         }
 
-        /// <summary>
-        /// The end of a press on a card or on a parked piece. A press that never
-        /// travelled is a tap; one that did is a drop.
-        /// </summary>
+        // The end of a press on a card or on a parked piece. A press that never
+        // travelled is a tap; one that did is a drop.
         private void EndDrag(bool asTap)
         {
             int slot = dragSlot;
@@ -965,8 +812,6 @@ namespace NodeWar.UI
             dragPointerId = -1;
         }
 
-        // ===== HAND =====
-
         private void ArmSlot(int slotIndex, DistrictType district)
         {
             ShrinkReplacedPendingPiece(slotIndex);
@@ -1014,12 +859,6 @@ namespace NodeWar.UI
             HideConfirm();
             SetArmedCard(-1);
         }
-
-        /// <summary>
-        /// Everything in flight, stopped. Used when the turn passes, when a
-        /// placement lands and when the draft ends - all three of which can
-        /// happen while a finger is down.
-        /// </summary>
         private void CancelHand()
         {
             ReleaseDragCapture();
@@ -1037,10 +876,8 @@ namespace NodeWar.UI
             ClearHand();
         }
 
-        /// <summary>
-        /// D6. The one place a placement becomes pending, whichever route put
-        /// it there - so a drag and a tap cannot drift apart.
-        /// </summary>
+        // D6. The one place a placement becomes pending, whichever route put
+        // it there - so a drag and a tap cannot drift apart.
         private void ParkAt(int gridX, int gridZ, bool confirm = true)
         {
             if (draftState == null || !draftState.CanPlace(handDistrict, gridX, gridZ)) return;
@@ -1061,8 +898,6 @@ namespace NodeWar.UI
             SetArmedCard(handSlot);
             if (confirm) ShowConfirm();
         }
-
-        // ===== CONFIRM =====
 
         private void HandleConfirm()
         {
@@ -1106,16 +941,13 @@ namespace NodeWar.UI
             confirmRow.RemoveFromClassList("draft__confirm--on");
         }
 
-        /// <summary>
-        /// Puts the Confirm pair above the parked cell, in panel coordinates
-        /// derived from the cell's world position - so it tracks a camera that
-        /// is still moving.
-        ///
-        /// The row is centred on the cell by translating itself half its own
-        /// width, which is only known after a layout pass; until then its width
-        /// is NaN and the translate would be dropped. Reading it every frame
-        /// costs nothing and is correct from the first frame it can be.
-        /// </summary>
+        // Puts the Confirm pair above the parked cell, in panel coordinates
+        // derived from the cell's world position - so it tracks a camera that
+        // is still moving.
+        // The row is centred on the cell by translating itself half its own
+        // width, which is only known after a layout pass; until then its width
+        // is NaN and the translate would be dropped. Reading it every frame
+        // costs nothing and is correct from the first frame it can be.
         private void PositionConfirm()
         {
             if (confirmRow == null || draftManager == null) return;
@@ -1158,8 +990,6 @@ namespace NodeWar.UI
             confirmRow.style.left = left;
             confirmRow.style.top = top;
         }
-
-        // ===== PROXY =====
 
         private void ShowProxy(DistrictType district)
         {
@@ -1204,8 +1034,6 @@ namespace NodeWar.UI
             proxy.style.left = panelPos.x - width * 0.5f;
             proxy.style.top = panelPos.y - height - 12f;
         }
-
-        // ===== GHOST =====
 
         private void EnsureGhost()
         {
@@ -1289,8 +1117,6 @@ namespace NodeWar.UI
                 ghostPreview.SetTintWithAlpha(GhostTint(valid));
         }
 
-        // ===== CONFIRMED PIECES =====
-
         private void SpawnConfirmedPlaceholder(Vector3 pos, DistrictType type, int ownerID)
         {
             if (confirmedPlacementPrefab == null) return;
@@ -1331,7 +1157,6 @@ namespace NodeWar.UI
                         return stickerMappings[i].sprite;
             return NodeWar.View.DistrictFallbackArt.Sticker(type);
         }
-        // ===== TURN DISPLAY =====
 
         private void UpdateTurnDisplay()
         {
@@ -1356,18 +1181,11 @@ namespace NodeWar.UI
                 turnMarkLabel.text = (turnPlayer + 1).ToString();
         }
 
-        // ===== SCREEN / PANEL / WORLD =====
-
         private Vector2 CurrentPointerScreen()
         {
             Pointer pointer = Pointer.current;
             return pointer != null ? pointer.position.ReadValue() : Vector2.zero;
         }
-
-        /// <summary>
-        /// Screen pixels to panel units. The Y flip is the whole subtlety: a
-        /// screen point has its origin bottom-left and a panel point top-left.
-        /// </summary>
         private Vector2 ScreenToPanel(Vector2 screenPos)
         {
             if (root == null || root.panel == null) return Vector2.zero;
@@ -1375,34 +1193,23 @@ namespace NodeWar.UI
             return RuntimePanelUtils.ScreenToPanel(
                 root.panel, new Vector2(screenPos.x, Screen.height - screenPos.y));
         }
-
-        /// <summary>
-        /// Whether a real control is under this screen point. Pick walks past
-        /// every element whose picking-mode is Ignore, and this surface marks
-        /// all of its containers Ignore, so a non-null result is the bar, a card
-        /// or one of the two confirm buttons and can be nothing else.
-        /// </summary>
         private bool IsOverUI(Vector2 screenPos)
         {
             if (root == null || root.panel == null) return false;
             return root.panel.Pick(ScreenToPanel(screenPos)) != null;
         }
 
-        /// <summary>
-        /// The bar's own geometry, asked directly rather than through Pick.
-        /// During a drag the card has the pointer captured, so Pick would still
-        /// answer for the card wherever the finger went - and where the finger
-        /// is relative to the tray is a question about geometry, not capture.
-        ///
-        /// How far above the card bar's top edge the finger is, in panel units:
-        /// zero at the edge, positive over the board. This is the axis the
-        /// card-to-board cross-fade runs along, and it replaces the old "is the
-        /// finger inside the bar's rect" question - a handover needs a distance,
-        /// not a side of a line.
-        ///
-        /// No bar, or one that has not laid out yet, means the whole surface is
-        /// board.
-        /// </summary>
+        // The bar's own geometry, asked directly rather than through Pick.
+        // During a drag the card has the pointer captured, so Pick would still
+        // answer for the card wherever the finger went - and where the finger
+        // is relative to the tray is a question about geometry, not capture.
+        // How far above the card bar's top edge the finger is, in panel units:
+        // zero at the edge, positive over the board. This is the axis the
+        // card-to-board cross-fade runs along, and it replaces the old "is the
+        // finger inside the bar's rect" question - a handover needs a distance,
+        // not a side of a line.
+        // No bar, or one that has not laid out yet, means the whole surface is
+        // board.
         private float DistanceAboveBar(Vector2 screenPos)
         {
             if (bar == null) return float.MaxValue;
