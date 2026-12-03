@@ -1,5 +1,4 @@
 using NodeWar.Simulation;
-using NodeWar.Core;
 using System.Collections.Generic;
 using NodeWar.Contracts;
 

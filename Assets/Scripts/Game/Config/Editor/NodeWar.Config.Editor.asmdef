@@ -1,0 +1,5 @@
+{
+    "name": "NodeWar.Config.Editor",
+    "references": ["NodeWar.Config", "NodeWar.Simulation"],
+    "includePlatforms": ["Editor"]
+}

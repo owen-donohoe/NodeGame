@@ -197,7 +197,7 @@
     <Compile Include="../../Assets/Scripts/Backend/Shared/ContentTable.cs" Link="Backend/ContentTable.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/DistrictMigration.cs" Link="Backend/DistrictMigration.cs" />
     <Compile Include="MatchSetupPacketTests.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Core/EmoteType.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/EmoteType.cs"
              Link="Core/EmoteType.cs" />
 
     <!--
@@ -207,7 +207,7 @@
       InputSerializer is here only for PacketType, which DraftSerializer writes
       as its first byte.
     -->
-    <Compile Include="../../Assets/Scripts/Lobby/Data/LoadoutData.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/LoadoutData.cs"
              Link="Lobby/LoadoutData.cs" />
     <Compile Include="../../Assets/Scripts/Lobby/Data/PlayerProfileData.cs"
              Link="Lobby/PlayerProfileData.cs" />
@@ -226,9 +226,9 @@
       that separates "absent" from "turned everything off" live in their own
       UnityEngine-free struct - which is the part worth testing anyway.
     -->
-    <Compile Include="../../Assets/Scripts/Lobby/Data/GameSettingsData.cs"
+    <Compile Include="../../Assets/Scripts/Settings/GameSettingsData.cs"
              Link="Lobby/GameSettingsData.cs" />
-    <Compile Include="../../Assets/Scripts/Lobby/Data/InputBindings.cs"
+    <Compile Include="../../Assets/Scripts/Settings/InputBindings.cs"
              Link="Lobby/InputBindings.cs" />
     <Compile Include="../../Assets/UI/Scripts/ControlsViewModel.cs"
              Link="Lobby/ControlsViewModel.cs" />
@@ -262,7 +262,7 @@
              Link="Backend/PlayerStateService.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/PlayerStateLogic.cs"
              Link="Backend/PlayerStateLogic.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/ProtocolVersion.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/ProtocolVersion.cs"
              Link="Backend/ProtocolVersion.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/RankedQueueService.cs"
              Link="Backend/RankedQueueService.cs" />

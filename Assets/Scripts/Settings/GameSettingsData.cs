@@ -1,10 +1,9 @@
-using NodeWar.Contracts;
 namespace NodeWar.Settings
 {
     /// <summary>
     /// The player's settings, as the Settings page presents them.
     ///
-    /// Free of UnityEngine on purpose, like <see cref="LoadoutData"/> and for
+    /// Free of UnityEngine on purpose, like the loadout schema and for
     /// the same reason: it can then be linked into NodeWar.Lobby.Tests and
     /// have its clamping and migration actually tested, rather than trusted.
     ///

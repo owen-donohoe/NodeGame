@@ -28,6 +28,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Game/Network/ITickDriver.cs" Link="Network/ITickDriver.cs" />
     <Compile Include="SimLink.cs" />
     <Compile Include="HarnessPeer.cs" />
     <Compile Include="LockstepScenario.cs" />
@@ -60,15 +61,13 @@
              Link="Network/InputDelayController.cs" />
     <Compile Include="../../Assets/Scripts/Game/Network/InputSerializer.cs"
              Link="Network/InputSerializer.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Input/InputBuffer.cs"
-             Link="Input/InputBuffer.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Core/EmoteType.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/EmoteType.cs"
              Link="Core/EmoteType.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Core/ITickProvider.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/ITickProvider.cs"
              Link="Core/ITickProvider.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Core/IEmoteChannel.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/IEmoteChannel.cs"
              Link="Core/IEmoteChannel.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/ProtocolVersion.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/ProtocolVersion.cs"
              Link="Backend/ProtocolVersion.cs" />
   </ItemGroup>
 
