@@ -14,6 +14,7 @@ sources:
   - docs/style-guide.md
   - Assets/UI/Resources/Lobby/
   - Assets/UI/Scripts/MkCard.cs
+  - Assets/UI/Scripts/Settings/
   - Assets/UI/Scripts/MkPanel.cs
   - Assets/UI/Scripts/MkSheet.cs
   - Assets/UI/Scripts/LobbyMotion.cs
@@ -73,11 +74,13 @@ Contexts are Anywhere, TopBar, PageHeader, NavBar, HeadsUpDisplay, NodeSheet, In
 
 Gauge USS properties: `--res-thickness`, `--res-stop-0` through `--res-stop-5` customize rings and sheet readouts; stops override compatible `--ring-critical` through `--ring-rich`. `--dial-thickness`, `--dial-track-color`, `--dial-fill-color` customize `ProgressDial`. `UiArtMath.Geometry(value, fallback, min, max)` bounds procedural dimensions. `.sheet__res-readout-tint` opacity affects only the background, with expanded-bar overrides under `.sheet__res-readout--bar`.
 
-`MkCard` supplies mk-card; `MkPlayerRow.SetPlayer` supplies avatar/name/status and Trailing. `MkSheet.SetScrollable` selects lists; Header/Footer pin controls outside scrolling content. Short sheets spring from 240px up to 85%; Reduced snaps height. Item sheets retain fixed size. Opening resets offsets; bounds handling remains. `MkPanel` owns centered modals and router Back. Both share 44px close targets and 20px Phosphor icons. `LobbyMotion` supplies 120ms fades, 140ms panel closing and 180ms sheet closing. Fullscreen surfaces are square/unoutlined.
+`MkCard` supplies mk-card; `MkPlayerRow.SetPlayer` supplies avatar/name/status and Trailing. `MkSheet.SetScrollable` selects lists; Header/Footer pin controls outside scrolling content. Short sheets spring from 240px up to 85%; Reduced snaps height. Item sheets retain fixed size. Opening resets offsets; bounds handling remains. `MkPanel` owns centered modals and router Back. Both share mk-close and 20px Phosphor icons; Settings enlarges its close target to 48px. `LobbyMotion` supplies 120ms fades, 140ms panel closing and 180ms sheet closing. Fullscreen surfaces are square/unoutlined.
 
 `PaperCard` and `PaperButton` retain UXML types and bindings. Attached lobby surfaces use USS panels and pressables, grain and bottom-edge lips; their procedural underlays are suppressed. Shop and non-lobby surfaces retain seeded paper drawing through `--paper-card-*`, `Seed` and `RotatePaper`. `PaperMath` is UnityEngine-free.
 
 `SegmentedSwitch.Select/Changed` slides one face; `LobbyToggle` (the one binary control, also in the match HUD) slides a knob; `LobbyToggleMath` fixes travel. Both tick only while moving; segment colours crossfade. `--mk-private` colours Private; `--mk-mode-other` colours Other groups.
+
+`SettingsSection`, `SwitchRow`, `SegmentedRow`, `PickerRow`, `SliderRow`, `ChecklistAccordion`, `NavRow`/`NavCard` and `DangerRow` compose settings with st- modifier classes in Components.uss. Pickers use LobbySheet radio rows; dependent controls stay visible and disabled. Pages expand 0.94 to 1 over 200ms and close over 140ms; Reduced fades 80ms. Phosphor supplies provider/external/copy icons; missing art uses placeholders.
 
 `UiRequired` and shared `UiRequiredNames` report missing/wrong behavior-bearing elements in Editor/development builds without aborting binding. Art/layout edits must preserve those names and element types.
 
@@ -93,13 +96,13 @@ Never renumber surviving serialized enum values or reuse retired values. Context
 ## How it works
 Lobby SVG lookup precedes the theme, except within Shop or ShopCard context. Elsewhere lookup tries exact kind/context, then the same kind/Anywhere, then generated glyph. An empty first exact entry permits Anywhere fallback but never a later exact duplicate; empty first Anywhere falls through to glyph. Original-color sprites use white tint; other sprites retain glyph tint. Images fit centered with letterboxing. Unknown kinds get a placeholder; None draws nothing.
 
-`UIArtThemeIconEntryDrawer` offers grouped Icon and context-filtered Where menus. Anywhere is first; single-location icons display Anywhere while preserving valid serialized overrides. Changing kind resets an incompatible context. Retired choices stay visible only for existing rows. Validation warns on duplicates/unused pairs; Editor/development runtime warns once for unlisted active pairs after attachment/UXML attributes.
+`UIArtThemeIconEntryDrawer` groups icons and filters contexts. Kind changes reset incompatible contexts; retired choices remain for existing rows. Validation warns on duplicate/unused pairs and unlisted runtime usages.
 
 `UnityDefaultRuntimeTheme.tss` imports Unity defaults, then `Tokens.uss`, then `Components.uss`. Lobby, HUD and Draft have separate PanelSettings. Layout-imported screen USS overrides theme rules regardless of specificity; shared tokens and `ui-` components go in the theme, screen rules in page sheets.
 
 Lobby-scoped tokens use Lilita One for display text and Fredoka SemiBold for body/meta, with 0.6px tracking. Shared root font tokens keep the match Fredoka cuts; Shop retains Kalam. Text outlines are zero except the stamped 34px page title. Icons use authored images or generated glyphs. `Assets/UI/Editor/UIToolkitLobbySetup`, `UIToolkitHUDSetup`, `UIToolkitDraftSetup` create roots/PanelSettings and connect layouts via Tools menus; the theme drawer authors icon rows, not scene YAML.
 
-World UI keeps crisp screen-plane text, integer-pixel anchors, constant screen offsets and distance scale clamped to 0.85 to 1. Lobby content insets are 12px; panels clear the top band and pill nav.
+World UI uses screen-plane text, integer-pixel anchors, constant offsets and distance scale clamped to 0.85 to 1. Lobby content insets are 12px; panels clear the top band and pill nav.
 
 `Components.uss` supplies the lobby panel language: outer/inner/light edges, 2px outlines with 7px panel bottoms or 5px pressable bottoms and flat gold nav. Ledgers have 56px rows and 40px avatars. Live cards are 48px with a 46×58 VS.  item sheets place dots inside the preview, 52px skins and ten flexible histogram cells below it.
 
@@ -110,7 +113,7 @@ World UI keeps crisp screen-plane text, integer-pixel anchors, constant screen o
 - Scope Lilita One/Fredoka panel styling to the lobby so Shop and match styling remain independent.
 
 ## Pressure points
-Icon theme entries are empty. `StagePaperArt.Bake` generates tinted, badged buildings/villagers via `PaperRasterizer`; `LobbyPaperArt` caches them for Workshop tiles and sheet previews, monograms only as fallback. Unknown ids are never cached. Textures cap at 512px with coverage cached per kind and size, and the market builds on the first Shop visit. Gauge skins and Addressables are absent.
+Icon theme entries are empty. `StagePaperArt.Bake` generates buildings/villagers through `PaperRasterizer`; `LobbyPaperArt` caches Workshop and sheet previews, with monogram fallback. Unknown IDs are uncached; textures cap at 512px. Gauge skins and Addressables are absent.
 
 ## Change recipes
 - Add an icon: append its stable kind, provide fallback drawing and usage locations/labels, set context at call sites and extend coverage tests; assign sprites through the Inspector.
