@@ -9,6 +9,53 @@ namespace NodeWar.Network.Tests
     /// </summary>
     public class LifecycleTests
     {
+        [TestCase("state")]
+        [TestCase("buffer")]
+        [TestCase("netTransport")]
+        public void Initialize_RejectsMissingCollaborator(string missing)
+        {
+            LockstepScenario s = Started();
+            HarnessPeer peer = s.Peers[0];
+            var core = new LockstepCore();
+
+            var error = Assert.Throws<System.ArgumentNullException>(() => core.Initialize(
+                missing == "state" ? null : peer.State,
+                missing == "buffer" ? null : peer.Buffer,
+                missing == "netTransport" ? null : peer,
+                0, 10, 0f, 0f));
+
+            Assert.AreEqual(missing, error.ParamName);
+        }
+
+        [Test]
+        public void Initialize_RejectsNonPositiveTickRate()
+        {
+            LockstepScenario s = Started();
+            HarnessPeer peer = s.Peers[0];
+            var core = new LockstepCore();
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() =>
+                core.Initialize(peer.State, peer.Buffer, peer, 0, 0, 0f, 0f));
+        }
+
+        [TestCase("send")]
+        [TestCase("advance")]
+        [TestCase("flush")]
+        public void BeforeInitialize_NetworkUseThrows(string operation)
+        {
+            var core = new LockstepCore();
+
+            Assert.Throws<System.InvalidOperationException>(() =>
+            {
+                switch (operation)
+                {
+                    case "send": core.Send(default); break;
+                    case "advance": core.Advance(0f, 0f, 0f, 0f); break;
+                    case "flush": core.Flush(); break;
+                }
+            });
+        }
+
         private const double Frame = 1.0 / 60.0;
 
         /// <summary>A scenario whose peers are started and unpaused, with no frames run yet.</summary>

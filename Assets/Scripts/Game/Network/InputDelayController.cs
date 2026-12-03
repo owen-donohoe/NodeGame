@@ -21,10 +21,8 @@ namespace NodeWar.Network
     /// </summary>
     internal sealed class InputDelayController
     {
-        /// <summary>The delay a match starts with, and the floor.</summary>
         public const int BaseDelay = 2;
 
-        /// <summary>The ceiling: 600 ms at 10 Hz, beyond which commands feel broken however bad the link.</summary>
         public const int MaxDelay = 6;
 
         // The last this many live ticks are looked at for lateness.
@@ -57,7 +55,6 @@ namespace NodeWar.Network
         private int calmNext;
         private float lastChange = float.MinValue;
 
-        /// <summary>The delay to ask the peer for, or 0 while there is no opinion.</summary>
         public int Request { get; private set; }
 
         public void Reset()
@@ -67,14 +64,6 @@ namespace NodeWar.Network
             lastChange = float.MinValue;
         }
 
-        /// <summary>
-        /// One live tick has run. <paramref name="late"/>: it had to wait for the
-        /// peer's input. <paramref name="slack"/>: how long that input had been
-        /// there when the tick ran, in seconds. <paramref name="disturbed"/>:
-        /// the link or our clock was not in an ordinary state (speculation,
-        /// hold, a silent peer, catch-up), so the tick says nothing about the
-        /// delay. <paramref name="peerDelay"/>: what the peer says it is using.
-        /// </summary>
         public void OnLiveTick(float now, bool late, float slack, bool disturbed, int peerDelay)
         {
             if (disturbed)

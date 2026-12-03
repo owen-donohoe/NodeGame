@@ -4,11 +4,6 @@ using NodeWar.Input;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Screen-space paint coverage from the source's recorded points and frozen radius.
-    /// Opaque capsule stamps form a union mask; tint is composited once, so retracing
-    /// never darkens the fill. The existing component/event names retain scene wiring.
-    /// </summary>
     [RequireComponent(typeof(LineRenderer))]
     public class SelectionLasso : MonoBehaviour
     {
@@ -32,7 +27,7 @@ namespace NodeWar.UI
 
         private void Awake()
         {
-            // The old closed polygon must never remain visible alongside the brush.
+            // Only the brush mask should draw; RequireComponent also supplies a line renderer.
             var line = GetComponent<LineRenderer>();
             line.positionCount = 0;
             line.enabled = false;
@@ -42,7 +37,7 @@ namespace NodeWar.UI
         {
             Unsubscribe();
             StopDrawing();
-            source = gestureSource;
+            source = gestureSource ?? throw new System.ArgumentNullException(nameof(gestureSource));
             if (isActiveAndEnabled) Subscribe();
         }
 

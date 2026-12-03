@@ -27,13 +27,13 @@ namespace NodeWar.Input
 
         private LayerMask villagerLayer;
         private Transform[] villagerTransforms;
-        private NodeWar.View.VillagerPositioner[] villagerPositioners;
+        private IWorldPicking worldPicking;
 
         public void Initialize(SimulationState state, int playerID)
         {
-            simState = state;
+            simState = state ?? throw new System.ArgumentNullException(nameof(state));
             localPlayerID = playerID;
-            mainCam = Camera.main;
+            mainCam = Camera.main != null ? Camera.main : throw new System.InvalidOperationException("Selection requires a camera.");
             villagerLayer = LayerMask.GetMask("Villagers");
         }
 
@@ -48,36 +48,18 @@ namespace NodeWar.Input
             villagerTransforms = transforms;
         }
 
-        public void SetVillagerPositioners(NodeWar.View.VillagerPositioner[] managers)
+        public void SetWorldPicking(IWorldPicking picking)
         {
-            villagerPositioners = managers;
+            worldPicking = picking ?? throw new System.ArgumentNullException(nameof(picking));
         }
-
-        /// <summary>
-        /// When true, a TapRouter drives selection and this component stops
-        /// reading the mouse. The legacy path is gated rather than deleted so
-        /// the two can be compared during tuning; GameManager sets this on when
-        /// it builds the gesture stack.
-        /// </summary>
         public void SetGestureRouted(bool routed)
         {
             gestureRouted = routed;
         }
 
         private bool gestureRouted = false;
-
-        /// <summary>
-        /// Whether this villager can be selected at all: ours, alive, not
-        /// consumed.
-        ///
-        /// Public because the gesture source uses it to decide whether a
-        /// villager is even a tap target. An opponent's villager is not one --
-        /// the raycast falls through it to the node underneath, so an enemy
-        /// standing on your node does not block the node.
-        /// </summary>
         public bool IsSelectable(int villagerID)
         {
-            if (simState == null) return false;
             if (villagerID < 0 || villagerID >= simState.villagers.Length) return false;
 
             VillagerData v = simState.villagers[villagerID];
@@ -87,16 +69,6 @@ namespace NodeWar.Input
 
             return true;
         }
-
-        /// <summary>
-        /// Replaces the selection with a single villager. Returns false if the
-        /// villager is not selectable -- not ours, dead, or consumed -- and
-        /// leaves the selection untouched so the caller can decide what a tap
-        /// on an unselectable target should mean.
-        ///
-        /// Validity lives here rather than in the router because selection
-        /// ownership is this component's concern.
-        /// </summary>
         public bool SelectSingle(int villagerID)
         {
             if (!IsSelectable(villagerID)) return false;
@@ -112,28 +84,21 @@ namespace NodeWar.Input
             SelectionRules.TapVillager(selectedVillagerIDs, villagerID, action);
             return true;
         }
-
-        /// <summary>The node a villager is standing on, or -1 if it does not exist.</summary>
         public int NodeOfVillager(int villagerID)
         {
-            if (simState == null || villagerID < 0 || villagerID >= simState.villagers.Length) return -1;
+            if (villagerID < 0 || villagerID >= simState.villagers.Length) return -1;
             return simState.villagers[villagerID].currentNodeID;
         }
-
-        /// <summary>Selects every villager of ours that is standing idle.</summary>
         public void SelectAllIdle()
         {
-            if (simState == null) return;
             selectedVillagerIDs.Clear();
             for (int i = 0; i < simState.villagers.Length; i++)
                 if (IsSelectable(i) && simState.villagers[i].state == VillagerState.Idle)
                     selectedVillagerIDs.Add(i);
         }
-
-        /// <summary>Selects every villager of ours on the node this villager is standing on.</summary>
         public void SelectAllOnNodeOf(int villagerID)
         {
-            if (simState == null || villagerID < 0 || villagerID >= simState.villagers.Length) return;
+            if (villagerID < 0 || villagerID >= simState.villagers.Length) return;
             int node = simState.villagers[villagerID].currentNodeID;
             SelectAllOnNode(node);
         }
@@ -206,47 +171,20 @@ namespace NodeWar.Input
             RaycastHit hit;
             if (Physics.Raycast(ray, out hit, 100f, villagerLayer))
             {
-                NodeWar.View.VillagerView villagerView = hit.collider.GetComponentInParent<NodeWar.View.VillagerView>();
-                if (villagerView != null)
+                int id = worldPicking.VillagerId(hit.collider);
+                if (IsSelectable(id))
                 {
-                    int id = villagerView.GetVillagerID();
-
-                    if (simState.villagers[id].ownerID == localPlayerID &&
-                        simState.villagers[id].state != VillagerState.Dead &&
-                        !simState.villagers[id].isConsumed)
-                    {
-                        if (shiftHeld)
-                        {
-                            // Toggle: remove if already selected, add if not
-                            if (selectedVillagerIDs.Contains(id))
-                                selectedVillagerIDs.Remove(id);
-                            else
-                                selectedVillagerIDs.Add(id);
-                        }
-                        else
-                        {
-                            // Normal: clear and select single
-                            selectedVillagerIDs.Clear();
-                            selectedVillagerIDs.Add(id);
-                        }
-                        return;
-                    }
+                    if (shiftHeld) TapVillager(id, NodeWar.Settings.InputAction.AddRemove);
+                    else SelectSingle(id);
+                    return;
                 }
             }
-
             // Clicked nothing valid
             if (!shiftHeld)
                 ClearSelection();
         }
-
-        /// <summary>
-        /// Replaces selection with eligible projected centers covered by the recorded
-        /// open brush stroke. An empty capture preserves the current selection.
-        /// Compatibility name retained for existing event wiring.
-        /// </summary>
         public void ApplyLasso(IReadOnlyList<Vector2> points)
         {
-            if (simState == null || mainCam == null) return;
             float radius = gestureSource != null ? gestureSource.CurrentPaintRadiusPx
                 : ScreenMetrics.MmToPixels(fallbackThresholds.paintRadiusMm);
             if (!LassoGeometry.IsValid(points, radius)) return;
@@ -265,12 +203,7 @@ namespace NodeWar.Input
                 {
                     worldPos = villagerTransforms[i].position;
                 }
-                else if (villagerPositioners != null && v.currentNodeID >= 0 && v.currentNodeID < villagerPositioners.Length &&
-                    villagerPositioners[v.currentNodeID] != null)
-                {
-                    worldPos = villagerPositioners[v.currentNodeID].transform.position;
-                }
-                else
+                else if (!worldPicking.TryGetNodePosition(v.currentNodeID, out worldPos))
                 {
                     continue;
                 }
@@ -299,14 +232,10 @@ namespace NodeWar.Input
         {
             selectedVillagerIDs.Clear();
         }
-
-        /// <summary>
-        /// A rollback (8.2e) put the villager list back to <paramref name="count"/>
-        /// entries. Selected IDs past it name villagers that no longer exist.
-        /// </summary>
         public void DropVillagersFrom(int count)
         {
-            selectedVillagerIDs.RemoveAll(id => id >= count);
+            for (int i = selectedVillagerIDs.Count - 1; i >= 0; i--)
+                if (selectedVillagerIDs[i] >= count) selectedVillagerIDs.RemoveAt(i);
         }
 
         public bool IsSelected(int villagerID)
@@ -317,13 +246,6 @@ namespace NodeWar.Input
             }
             return false;
         }
-
-        /// <summary>
-        /// Subscribes to lasso completion. SelectionSystem listens directly
-        /// rather than going through TapRouter because a lasso has exactly one
-        /// meaning -- unlike a click, where three components each inferring
-        /// intent was the problem the router exists to solve.
-        /// </summary>
         public void SetGestureSource(PointerGestureSource source)
         {
             if (gestureSource != null)

@@ -1,33 +1,16 @@
 using NodeWar.Input;
 using NodeWar.Simulation;
-using NodeWar.UI;
 using NodeWar.View.Outline;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace NodeWar.View
 {
-    /// <summary>
-    /// Turns gameplay state into outline intents. The only thing in the project
-    /// that calls <see cref="OutlineGroup.SetIntent"/>.
-    ///
-    /// The outline system shipped with no callers at all -- every outline on
-    /// screen came from the debugStyle field in the Inspector. This is what
-    /// connects it to the game: Present is on every living villager on both
-    /// sides for the whole match, hover follows the pointer over the local
-    /// player's own villagers, and Selected follows villager selection and the
-    /// inspected node.
-    ///
-    /// Read-only against the simulation, and it issues no commands. It reads
-    /// SimulationState and SelectionSystem and writes neither, which is what
-    /// keeps it on the correct side of the view boundary -- an outline is
-    /// presentation, and none of this may diverge between two peers.
-    /// </summary>
     public sealed class OutlineDriver : MonoBehaviour
     {
         private SimulationState state;
         private SelectionSystem selection;
-        private NodePanelManager panel;
+        private INodeInspectionSource panel;
         private Camera cam;
 
         private OutlineGroup[] villagerGroups;
@@ -64,9 +47,9 @@ namespace NodeWar.View
         public void Initialize(SimulationState simulationState, SelectionSystem selectionSystem,
                                Camera camera, int claimThresholdValue)
         {
-            state = simulationState;
-            selection = selectionSystem;
-            cam = camera;
+            state = simulationState ?? throw new System.ArgumentNullException(nameof(simulationState));
+            selection = selectionSystem ?? throw new System.ArgumentNullException(nameof(selectionSystem));
+            cam = camera != null ? camera : throw new System.ArgumentNullException(nameof(camera));
             claimThreshold = claimThresholdValue > 0 ? claimThresholdValue : 10000;
 
             // The same mask SelectionSystem raycasts against, so hover and the
@@ -78,38 +61,17 @@ namespace NodeWar.View
         public void SetVillagerGroups(OutlineGroup[] groups) => villagerGroups = groups;
 
         public void SetNodeGroups(OutlineGroup[] groups) => nodeGroups = groups;
-
-        /// <summary>
-        /// Subscribes to node inspection.
-        ///
-        /// Deliberately not NodeOpened/NodeClosed: those track whether a sheet
-        /// is showing, and GameplayHUDController still drives NodeSheet from
-        /// them. Inspection is a separate, wider question -- it fires for
-        /// every node a tap lands on, sheet or no sheet -- so the outline
-        /// follows the tap even on a node with nothing to open.
-        /// </summary>
-        public void BindPanel(NodePanelManager panelManager)
+        public void BindPanel(INodeInspectionSource panelManager)
         {
             if (panel != null)
             {
                 panel.NodeInspected -= OnNodeInspected;
             }
 
-            panel = panelManager;
-            if (panel == null) return;
+            panel = panelManager ?? throw new System.ArgumentNullException(nameof(panelManager));
 
             panel.NodeInspected += OnNodeInspected;
         }
-
-        /// <summary>
-        /// Called when the debug switch changes sides.
-        ///
-        /// Only hover needs clearing by hand. SelectionSystem.SetPlayerID
-        /// already clears the selection, so Selected intents drain through the
-        /// ordinary sync below -- but the hovered villager belonged to the
-        /// player who just stopped being local, and nothing would take its
-        /// outline away until the pointer happened to move.
-        /// </summary>
         public void OnPlayerSideChanged(int playerID)
         {
             SetHovered(-1);
@@ -138,14 +100,6 @@ namespace NodeWar.View
             SyncVillagers();
             SyncNodeSelection();
         }
-
-        /// <summary>
-        /// Points hover at whatever owned villager is under the cursor.
-        ///
-        /// Mouse only, and deliberately so: hover is a state a finger cannot
-        /// express, so on a touch device there is nothing to show and this
-        /// leaves the intent clear rather than inventing one from the last tap.
-        /// </summary>
         private void UpdateHover()
         {
             Mouse mouse = Mouse.current;
@@ -188,20 +142,6 @@ namespace NodeWar.View
             hoveredVillager = villagerID;
             ApplyIntent(villagerGroups, hoveredVillager, OutlineStyle.Hover, true);
         }
-
-        /// <summary>
-        /// Mirrors presence and selection onto the villager groups.
-        ///
-        /// Walks every villager rather than diffing against the previous
-        /// selection. SetIntent returns immediately when the resolved mask does
-        /// not change, so the steady-state cost is a comparison per villager,
-        /// and the bookkeeping a diff would need is not worth owning.
-        ///
-        /// Presence is the same question as aliveness, and deliberately not the
-        /// same question as ownership: an opponent's villager is as much a thing
-        /// on the board as one of yours, and the line that says so is the one
-        /// thing in this file that does not care whose side it is on.
-        /// </summary>
         private void SyncVillagers()
         {
             if (villagerGroups == null) return;
@@ -221,18 +161,6 @@ namespace NodeWar.View
                 group.SetTint(PresenceTint(group, i));
             }
         }
-
-        /// <summary>
-        /// The owner tint, but only while the thin line is the line being drawn.
-        ///
-        /// The tint is a property of the group rather than of the style, so it
-        /// colours whatever outline that group ends up with. Left on
-        /// unconditionally it would drag hover's white and selection's gold
-        /// toward blue or red -- and gold that goes red on one player's
-        /// villagers is no longer a selection colour. Clearing it the moment a
-        /// higher style takes over is what keeps those two readable, at the cost
-        /// of the tint being re-resolved every frame.
-        /// </summary>
         private Color PresenceTint(OutlineGroup group, int villagerID)
         {
             if (group.Style != OutlineStyle.Present) return Color.clear;
@@ -261,17 +189,6 @@ namespace NodeWar.View
                 group.SetIntent(OutlineStyle.Selected, inspected);
             }
         }
-
-        /// <summary>
-        /// Grey for nobody's, leaning toward the colour of whoever the claim bar
-        /// leans to, by how far it leans. A fully held node is the owner's colour
-        /// at ownedTintStrength; a node half taken either way sits half way to
-        /// grey. Owner colours, not "you and them": blue is player 0 (mark 1) on both
-        /// screens, the same as every other mark in the game.
-        ///
-        /// The claim bar is signed, positive for player 0, and a Core has none,
-        /// so its owner is read directly.
-        /// </summary>
         private Color OwnershipTint(NodeData node)
         {
             int leaner;
@@ -298,13 +215,6 @@ namespace NodeWar.View
             tint.a = 1f;
             return tint;
         }
-
-        /// <summary>
-        /// A dead or consumed villager can still be in SelectionSystem's list,
-        /// but must not keep its outline: VillagerView disables its renderers,
-        /// so the group would hold an ID while contributing nothing -- one of
-        /// the 255 the allocator has, spent on an invisible villager.
-        /// </summary>
         private bool IsAlive(int villagerID)
         {
             if (villagerID < 0 || villagerID >= state.villagers.Length) return false;

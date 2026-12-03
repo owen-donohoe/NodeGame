@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using NodeWar.Lobby;
 using NodeWar.Settings;
 
 namespace NodeWar.Input

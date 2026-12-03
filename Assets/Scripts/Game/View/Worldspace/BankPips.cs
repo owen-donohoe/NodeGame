@@ -4,7 +4,6 @@ using NodeWar.View;
 
 namespace NodeWar.UI
 {
-    /// <summary>Storehouse bank contents, outside the district art's SortingGroup.</summary>
     public sealed class BankPips : MonoBehaviour
     {
         private SimulationState state;
@@ -38,7 +37,7 @@ namespace NodeWar.UI
 
         public void Initialize(SimulationState simulation, int id, float scale)
         {
-            state = simulation;
+            state = simulation ?? throw new System.ArgumentNullException(nameof(simulation));
             nodeID = id;
             nodeScale = scale;
             viewCamera = Camera.main;

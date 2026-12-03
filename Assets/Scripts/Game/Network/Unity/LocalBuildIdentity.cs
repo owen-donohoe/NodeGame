@@ -5,12 +5,6 @@ using NodeWar.Contracts;
 
 namespace NodeWar.Network
 {
-    /// <summary>
-    /// This build's <see cref="BuildIdentity"/>: the wire protocol, the
-    /// simulation version and a hash of the balance it will play with. Sent in
-    /// the handshake, and compared against the peer's with
-    /// <see cref="InputSerializer.Compare"/>.
-    /// </summary>
     public static class LocalBuildIdentity
     {
         private static bool resolved;
@@ -48,18 +42,12 @@ namespace NodeWar.Network
             return MatchSetup.ForShippedMap(mapId, Current.content);
         }
 
-        /// <summary>
-        /// The content hash of a balance asset. A missing asset hashes to 0,
-        /// which no real balance produces in practice, so two builds that both
-        /// lost it still refuse anyone who has it.
-        /// </summary>
-        public static int ContentHashOf(GameBalance balance)
+        internal static int ContentHashOf(GameBalance balance)
         {
             if (balance == null)
             {
-                Debug.LogError("[LocalBuildIdentity] Shared GameBalance not found under Resources/"
+                throw new System.InvalidOperationException("Shared GameBalance not found under Resources/"
                     + GameBalance.SharedResourceName + ".");
-                return 0;
             }
             return BalanceHasher.Hash(balance.Data);
         }

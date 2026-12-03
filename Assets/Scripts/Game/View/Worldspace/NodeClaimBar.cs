@@ -5,11 +5,6 @@ using NodeWar.View;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Centered claim bar. White background with colored fill extending from
-    /// the midpoint outward. P0 (blue) extends right, P1 (red) extends left.
-    /// Fill amount represents normalized claim progress (0 = neutral, 1 = fully owned).
-    /// </summary>
     public class NodeClaimBar : MonoBehaviour
     {
         [Header("References")]
@@ -45,7 +40,7 @@ namespace NodeWar.UI
 
         public void Initialize(SimulationState state, int id, GameBalanceData balance)
         {
-            simState = state;
+            simState = state ?? throw new System.ArgumentNullException(nameof(state));
             nodeID = id;
             this.balance = balance;
             this.claimThreshold = balance.claimThreshold;
