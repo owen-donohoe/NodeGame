@@ -39,4 +39,3 @@ namespace NodeWar.Contracts
         public static bool IsHighShape(int suits, int districts) => suits == 3 && districts == 5;
     }
 }
-

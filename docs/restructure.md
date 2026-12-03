@@ -56,14 +56,17 @@ The foundation starts from `refactor/modules-foundation`, which already has:
 - `LocalTickDriver` and `ITickDriver`;
 - `MatchConnection` in Net.
 
-It then does everything under **Foundation additions** in the inventory:
+It lands the inventory's source changes, with assembly deferrals below:
 - declares every interface in the inventory's contract table, in the file it names;
 - extracts `LoadoutShapePolicy` and `LoadoutIds`;
 - moves the camera, presenters, debug switch, district facts and the shared UI art
   closure;
-- creates the `NodeWar.UIArt` asmdef and the Lobby asmdef with its Legacy asmref;
-- moves Editor code out of runtime assemblies (for example
-  `Config/Editor/BoardConfigMigration.cs`);
+- defers the `NodeWar.UIArt` asmdef: the moved art sources still use Lobby's
+  `LobbyPageID` in `LobbyMotion.PillIndex/ContentDirection`;
+- defers the Lobby asmdef and Legacy asmref: Backend, Net/Net.Unity, Input, View
+  and Water collaborators still compile in Assembly-CSharp;
+- isolates `Config/Editor/BoardConfigMigration.cs` under the Editor-only
+  `NodeWar.Config.Editor` asmdef without moving the source;
 - deletes `TickRunner`;
 - fixes `dotnet/*.csproj` links;
 - leaves every asmdef that exists passing the compile check.
