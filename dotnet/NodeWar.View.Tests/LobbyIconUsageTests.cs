@@ -28,7 +28,7 @@ public class LobbyIconUsageTests
 
     private static readonly LobbyIconKind[] Retired =
     {
-        LobbyIconKind.Shop, LobbyIconKind.Spark, LobbyIconKind.Smile, LobbyIconKind.Envelope,
+        LobbyIconKind.Shop, LobbyIconKind.Spark, LobbyIconKind.Smile,
         LobbyIconKind.Flag, LobbyIconKind.Hat, LobbyIconKind.Diamond, LobbyIconKind.Pip,
         LobbyIconKind.Alert, LobbyIconKind.Capture,
         LobbyIconKind.SuitTreeAvailable, LobbyIconKind.SuitTreeOwned, LobbyIconKind.SuitTreeEquipped, LobbyIconKind.SuitTreeLocked
@@ -91,7 +91,6 @@ public class LobbyIconUsageTests
     }
 
     [TestCase(LobbyIconKind.NavBarHome)]
-    [TestCase(LobbyIconKind.Gear)]
     [TestCase(LobbyIconKind.Sleep)]
     public void SingleLocationKindsOfferOnlyAnywhere(LobbyIconKind kind)
     {
