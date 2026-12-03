@@ -1,6 +1,6 @@
 ---
 system: match-flow
-summary: Match lifecycle, driver selection and the composition of state, presentation, recording and disconnect handling.
+summary: Composes one match: lifecycle, tick driver choice, presentation wiring, recording, disconnect and end handling, teardown.
 sources:
   - Assets/Scripts/Game/Core/EmoteRateLimiter.cs
   - Assets/Scripts/Game/Core/EmoteType.cs
@@ -11,74 +11,64 @@ sources:
   - Assets/Scripts/Game/Core/ITickProvider.cs
   - Assets/Scripts/Game/Core/LocalEmoteChannel.cs
   - Assets/Scripts/Game/Core/MatchStartupSequence.cs
-  - Assets/Scripts/Game/Core/MatchConnection.cs
   - Assets/Scripts/Game/Core/MatchTransitionController.cs
   - Assets/Scripts/Game/Core/TickRunner.cs
   - Assets/Scripts/Game/Debug/
-verified: c7189205
+verified: 01aebc96
 ---
 
 # Match flow
 
 ## Purpose
-Compose one playable match from setup, deterministic rules and Unity presentation. Own lifecycle and teardown so neither a transition nor a lost connection leaves ticking, recording or input attached to the wrong phase.
+The composition root of the Gameplay scene: it turns a launch into a running match and tears it down. It is the only module that knows all the others.
 
-## Interface
-`GameManager` is the Gameplay composition root; its public `SimulationState state` is observable match state, not permission for external writes. `Awake` reads `MatchConnection.Instance`; `MatchStartupSequence` owns the phase machine PreDraft → Drafting → PostDraft → Countdown → Playing. Scene-configured UI toggles choose presenters/HUD stacks.
+## Owns
+- `Game/Core/` files in `sources` and `Game/Debug/` (the board bench scripts there are `world-view`'s). Assembly-CSharp until integration; targets `NodeWar.Session` and `NodeWar.DebugTools`.
 
-`MatchConnection` persists `networkManager`, `localPlayerID`, `isNetworked`, `isBotMatch`, `isSpectator`, `LoadoutData loadout`, ranked flag, server `matchId` and ordered `playerIds` across scene loading. `Shutdown()` releases the connection when returning to lobby. Server player slot 0 corresponds to simulation seat 0.
+## Inputs
+- `MatchConnection` from `netcode`: absent, or neither bot nor networked, means testing mode with no draft or recording.
+- `GameBalance` and `BoardConfig` (scene-assigned), `MatchFactory` from `board`: the balance must be the shared asset the handshake advertised.
+- `DraftResult` (`OnDraftComplete`, `OnDraftDisconnect`) from `draft`: placements legal and identical on both peers.
+- `LockstepCore` events from `netcode`: confirmed ticks, holds, rollback, desync.
+- `BotPlayer` from `bots`: evaluated before each local tick.
+- `DisconnectHold`, `PresenceHeartbeat`, `RankedResultTracker`, `BackendServices` from `backend-client`: only the server resolves a ranked ending.
+- `CameraController`, selection and gesture components from `input`; draft, countdown and HUD presenters from `match-ui`; per-seat loadouts from `lobby-ui`.
 
-`ITickProvider` exposes `float TickAlpha` and `event Action<TickEventLog> TickSimulated`. Each event represents one tick, including catch-up ticks; the log is reused, so subscribers copy retained entries. Both local and network drivers implement this presentation boundary.
+## Outputs
+- `SimulationState` built through `MatchFactory.Configure`/`Fill` to `simulation`, `world-view`, `match-ui` and `input`: one instance per match; `GameManager.state` is read-only to everyone but the driver.
+- `ITickProvider` (`TickAlpha`, `TickSimulated`) to `world-view` and `match-ui`: raised once per tick, including catch-up ticks, with a reused log.
+- `InputBuffer` to `input` and `bots`: drained once per tick.
+- `IEmoteChannel` (`LocalEmoteChannel` or the core) and `EmoteRateLimiter` to `match-ui`.
+- `MatchLogHeader`, setup, loadouts, draft, `RecordTick`, `RecordHash`, `RecordDesync` and `Finish` to `match-log`: only confirmed ticks, one finish per match.
+- Finished log bytes and ranked match ID to `backend-client`: only server-created matches report.
+- Rollback view cleanup and rebinding to `world-view` and `input`.
 
-`TickRunner.Initialize(state, InputBuffer)` sets up local ticking, initially paused. `SetBot(BotPlayer)` attaches evaluation before each tick; `Unpause()` starts advancement. Its own Unity `Update` accumulates frame time, drains ordered commands, applies them and calls `SimulateTick`. `CommandsApplied(int preTick, GameCommand[] batch)` observes nonempty batches; `HashComputed(int postTick, int hash)` exposes checkpoints for recording. `TickAlpha` interpolates between ticks. It stops advancing finished matches.
-
-`MatchTransitionController.SetCountdownPresenter(ICountdownPresenter)` binds countdown visuals. `PlayPostDraftTransition(localPlayerID, placeholders, nodePresentations, state, BoardConfig)` handles reveal/handoff; `PlayNodeStartupWave` and `PlayNodeBreakdownWave` animate board presentation. `OnRequestPlayerSideSwitch(int)` and `OnStartupTransitionComplete` return control to the manager. `ICountdownPresenter.PlayCountdown(Action onComplete)` completes the phase without owning rules.
-
-`FrameRateCap.Apply(frameCap)` applies presentation frame-rate preferences. `IEmoteChannel.Send(EmoteType)` and `EmoteReceived(int playerID, EmoteType)` abstract local/network cosmetic messaging; `LocalEmoteChannel` supplies the local path and `EmoteRateLimiter` limits delivery.
-
-`EmoteType` is the shared cosmetic vocabulary; transport implementation belongs to `netcode`, draft presenter contract to `draft`, and screen implementations to `match-ui`.
-
-## Connects to
-- `board`: `MatchFactory.Configure` and `Fill` provide the shared starting state from resolved setup.
-- `draft`: starts `DraftManager`, supplies presenter and consumes `OnDraftComplete`/disconnect.
-- `simulation`: owns live state and observes game-over; only drivers/processor advance it.
-- `commands`: creates `InputBuffer` and command producers for the selected driver.
-- `netcode`: creates and updates `LockstepCore`, supplies clocks and reacts to holds, rollback and desync.
-- `match-log`: connects driver command/hash observers to `MatchRecorder`, then finishes and saves the log.
-- `backend-client`: presence, `DisconnectHold`, surrender, result tracking and ranked reporting cross here.
-- `input`: constructs selection/gesture routing and applies seat/camera changes.
-- `world-view`: builds views and shared settings, binds tick observers and disposes directors.
-- `match-ui`: selects draft/countdown/HUD presenters and displays hold/end state.
-- `bots`: local runner evaluates the configured `BotPlayer`.
-- `lobby-ui`: starts Gameplay through persistent connection and scene transition; receives return flow.
+## Files
+- `GameManager.cs`: composition, phases, view spawning, recording, holds, endings.
+- `TickRunner.cs`: local driver; `CommandsApplied`, `HashComputed`.
+- `ITickProvider.cs`, `IEmoteChannel.cs`, `EmoteType.cs`: shared presentation contracts.
+- `MatchStartupSequence.cs`: PreDraft, Drafting, PostDraft, Countdown, Playing; engine-free.
+- `MatchTransitionController.cs`, `ICountdownPresenter.cs`: reveal, board waves, countdown handoff.
+- `LocalEmoteChannel.cs`, `EmoteRateLimiter.cs`, `FrameRateCap.cs`: emote path and frame cap.
+- `Debug/DebugPlayerSwitch.cs`, `PlaytestDebugMath.cs`: seat switch and local-only debug keys.
 
 ## Invariants
-Drivers stay paused until startup/countdown completes, including skip-draft testing. Cache both loadouts and the actual local seat before destroying draft objects. Network/local composition shares the same factory and state instance. Cleanup subscriptions and network ownership once; presentation cannot independently finish ranked outcomes.
+- The driver stays paused until startup and countdown complete, on every entry path; unpause happens once.
+- Attach the draft presenter before `DraftManager.Initialize`; cache loadouts and the local seat before destroying draft objects.
+- Local and networked play share the factory and the state instance.
+- Every ending converges on one recording finish and one cleanup; presentation never finishes a ranked outcome.
+- After rollback, drop views and selection past the restored villager count and rebuild from state.
+- Debug overrides need a local match in Playing; they install a modified balance copy, never write state, and break handshake and replay identity.
+- Network matches tick at 10 per second.
 
-## How it works
-Lobby has no match state; Gameplay builds a match; GFX Testing is separate visual iteration. `PlayerProfile` persists identity/settings. `MatchConnection` survives the lobby/gameplay boundary. Temporary `SceneTransition` survives asynchronous scene load to cover/reveal it, then destroys itself; loading coverage blocks input without pausing networking.
-
-The draft path records placements, resolves per-seat loadouts through `LoadoutMatchSetup`, builds nodes/units, replaces draft placeholders and runs transitions/countdown. Testing uses `DraftPlanner.TestingPlacements` and the same factory. Local play installs `TickRunner`; network play is driven from `GameManager.Update` through `LockstepCore.Update` with scaled and unscaled clocks.
-
-The manager binds recorder `RecordTick`/`RecordHash` to the chosen driver, records desync with post-tick count, and finishes/saves bytes through `LocalMatchLogStore`. Normal results and disconnect endings converge on end-card/recording cleanup; ranked reporting/result tracking can outlive simulation completion.
-
-Lockstep hold signals drive `DisconnectHold` and the UI Toolkit overlay. Ranked hold resolution requires server result; returning from background checks whether the server already decided. The uGUI path has no hold overlay and retains immediate disconnect ending. Rollback removes views/selection beyond restored population and rebinds arrays; subsequent growth creates only new views.
-
-Local Editor/development debug uses `DebugPlayerSwitch`: Tab switches local seat where allowed; F6 schedules sudden death in five seconds through a modified balance copy, F7/F11 expose metal/magic readouts. `PlaytestDebugMath.Allowed` requires local runner, Playing and no game-over/network match. It never mutates state and warns that overridden tuning invalidates normal balance identity/replay assumptions.
-
-## Decisions
-- Presenter interfaces leave phase completion with Core while either UI stack owns pixels.
-- A shared tick-provider surface keeps views independent of driver type.
-- Persistent connection carries launch configuration rather than reconstructing network ownership after loading.
+## Status
+- Done: draft, bot, networked and testing entry paths; recording; holds; surrender and ranked result tracking; both UI stacks selected by scene toggles.
+- Expected: foundation moves the contract types out of `Core/` and adds the tick drivers in Net; stream D delivers `MatchSession` as a plain C# root with `GameManager` delegating and its serialized fields unchanged; integration adds the asmdefs; wave 6 moves Session onto Grid.
 
 ## Pressure points
-`GameManager` combines lifecycle, UI composition, recording and backend endings in one large class. Startup decisions and idempotent unpause live in a UnityEngine-free seam; asynchronous presentation wiring and cleanup still need Unity checks. Hold behavior differs by UI stack. Public state is mechanically writable despite the architectural boundary. Termination remains coupled to MonoBehaviour/DOTween.
-
-## Change recipes
-- Add a phase: define driver/input gating and completion callback; wire both relevant presenter stacks and every startup path.
-- Add a subscriber: bind the chosen provider, handle rollback/growth and dispose during teardown.
-- Add an ending: coordinate recorder reason, server authority, result UI and single cleanup path.
-- Add debug controls: keep development/local guards and modified tuning outside state writes.
+- `GameManager` mixes lifecycle, view spawning, recording and backend endings in one very large class.
+- Three UI trees coexist and hold behaviour differs: the uGUI path has no hold overlay.
+- Teardown depends on MonoBehaviour and tween lifetimes.
 
 ## Tests
-Eight startup-sequence tests cover draft transition/fallback, skip-draft with/without wave, paused phases and repeated completion over real simulation ticks. View tests also cover playtest/framing/handover maths; match-log/network/backend suites cover their components through `dotnet/NodeWar.sln`. Compile-check covers orchestration types. Manual Unity checks remain necessary for draft/testing unpause, transitions, both presenter stacks, return/background flow and scene wiring.
+`NodeWar.View.Tests` covers `MatchStartupSequence`, playtest math and handover math; components have their own suites. Compile-check types the orchestration. Unpause paths, transitions, both presenter stacks, backgrounding, return to lobby and scene wiring need Editor or device checks.
