@@ -3,19 +3,6 @@ using NodeWar.View;
 
 namespace NodeWar.Input
 {
-    /// <summary>
-    /// The one bridge from gesture events to renderers.
-    ///
-    /// Input publishes what happened; the View decides what that looks like.
-    /// Without a seam like this, the gesture source ends up reaching into
-    /// SpriteRenderers directly and the input layer starts owning appearance.
-    ///
-    /// Fires on touch-down -- before the gesture resolves -- and again on tap.
-    /// Touch-down feedback cannot wait for the outcome, or the game feels dead
-    /// for the length of the slop and long-press windows. A press that becomes
-    /// a pan simply lets the flash decay, which reads as "I saw that" rather
-    /// than as a selection being withdrawn.
-    /// </summary>
     public class HitFlashRouter : MonoBehaviour
     {
         private PointerGestureSource source;
@@ -24,18 +11,15 @@ namespace NodeWar.Input
         public void Initialize(PointerGestureSource gestureSource)
         {
             Unsubscribe();
-            source = gestureSource;
+            source = gestureSource ?? throw new System.ArgumentNullException(nameof(gestureSource));
             Subscribe();
         }
-
-        /// <summary>
-        /// Shares GameManager's existing villager transform array rather than
-        /// keeping a parallel one. The array is rebuilt whenever villagers
-        /// spawn, and a second copy would be one more thing to forget to
-        /// resync.
-        /// </summary>
         public void SetVillagerTransforms(Transform[] transforms)
         {
+            if (transforms == null) throw new System.ArgumentNullException(nameof(transforms));
+            for (int i = 0; i < transforms.Length; i++)
+                if (transforms[i] == null || transforms[i].GetComponent<VillagerFlash>() == null)
+                    throw new System.ArgumentException("Every villager requires a transform with flash feedback.", nameof(transforms));
             villagerTransforms = transforms;
         }
 
@@ -58,16 +42,14 @@ namespace NodeWar.Input
         private void HandleFlashTarget(GestureTarget target)
         {
             if (target.kind != GestureTargetKind.Villager) return;
-            if (villagerTransforms == null) return;
             if (target.id < 0 || target.id >= villagerTransforms.Length) return;
 
             Transform t = villagerTransforms[target.id];
-            if (t == null) return;
 
             // Looked up per press rather than cached: this runs once per touch,
             // not per frame, and it cannot go stale when villagers respawn.
             VillagerFlash flash = t.GetComponent<VillagerFlash>();
-            if (flash != null) flash.Flash();
+            flash.Flash();
         }
     }
 }

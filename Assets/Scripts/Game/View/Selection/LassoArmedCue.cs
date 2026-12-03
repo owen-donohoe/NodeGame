@@ -4,19 +4,6 @@ using NodeWar.View;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Pulses a ring under the finger the instant the long press arms the
-    /// lasso.
-    ///
-    /// Without it the long press is silent: the player holds, nothing happens,
-    /// and the only confirmation is the stroke appearing once they start
-    /// moving. That makes a 0.3s hold feel like a delay rather than a
-    /// threshold, and gives no way to learn the timing.
-    ///
-    /// Reuses NodeHighlight -- the same expanding ring a move order plays on
-    /// its destination node -- rather than inventing a second confirmation
-    /// visual. Same grammar, so the ring already reads as "registered".
-    /// </summary>
     public class LassoArmedCue : MonoBehaviour
     {
         [Tooltip("Ring colour. Distinct from the move-order highlight so the " +
@@ -58,9 +45,9 @@ namespace NodeWar.UI
         {
             Unsubscribe();
 
-            source = gestureSource;
-            cam = camera != null ? camera : Camera.main;
-            cameraController = controller;
+            source = gestureSource ?? throw new System.ArgumentNullException(nameof(gestureSource));
+            cam = camera != null ? camera : throw new System.ArgumentNullException(nameof(camera));
+            cameraController = controller != null ? controller : throw new System.ArgumentNullException(nameof(controller));
 
             if (ring == null)
                 ring = gameObject.AddComponent<NodeHighlight>();
@@ -94,17 +81,12 @@ namespace NodeWar.UI
             // the finger is most precise and the cue is still wanted. Apparent
             // size is constant when world size is linear in camera distance.
             float multiplier = 1f;
-            if (cameraController != null && referenceZoomDistance > 0.01f)
+            if (referenceZoomDistance > 0.01f)
                 multiplier = cameraController.GetCurrentZoomDistance() / referenceZoomDistance;
 
             ring.Configure(startScale * multiplier, endScale * multiplier, pulseDuration);
             ring.Pulse(cueColor);
         }
-
-        /// <summary>
-        /// Uses the camera's clamping projection, then lifts the cue above the
-        /// ground. A parallel ray leaves the cue at its previous position.
-        /// </summary>
         private Vector3 ScreenToGround(Vector2 screenPos)
         {
             if (!NodeWar.Core.CameraController.TryScreenToGroundPoint(

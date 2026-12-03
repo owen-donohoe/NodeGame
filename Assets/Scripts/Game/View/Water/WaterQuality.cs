@@ -1,15 +1,21 @@
 using UnityEngine;
-using NodeWar.Lobby;
 using NodeWar.Settings;
 
 namespace NodeWar.View
 {
     public static class WaterQuality
     {
+        private static IGameSettingsStore settingsStore;
+
+        public static void Bind(IGameSettingsStore store)
+        {
+            settingsStore = store ?? throw new System.ArgumentNullException(nameof(store));
+        }
+
         /// <summary>Low=0, High=1; -1 follows the profile.</summary>
         public static int Override = -1;
-        private static GameSettingsData Settings => GameSettingsData.Normalized(PlayerProfile.Instance != null
-            ? PlayerProfile.Instance.Settings : GameSettingsData.CreateDefault());
+        internal static GameSettingsData Settings => GameSettingsData.Normalized(settingsStore != null
+            ? settingsStore.Settings : GameSettingsData.CreateDefault());
         public static int Current => Override >= 0 ? Mathf.Clamp(Override, 0, 1) : GameSettingsData.EffectiveGraphicsQuality(Settings);
         public static bool IsHigh => Current == 1;
 
@@ -30,6 +36,10 @@ namespace NodeWar.View
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOverride() => Override = -1;
+        private static void ResetOverride()
+        {
+            Override = -1;
+            settingsStore = null;
+        }
     }
 }

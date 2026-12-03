@@ -21,13 +21,11 @@ namespace NodeWar.Input
 
         public void Initialize(SimulationState state, InputBuffer buffer, SelectionSystem selection, int playerID)
         {
-            simState = state;
-            inputBuffer = buffer;
-            selectionSystem = selection;
+            simState = state ?? throw new ArgumentNullException(nameof(state));
+            inputBuffer = buffer ?? throw new ArgumentNullException(nameof(buffer));
+            selectionSystem = selection ?? throw new ArgumentNullException(nameof(selection));
             localPlayerID = playerID;
         }
-
-        /// <summary>Enables resolved right-click orders; keyboard shortcuts remain independent.</summary>
         public void SetGestureRouted(bool routed)
         {
             gestureRouted = routed;
@@ -55,12 +53,6 @@ namespace NodeWar.Input
                 gestureSource.OnOrderDrop += HandleOrderDrop;
             }
         }
-
-        /// <summary>
-        /// An order drag is in progress: the villagers it will move, then the node
-        /// under the finger (-1 for none) each time that changes, then the end. The
-        /// view draws the provisional route from these; nothing here depends on it.
-        /// </summary>
         public event Action<IReadOnlyList<int>> OrderDragBegan;
         public event Action<int> OrderDragHover;
         public event Action OrderDragEnded;
@@ -70,13 +62,13 @@ namespace NodeWar.Input
         private void HandleOrderDragBegin(Vector2 pos)
         {
             hoverNode = -1;
-            if (!gestureRouted || selectionSystem == null) return;
+            if (!gestureRouted) return;
             OrderDragBegan?.Invoke(new List<int>(selectionSystem.SelectedVillagerIDs));
         }
 
         private void HandleOrderDragUpdate(Vector2 pos)
         {
-            if (!gestureRouted || gestureSource == null) return;
+            if (!gestureRouted) return;
             int node = gestureSource.NodeAt(pos);
             if (node == hoverNode) return;
             hoverNode = node;
@@ -111,39 +103,16 @@ namespace NodeWar.Input
         {
             localPlayerID = id;
         }
-
-        /// <summary>
-        /// Node views indexed by node ID, so a move issued by ID can still
-        /// trigger the destination highlight. Matches the existing
-        /// SetVillagerPositioners pattern on SelectionSystem.
-        /// </summary>
-        public void SetNodeViews(NodeWar.View.NodeView[] views)
+        public void SetOrderFeedback(IOrderFeedback feedback)
         {
-            nodeViews = views;
+            orderFeedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         }
 
-        private NodeWar.View.NodeView[] nodeViews;
-
-        /// <summary>
-        /// Raised the frame a move is issued, with the target node and the IDs
-        /// ordered. Lets the view acknowledge the order before lockstep has
-        /// delivered it; nothing here depends on anyone listening.
-        /// </summary>
+        private IOrderFeedback orderFeedback;
         public event Action<int, IReadOnlyList<int>> MoveIssued;
-
-        /// <summary>
-        /// Orders every selected villager to a node, highlights the
-        /// destination, and clears the selection.
-        ///
-        /// Extracted from the right-click path so a tap can reach the same
-        /// behaviour without a second raycast. This is the only place a Move
-        /// command is built; both the desktop right-click and the touch tap
-        /// funnel through here.
-        /// </summary>
         public void IssueMoveTo(int targetNode)
         {
-            if (simState == null || inputBuffer == null) return;
-            if (selectionSystem == null || selectionSystem.SelectedVillagerIDs.Count == 0) return;
+            if (selectionSystem.SelectedVillagerIDs.Count == 0) return;
             if (targetNode < 0 || targetNode >= simState.nodes.Length) return;
 
             for (int i = 0; i < selectionSystem.SelectedVillagerIDs.Count; i++)
@@ -162,11 +131,8 @@ namespace NodeWar.Input
                 inputBuffer.EnqueueCommand(cmd);
             }
 
-            if (nodeViews != null && targetNode < nodeViews.Length && nodeViews[targetNode] != null)
-            {
-                Color highlightColor = (localPlayerID == 0) ? p0HighlightColor : p1HighlightColor;
-                nodeViews[targetNode].TriggerHighlight(highlightColor);
-            }
+            Color highlightColor = localPlayerID == 0 ? p0HighlightColor : p1HighlightColor;
+            orderFeedback.HighlightNode(targetNode, highlightColor);
 
             // Copied before ClearSelection empties the list the IDs live in.
             if (MoveIssued != null)
@@ -180,14 +146,10 @@ namespace NodeWar.Input
             if (simState == null) return;
 
             Keyboard keyboard = Keyboard.current;
-
-            // E key: equip selected villagers as Soldiers
             if (keyboard != null && keyboard.eKey.wasPressedThisFrame)
             {
                 TryIssueEquipCommand();
             }
-
-            // R key: respawn first dead villager
             if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
             {
                 TryIssueRespawnCommand();
@@ -217,7 +179,6 @@ namespace NodeWar.Input
 
         private void TryIssueRespawnCommand()
         {
-            // Find the first dead non-consumed villager owned by this player
             for (int i = 0; i < simState.villagers.Length; i++)
             {
                 VillagerData v = simState.villagers[i];

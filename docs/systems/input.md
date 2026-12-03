@@ -1,23 +1,9 @@
 ---
 system: input
-summary: Device gestures, selection, camera control and the binding schema that turn mouse and touch into player intent.
+summary: Device gestures, selection and command intent, isolated from world rendering and match UI by contracts.
 sources:
-  - Assets/Scripts/Game/Input/PointerGestureSource.cs
-  - Assets/Scripts/Game/Input/GestureClassifier.cs
-  - Assets/Scripts/Game/Input/GestureThresholds.cs
-  - Assets/Scripts/Game/Input/GestureTarget.cs
-  - Assets/Scripts/Game/Input/PaintGeometry.cs
-  - Assets/Scripts/Game/Input/LassoGeometry.cs
-  - Assets/Scripts/Game/Input/SelectionSystem.cs
-  - Assets/Scripts/Game/Input/SelectionRules.cs
-  - Assets/Scripts/Game/Input/TapRouter.cs
-  - Assets/Scripts/Game/Input/ScreenMetrics.cs
-  - Assets/Scripts/Game/Input/HitFlashRouter.cs
-  - Assets/Scripts/Game/Core/CameraController.cs
-  - Assets/Scripts/Game/Core/BoardFraming.cs
-  - Assets/Scripts/Lobby/Data/InputBindings.cs
-  - Assets/Scripts/Lobby/Data/GameSettingsData.cs
-verified: 01aebc96
+  - Assets/Scripts/Game/Input/
+verified: 9e11f882
 ---
 
 # Input
@@ -26,55 +12,47 @@ verified: 01aebc96
 Resolves each pointer trace once into selection, camera or order intent. Without it nothing a player does reaches a command, and mouse and touch disagree.
 
 ## Owns
-- `Assets/Scripts/Game/Input/` except `CommandSystem` and `InputBuffer` (`commands`) and `BotPlayer`, `BotSuitChoice` (`bots`).
-- `CameraController`, `BoardFraming` in `Game/Core/`; `InputBindings`, `GameSettingsData` in `Lobby/Data/`.
-- Assembly-CSharp until stream B makes `NodeWar.Input`; the two settings files target `NodeWar.Settings` (foundation).
+- `Game/Input/` except `BotPlayer` and `BotSuitChoice` (`bots`); command construction is described by `commands`.
+- `NodeWar.Input`, referencing Simulation, Contracts and Settings plus Unity input and UI assemblies. Bots remain in this assembly until integration moves them.
 
 ## Inputs
 - Pointer devices and UI hit tests from Unity: any event may be cancelled mid-trace.
-- `SimulationState` from `simulation`: current local-match state, read only.
-- Camera, local player ID and wiring from `match-flow`: `Initialize` precedes any frame; the villager count is pruned after rollback (`DropVillagersFrom`).
-- `Transform[]`, `VillagerPositioner[]` from `world-view`: indexed by villager and node ID.
-- Node panel from `match-ui` (`NodePanelManager`): opens and closes sheets on taps.
-- Settings from `lobby-ui` (`PlayerProfile`): normalised `GameSettingsData`.
-- `BoardConfig` from `board`: Core positions and grid size for camera anchors and bounds.
+- `SimulationState` from `simulation`: current local-match state, read only; initialization precedes interaction.
+- `IWorldPicking` from `world-view`: collider IDs, unresolved as -1, and node-position lookup for paint fallback.
+- Villager `Transform[]` from `world-view`, indexed by ID: pointer ranking uses drawn centres; composition refreshes arrays on spawn and rollback.
+- `IOrderFeedback` from `world-view`: acknowledges queued destinations.
+- `ICameraGestures` and `INodeInspector` from composition: camera gestures and sheet opening/closing, with required collaborators bound before interaction.
+- Optional `IGameSettingsStore` from composition: initial pointer settings, defaults when absent; `ApplySettings` preserves live binding changes.
 
 ## Outputs
-- `SelectionSystem.SelectedVillagerIDs` to `commands`, `world-view`, `match-ui`: only living, local-owned, selectable IDs.
-- `CommandSystem.IssueMoveTo` calls and `PointerGestureSource` order-drag events to `commands`: one intent per trace; an empty drop cancels.
+- `SelectionSystem.SelectedVillagerIDs` to `commands`, `world-view`, `match-ui`: living, local-owned, selectable IDs; `DropVillagersFrom` prunes rollback IDs.
+- `CommandSystem.IssueMoveTo`, order-drag events and copied `MoveIssued` IDs to `world-view`: queued intent, never confirmation of application. Commands enter `InputBuffer` with the issuing tick.
 - `PointerGestureSource` events (tap, hold, double/triple, pan, paint, zoom, pointer down) and `NodeAt` to `world-view`, `match-ui`: UI-blocked traces never reach the board.
-- `CameraController.POVChanged`, `ZoomChanged`, focus, zoom, shake and framing calls to `world-view`, `match-ui`, `draft`, `match-flow`: presentation only.
-- `GameSettingsData`, `InputBindings` (`Normalized`, `Differ`, warnings) to `lobby-ui`, `match-ui`, `world-view`: migrated, complete bindings.
+- `TapRouter` arbitrates selection, movement, inspection and camera gestures through the supplied contracts.
 
 ## Files
-- `PointerGestureSource.cs`: Input System adapter over the classifier; publishes gesture events, takes ownership and selection filters.
-- `GestureClassifier.cs`, `GestureThresholds.cs`, `GestureTarget.cs`, `ScreenMetrics.cs`: pure recognition from `PointerSample`s; thresholds in mm and seconds, 160-DPI fallback.
-- `PaintGeometry.cs`, `LassoGeometry.cs`: pure stroke and membership maths, also used by paint rendering.
-- `SelectionSystem.cs`, `SelectionRules.cs`: selection state; pure eligibility, resident and picking rules.
-- `TapRouter.cs`: dispatches taps to selection, `commands`, camera and node panel.
-- `HitFlashRouter.cs`: touch-down feedback on villager transforms.
-- `CameraController.cs`, `BoardFraming.cs`: pan, zoom, quarter-turn POV, focus sessions, shake; pure framing maths.
-- `InputBindings.cs`: slots, actions, defaults, warnings.
-- `GameSettingsData.cs`: versioned device preferences and effective quality and frame cap (battery saver overrides without changing stored choices).
+- `PointerGestureSource`: Input System adapter over `GestureClassifier`, with picking, ownership and selection filters.
+- `GestureClassifier`, `GestureThresholds`, `GestureTarget`, `ScreenMetrics`: recognition from pointer samples; physical thresholds and 160-DPI fallback.
+- `PaintGeometry`, `LassoGeometry`: stroke and membership maths shared with paint rendering.
+- `SelectionSystem`, `SelectionRules`: eligibility, resident selection, projected paint membership and picking priorities.
+- `CommandSystem`, `TapRouter`: command intent and tap arbitration.
+- `IWorldPicking`, `IOrderFeedback`, `ICameraGestures`, `INodeInspector`, `ISheetCloser`, `INodeInspectionSource`: presentation seams.
 
 ## Invariants
-- Views and camera never alter simulation results.
+- Input never writes simulation state; all changes are commands.
 - One action per slot; locked tap, right-click and UI grammar stays reachable.
-- Villagers select on release, never press; dragging an unselected villager neither selects nor orders it.
-- Binding enum values are append-only (saved by index): `LassoSelect` is shown as "Paint select"; 15 slots.
-- Settings version (9) is independent of the network protocol; migration keeps explicit choices.
+- Villagers select on release; dragging an unselected villager neither selects nor orders it.
 - Deferred node tap chains drop on cancel, UI, target or binding change without ordering; a third tap commits at once. Non-node singles fire immediately.
-- Paint is a fixed-radius disc swept along capped samples (no polygon interior); the same samples drive membership and rendering. Empty capture keeps the selection.
-- POV is a quarter-turn side, not a player ID; `SetPOV` moves camera, billboards and sort axis together.
+- Paint sweeps a fixed-radius disc over capped samples, with no polygon interior. Empty capture keeps the selection.
+- Overlapping villagers rank by projected centre distance, then ID, independently of physics hit order.
 
 ## Status
-- Done: classifier, selection, paint, tap routing, camera POV and framing, settings migration. Graphics defaults Low on mobile, High elsewhere. Notification and privacy preferences persist and send nothing.
-- Expected: foundation moves `InputBindings`, `GameSettingsData` to `NodeWar.Settings` and `InputBuffer` to `NodeWar.Contracts`; stream B moves `HitFlashRouter` to View, routes taps and inspection through `ISheetCloser`/`INodeInspectionSource`, and adds `NodeWar.Input`. Wave 4: desktop and touch intent sources, resolver, `IWorldPicker`.
+- Done: classifier, selection, paint, tap routing and presentation contracts; `NodeWar.Input` has no View, Session or MatchUI dependency. Settings live in `NodeWar.Settings`; camera and hit feedback live under View; `InputBuffer` remains Simulation.
+- Expected: integration moves bots into their own assembly. Wave 4 adds desktop and touch intent sources and a resolver.
 
 ## Pressure points
-Middle-drag and scroll are read from devices inside the camera, duplicating the gesture path.
-Deferred tap identity and binding migration are fragile; cross-device binding persistence is unverified.
+Deferred tap identity and binding migration are fragile; cross-device persistence is unverified.
 Physical timing, spacing and safe areas need device evidence.
 
 ## Tests
-`NodeWar.View.Tests`: classifier traces, paint geometry, selection rules, framing, view sides. `NodeWar.Lobby.Tests`: settings, bindings and Controls migration. `compile-check` covers Unity adapters. Nothing headless sees real input delivery, the camera component or device spacing.
+`NodeWar.View.Tests`: classifier traces, paint geometry and selection rules. `NodeWar.Lobby.Tests`: settings and bindings. `compile-check` verifies assembly boundaries and Unity adapters; real input delivery needs device checks.

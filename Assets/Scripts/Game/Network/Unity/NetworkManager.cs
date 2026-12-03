@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
-using NodeWar.Backend;
 using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
 using Unity.Networking.Transport;
@@ -16,18 +15,16 @@ using NodeWar.Contracts;
 
 namespace NodeWar.Network
 {
-    /// <summary>
-    /// Raw UDP send/receive. Opens a socket, sends byte arrays to a remote endpoint,
-    /// receives on a background thread, and queues incoming packets for main-thread consumption.
-    /// No external dependencies. Built-in .NET sockets only.
-    /// </summary>
     public class NetworkManager : MonoBehaviour
     {
-        private NodeWar.Contracts.INetworkServices services;
+        private INetworkServices services;
 
-        public void UseServices(NodeWar.Contracts.INetworkServices networkServices)
+        private INetworkServices Services => services ?? throw new InvalidOperationException(
+            "NetworkManager.UseServices must be called before networking is used.");
+
+        public void UseServices(INetworkServices networkServices)
         {
-            services = networkServices ?? throw new System.ArgumentNullException(nameof(networkServices));
+            services = networkServices ?? throw new ArgumentNullException(nameof(networkServices));
         }
 
         public const int DEFAULT_PORT = 7777;
@@ -37,9 +34,8 @@ namespace NodeWar.Network
         private Thread receiveThread;
         private volatile bool isRunning;
 
-        // Thread-safe incoming packet queue
         private readonly object queueLock = new object();
-        private Queue<byte[]> incomingQueue = new Queue<byte[]>();
+        private readonly Queue<byte[]> incomingQueue = new Queue<byte[]>();
 
         // Outbound packet queue -- buffers sends attempted before the transport is ready
         // (relay handshake not complete, DirectUDP remote endpoint not yet observed).
@@ -52,11 +48,10 @@ namespace NodeWar.Network
         private byte[] completedDraftAck;
         private readonly List<byte[]> deferredTickInputs = new List<byte[]>();
 
-        // Connection state
         public bool IsConnected { get; private set; }
         public bool IsHost { get; private set; }
 
-        public enum TransportMode { DirectUDP, UnityRelay }
+        private enum TransportMode { DirectUDP, UnityRelay }
         private TransportMode mode = TransportMode.DirectUDP;
 
         private NetworkDriver relayDriver;
@@ -65,18 +60,17 @@ namespace NodeWar.Network
 
         public string JoinCode { get; private set; }
         public bool RelayReady => relayReady;
-        /// <summary>Why the last relay setup failed; null if it succeeded or was cancelled.</summary>
+        // Why the last relay setup failed; null if it succeeded or was cancelled.
         public string RelayError { get; private set; }
 
         // Every await in relay setup re-checks this; Shutdown/Destroy and a newer start make older setups stale.
         private readonly AttemptGate relayAttempt = new AttemptGate();
 
-        /// <summary>
-        /// Creates a relay allocation. Completes true once the host driver is listening; false on failure
-        /// (see RelayError) or when cancelled by Shutdown/Destroy, in which case nothing is left behind.
-        /// </summary>
+        // Creates a relay allocation. Completes true once the host driver is listening; false on failure
+        // (see RelayError) or when cancelled by Shutdown/Destroy, in which case nothing is left behind.
         public async Task<bool> StartAsRelayHost()
         {
+            INetworkServices networkServices = Services;
             int attempt = relayAttempt.Begin();
             mode = TransportMode.UnityRelay;
             IsHost = true;
@@ -86,7 +80,7 @@ namespace NodeWar.Network
 
             try
             {
-                await GameServices.EnsureReadyAsync();
+                await networkServices.EnsureReadyAsync();
                 if (!relayAttempt.IsCurrent(attempt)) return false;
 
                 Allocation allocation = await RelayService.Instance.CreateAllocationAsync(1);
@@ -121,9 +115,10 @@ namespace NodeWar.Network
             }
         }
 
-        /// <summary>Joins a relay allocation. Same completion contract as StartAsRelayHost.</summary>
+        // Joins a relay allocation. Same completion contract as StartAsRelayHost.
         public async Task<bool> StartAsRelayClient(string joinCode)
         {
+            INetworkServices networkServices = Services;
             int attempt = relayAttempt.Begin();
             mode = TransportMode.UnityRelay;
             IsHost = false;
@@ -134,7 +129,7 @@ namespace NodeWar.Network
 
             try
             {
-                await GameServices.EnsureReadyAsync();
+                await networkServices.EnsureReadyAsync();
                 if (!relayAttempt.IsCurrent(attempt)) return false;
 
                 JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(joinCode);
@@ -162,23 +157,21 @@ namespace NodeWar.Network
             }
         }
 
-        /// <summary>
-        /// Open socket as host. Listens on the specified port.
-        /// Remote endpoint is set when first packet arrives (handshake).
-        /// </summary>
+        // Open socket as host. Listens on the specified port.
+        // Remote endpoint is set when first packet arrives (handshake).
         public void StartAsHost(int port = DEFAULT_PORT)
         {
+            _ = Services;
             IsHost = true;
             udpClient = new UdpClient(port);
             StartReceiveThread();
             Debug.Log("[Net] Hosting on port " + port);
         }
 
-        /// <summary>
-        /// Open socket as client. Connects to remote host IP and port.
-        /// </summary>
+        // Open socket as client. Connects to remote host IP and port.
         public void StartAsClient(string remoteIP, int port = DEFAULT_PORT)
         {
+            _ = Services;
             IsHost = false;
             udpClient = new UdpClient(0); // bind to any available local port
             remoteEndPoint = new IPEndPoint(IPAddress.Parse(remoteIP), port);
@@ -187,13 +180,12 @@ namespace NodeWar.Network
             Debug.Log("[Net] Connecting to " + remoteIP + ":" + port);
         }
 
-        /// <summary>
-        /// Send raw bytes to the remote endpoint. If the underlying transport connection
-        /// is not yet established, the packet is buffered and flushed once it comes up
-        /// (see FlushOutgoing, called from ReceiveAll).
-        /// </summary>
+        // Send raw bytes to the remote endpoint. If the underlying transport connection
+        // is not yet established, the packet is buffered and flushed once it comes up
+        // (see FlushOutgoing, called from ReceiveAll).
         public void Send(byte[] data)
         {
+            _ = Services;
             if (DroppingOutgoing) return;
 
             if (!IsSendReady())
@@ -205,9 +197,6 @@ namespace NodeWar.Network
             SendImmediate(data);
         }
 
-        /// <summary>
-        /// True when the active transport has a live connection to send on right now.
-        /// </summary>
         private bool IsSendReady()
         {
             if (mode == TransportMode.DirectUDP)
@@ -216,10 +205,8 @@ namespace NodeWar.Network
             return relayDriver.IsCreated && IsConnected && relayPeerConnection != default;
         }
 
-        /// <summary>
-        /// Sends without any readiness check -- callers must confirm IsSendReady() first.
-        /// Returns false on failure so the flush loop can stop and preserve ordering.
-        /// </summary>
+        // Sends without any readiness check -- callers must confirm IsSendReady() first.
+        // Returns false on failure so the flush loop can stop and preserve ordering.
         private bool SendImmediate(byte[] data)
         {
             if (mode == TransportMode.DirectUDP)
@@ -257,23 +244,18 @@ namespace NodeWar.Network
             return true;
         }
 
-        /// <summary>
-        /// Puts every packet sent this frame on the wire now. Unity Transport
-        /// only queues a send; left alone it goes out at the next frame's
-        /// ScheduleUpdate in ReceiveAll, adding up to a frame to every packet's
-        /// latency, and a slow frame (the Editor's run to 200 ms) is the whole
-        /// input delay. DirectUDP sends synchronously and has nothing to flush.
-        /// </summary>
+        // Puts every packet sent this frame on the wire now. Unity Transport
+        // only queues a send; left alone it goes out at the next frame's
+        // ScheduleUpdate in ReceiveAll, adding up to a frame to every packet's
+        // latency, and a slow frame (the Editor's run to 200 ms) is the whole
+        // input delay. DirectUDP sends synchronously and has nothing to flush.
         public void Flush()
         {
+            _ = Services;
             if (mode != TransportMode.UnityRelay || !relayDriver.IsCreated || !relayReady) return;
             relayDriver.ScheduleFlushSend(default).Complete();
         }
 
-        /// <summary>
-        /// Buffers a packet sent before the connection was ready. On overflow, drops the
-        /// incoming packet (queue is left untouched) and warns, rather than growing unbounded.
-        /// </summary>
         private void EnqueueOutgoing(byte[] data)
         {
             lock (outgoingQueueLock)
@@ -287,12 +269,10 @@ namespace NodeWar.Network
             }
         }
 
-        /// <summary>
-        /// Sends everything buffered while the connection was not yet ready. Called from
-        /// ReceiveAll (main thread) once per frame, after connection-state updates, so
-        /// queued packets go out the same frame the link comes up. Stops on the first
-        /// failure and leaves the remainder queued so send order is preserved.
-        /// </summary>
+        // Sends everything buffered while the connection was not yet ready. Called from
+        // ReceiveAll (main thread) once per frame, after connection-state updates, so
+        // queued packets go out the same frame the link comes up. Stops on the first
+        // failure and leaves the remainder queued so send order is preserved.
         private void FlushOutgoing()
         {
             lock (outgoingQueueLock)
@@ -314,6 +294,7 @@ namespace NodeWar.Network
         /// </summary>
         public byte[][] ReceiveAll(bool deferTickInputs = false)
         {
+            _ = Services;
             byte[][] received = ReceiveTransportPackets();
             // A simulated drop still drains the transport, so nothing arrives late.
             if (DroppingIncoming) received = Array.Empty<byte[]>();
@@ -379,7 +360,6 @@ namespace NodeWar.Network
 
             relayDriver.ScheduleUpdate().Complete();
 
-            // Host: accept incoming connection
             if (IsHost)
             {
                 NetworkConnection incoming;
@@ -393,7 +373,6 @@ namespace NodeWar.Network
 
             if (relayPeerConnection == default) return Array.Empty<byte[]>();
 
-            // Check connection state (client)
             if (!IsHost && !IsConnected)
             {
                 var state = relayDriver.GetConnectionState(relayPeerConnection);
@@ -486,8 +465,6 @@ namespace NodeWar.Network
             Debug.Log("[Net] Shutdown.");
         }
 
-        // --- Internal ---
-
         private void StartReceiveThread()
         {
             isRunning = true;
@@ -505,7 +482,6 @@ namespace NodeWar.Network
                     IPEndPoint sender = new IPEndPoint(IPAddress.Any, 0);
                     byte[] data = udpClient.Receive(ref sender);
 
-                    // Host: lock onto first sender as remote endpoint
                     if (IsHost && remoteEndPoint == null)
                     {
                         remoteEndPoint = sender;
@@ -535,12 +511,10 @@ namespace NodeWar.Network
             }
         }
 
-        // --- Simulated network drops (Editor and Development Builds only) ---
-        //
         // F8 drops every packet both ways for 1.5 s, F9 for 5 s, F10 for 20 s, on
         // this copy of the game, and fails its ranked server calls for as long:
         // this copy has lost its connection. Hold Shift to drop only what this
-        // copy sends to its peer, which is one-way loss on the peer link. For testing the speculative window (8.2e) and
+        // copy sends to its peer, which is one-way loss on the peer link. For testing the speculative window and
         // the disconnect hold (8.2c) without touching a real network. One key
         // per stage: F8 stays inside the speculation window (banner only), F9
         // runs past it into a hold, F10 past the hold's 10 s into the claim. Both
@@ -558,7 +532,7 @@ namespace NodeWar.Network
         {
             // A both-ways drop is this copy losing its connection: the server
             // calls fail too, so the other copy sees this one go absent.
-            BackendServices.SimulatedOffline = DroppingIncoming;
+            Services.SetSimulatedOffline(DroppingIncoming);
 
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard == null) return;

@@ -126,6 +126,8 @@ Already true on `refactor/modules` when the streams start (the seams):
 - `CameraController` implements C.
 - `LocalBuildIdentitySource` (in `Game/Network/`) provides I.
 - `NetworkManager.UseServices(INetworkServices)` is the injection point for R.
+- `WaterSurfaceView.Initialize(IShoreReadiness shore, ...)` takes W as its first parameter. `BoardTerrainView` passes itself; `LobbyStage` passes `AlwaysShoreReady.Instance`.
+- `WaterQuality.Bind(IGameSettingsStore store)` is the injection point for S into water. Stream B makes water read it; stream C calls it on the Lobby side; stream B calls it on the match side.
 
 What each stream may do:
 - Edit only the paths it owns. There are two exceptions:

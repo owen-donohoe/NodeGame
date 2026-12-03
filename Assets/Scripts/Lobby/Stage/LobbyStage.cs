@@ -822,7 +822,7 @@ namespace NodeWar.Lobby
             UpdateWaterRectangles();
             // The grid supplies extent only: the entire stage water body is Ocean.
             for (int i = 0; i < grid.terrain.Length; i++) grid.terrain[i] = NodeWar.Simulation.TerrainType.Ocean;
-            water.Initialize(grid.cols, grid.rows, grid.cellSize, WaterY, skirtCells: 80,
+            water.Initialize(AlwaysShoreReady.Instance, grid.cols, grid.rows, grid.cellSize, WaterY, skirtCells: 80,
                 landRectangles: waterRectangles);
             water.SetTerrain(grid.terrain);
         }
