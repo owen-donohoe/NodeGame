@@ -5,7 +5,7 @@ namespace NodeWar.Network
     /// checks IsCurrent after every await; Invalidate() (cancel, shutdown, destroy) or a newer Begin()
     /// makes every older attempt stale. Pure C#, main-thread only.
     /// </summary>
-    public sealed class AttemptGate
+    internal sealed class AttemptGate
     {
         private int current;
         public int Begin() => ++current;

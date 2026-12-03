@@ -29,9 +29,6 @@ namespace NodeWar.Network
         ContentMismatch
     }
 
-    /// <summary>
-    /// What goes over the wire each tick for one player.
-    /// </summary>
     public struct TickInput
     {
         public int forTick;
@@ -185,10 +182,9 @@ namespace NodeWar.Network
             return true;
         }
 
-        // ===== HANDSHAKE =====
         // Handshake, HandshakeAck and HandshakeReject share one layout, each
         // carrying the sender's own identity:
-        //   [type:1][protocol:2][sim:2][content:4] = 9 bytes, little-endian.
+        // [type:1][protocol:2][sim:2][content:4] = 9 bytes, little-endian.
         // Bytes 0-2 (type and protocol) never change meaning, so any later build
         // can still tell which protocol a peer speaks, whatever follows. A reject
         // carries no reason code: the receiver compares identities itself, so
@@ -272,7 +268,6 @@ namespace NodeWar.Network
             return new byte[] { (byte)PacketType.Heartbeat };
         }
 
-        // ===== DRAFT ACK =====
         // A control packet, like the handshake ack and the heartbeat, so it sits
         // with them. DraftSerializer holds the packets it acknowledges.
 
@@ -327,8 +322,6 @@ namespace NodeWar.Network
                 return PacketType.Heartbeat; // safe fallback
             return (PacketType)data[0];
         }
-
-        // --- Little-endian int read/write (platform-independent) ---
 
         private static void WriteInt(byte[] buffer, ref int offset, int value)
         {

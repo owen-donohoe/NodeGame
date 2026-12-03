@@ -1,0 +1,7 @@
+{
+    "name": "NodeWar.Net.Unity",
+    "references": [
+        "NodeWar.Net", "NodeWar.Contracts", "NodeWar.Config", "NodeWar.Settings", "NodeWar.Simulation",
+        "Unity.Services.Multiplayer", "Unity.Networking.Transport", "Unity.Collections", "Unity.InputSystem"
+    ]
+}
