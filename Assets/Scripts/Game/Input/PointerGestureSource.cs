@@ -7,21 +7,6 @@ using NodeWar.Settings;
 
 namespace NodeWar.Input
 {
-    /// <summary>
-    /// The single pointer reader for gameplay selection and move orders.
-    /// CameraController separately handles desktop middle-drag and scroll.
-    ///
-    /// Previously SelectionSystem, CommandSystem and NodePanelManager each
-    /// raycast the same press independently and guessed at what the others would
-    /// do with it -- NodePanelManager already carried a defensive villager
-    /// raycast purely to avoid stealing clicks from SelectionSystem. That race is
-    /// what this replaces: a press is resolved once, here, and the result is
-    /// published. Consumers act on intent and never read a device.
-    ///
-    /// Mouse and touch share one path. Touchscreen derives from Pointer, so the
-    /// same press/position controls serve both and Editor testing exercises the
-    /// same code the phone runs.
-    /// </summary>
     public class PointerGestureSource : MonoBehaviour
     {
         [Header("Thresholds")]
@@ -36,49 +21,19 @@ namespace NodeWar.Input
 
         [Header("Debug")]
         [SerializeField] private bool verboseLogging = false;
-
-        // ===== EVENTS =====
-
-        /// <summary>
-        /// Fired the instant a press begins, before the gesture has resolved.
-        /// This is what drives the touch-down flash: feedback must start before
-        /// we know whether this becomes a tap, a pan or a lasso.
-        /// </summary>
         public event Action<GestureTarget> OnPointerDown;
-
-        /// <summary>A pending selection was abandoned -- the press became a pan or was cancelled.</summary>
         public event Action OnGestureCancelled;
-
-        /// <summary>Short press and release within the slop. The only thing that changes selection by touch.</summary>
         public event Action<GestureTarget> OnTap;
-
-        /// <summary>Desktop right-click destination, resolved against nodes only after the UI guard.</summary>
         public event Action<GestureTarget> OnSecondaryClick;
-
-        /// <summary>Two taps on empty ground. The second tap's own OnTap is replaced by this.</summary>
         public event Action OnDoubleTapGround;
-
-        /// <summary>Two taps on the same villager.</summary>
         public event Action<GestureTarget> OnDoubleTapVillager;
         public event Action<GestureTarget> OnDoubleTapNode;
         public event Action<GestureTarget> OnTripleTapNode;
-
-        /// <summary>
-        /// An order drag from an already-selected villager began, is moving, or ended.
-        /// End is raised last, after Drop or a tap, and also on cancel, so a preview
-        /// can always be closed by it.
-        /// </summary>
         public event Action<Vector2> OnOrderDragBegin;
         public event Action<Vector2> OnOrderDragUpdate;
         public event Action OnOrderDragEnd;
-
-        /// <summary>The order drag was released on a node other than the one it started on.</summary>
         public event Action<int> OnOrderDrop;
-
-        /// <summary>A still hold on a node or villager, with no drag.</summary>
         public event Action<GestureTarget> OnHold;
-
-        /// <summary>A quick two-finger touch that neither travelled nor spread.</summary>
         public event Action OnTwoFingerTap;
 
         public event Action<Vector2> OnPanBegin;
@@ -88,26 +43,10 @@ namespace NodeWar.Input
         public event Action<Vector2> OnLassoBegin;
         public event Action<Vector2> OnLassoPoint;
         public event Action<IReadOnlyList<Vector2>> OnLassoComplete;
-
-        /// <summary>
-        /// A pinch began. Consumers capture whatever they are about to scale here.
-        ///
-        /// The pair below publish a scale measured from that captured start,
-        /// never a per-frame delta. An accumulating delta drifts: every frame's
-        /// rounding is kept, and a pinch that returns the fingers to exactly
-        /// where they started would not return the camera with them.
-        /// </summary>
         public event Action OnZoomBegin;
-
-        /// <summary>
-        /// Scale relative to the pinch start. Above 1 means zoom in (fingers
-        /// spreading), below 1 means out.
-        /// </summary>
         public event Action<float> OnZoomUpdate;
 
         public event Action OnZoomEnd;
-
-        // ===== STATE =====
 
         private GestureClassifier classifier;
         private GestureTarget downTarget;
@@ -116,6 +55,8 @@ namespace NodeWar.Input
         private readonly List<PointerSample> samples = new List<PointerSample>();
         private readonly List<VillagerPickCandidate> pickCandidates = new List<VillagerPickCandidate>();
         private Camera cam;
+        private IWorldPicking worldPicking;
+        private Transform[] villagerTransforms;
         private int villagerMask;
         private int nodeMask;
         private bool initialized;
@@ -128,39 +69,28 @@ namespace NodeWar.Input
         public GestureState State => classifier != null ? classifier.State : GestureState.Idle;
         public GestureThresholds Thresholds => thresholds;
         public IReadOnlyList<Vector2> CurrentStroke => strokePoints;
-        /// <summary>Frozen at paint begin and retained through every completion subscriber.</summary>
         public float CurrentPaintRadiusPx { get; private set; }
         private float paintPixelsPerMm;
         public bool PanSuppressed => classifier != null && classifier.PanSuppressed;
         private System.Func<int, bool> villagerFilter;
-
-        /// <summary>
-        /// Decides whether a villager is a tap target at all. Supplied rather
-        /// than implemented here so the input layer does not need to know what
-        /// makes a villager selectable -- SelectionSystem owns that rule and
-        /// this only asks it.
-        /// </summary>
         public void SetVillagerFilter(System.Func<int, bool> filter)
         {
             villagerFilter = filter;
         }
-
-        /// <summary>Whether a villager is already selected; only those can start an order drag.</summary>
         public void SetSelectedFilter(System.Func<int, bool> filter)
         {
             selectedFilter = filter;
         }
-
-        /// <summary>The node under a screen point, or -1. Nodes only, like right-click.</summary>
         public int NodeAt(Vector2 screenPos)
         {
             GestureTarget target = ResolveTarget(screenPos, nodesOnly: true);
             return target.kind == GestureTargetKind.Node ? target.id : -1;
         }
 
-        public void Initialize(Camera camera)
+        public void Initialize(Camera camera, IWorldPicking picking, IGameSettingsStore settingsStore = null)
         {
-            cam = camera != null ? camera : Camera.main;
+            cam = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
+            worldPicking = picking ?? throw new ArgumentNullException(nameof(picking));
             villagerMask = LayerMask.GetMask(villagerLayerName);
             nodeMask = LayerMask.GetMask(nodeLayerName);
             if (classifier == null)
@@ -170,15 +100,14 @@ namespace NodeWar.Input
                     thresholds.maxLassoPoints, thresholds.pinchDeadZoneMm, 1f / ScreenMetrics.PixelsPerMm,
                     GestureThresholds.HoldStillnessMm);
                 classifier.Published += Publish;
-                if (NodeWar.Lobby.PlayerProfile.Instance != null)
-                    classifier.ApplySettings(NodeWar.Lobby.PlayerProfile.Instance.Settings);
+                classifier.ApplySettings(settingsStore != null ? settingsStore.Settings : GameSettingsData.CreateDefault());
             }
             initialized = true;
         }
 
-        private void Awake()
+        public void SetVillagerTransforms(Transform[] transforms)
         {
-            if (!initialized) Initialize(Camera.main);
+            villagerTransforms = transforms ?? throw new ArgumentNullException(nameof(transforms));
         }
 
         private void OnDisable()
@@ -354,17 +283,8 @@ namespace NodeWar.Input
             else if (node >= 0) OnOrderDrop?.Invoke(node);
             OnOrderDragEnd?.Invoke();
         }
-
-        // ===== RESOLUTION =====
-
-        /// <summary>
-        /// Resolves the world target at press time. Primary presses prefer a
-        /// selectable villager; right-click destinations search only nodes.
-        /// </summary>
         private GestureTarget ResolveTarget(Vector2 screenPos, bool nodesOnly = false)
         {
-            if (cam == null) return GestureTarget.None();
-
             Ray ray = cam.ScreenPointToRay(screenPos);
             RaycastHit hit;
 
@@ -373,10 +293,9 @@ namespace NodeWar.Input
                 pickCandidates.Clear();
                 foreach (RaycastHit villagerHit in Physics.RaycastAll(ray, raycastDistance, villagerMask))
                 {
-                    var villager = villagerHit.collider.GetComponentInParent<NodeWar.View.VillagerView>();
-                    if (villager == null) continue;
-                    int id = villager.GetVillagerID();
-                    Vector3 centre = cam.WorldToScreenPoint(villager.transform.position);
+                    int id = worldPicking.VillagerId(villagerHit.collider);
+                    if (id < 0) continue;
+                    Vector3 centre = cam.WorldToScreenPoint(villagerTransforms[id].position);
                     pickCandidates.Add(new VillagerPickCandidate(id, new GesturePoint(centre.x, centre.y),
                         villagerFilter == null || villagerFilter(id), centre.z > 0f));
                 }
@@ -387,9 +306,8 @@ namespace NodeWar.Input
 
             if (Physics.Raycast(ray, out hit, raycastDistance, nodeMask))
             {
-                var node = hit.collider.GetComponentInParent<NodeWar.View.NodeView>();
-                if (node != null)
-                    return new GestureTarget(GestureTargetKind.Node, node.GetNodeID());
+                int id = worldPicking.NodeId(hit.collider);
+                if (id >= 0) return new GestureTarget(GestureTargetKind.Node, id);
             }
 
             return GestureTarget.None();
@@ -419,12 +337,6 @@ namespace NodeWar.Input
             }
             return false;
         }
-
-        /// <summary>
-        /// EventSystem's pointer-over test needs the touch id on a touchscreen;
-        /// the no-argument overload silently reports the mouse and would let
-        /// every touch fall through UI on device.
-        /// </summary>
         private bool IsPointerOverUI()
         {
             if (EventSystem.current == null) return false;
