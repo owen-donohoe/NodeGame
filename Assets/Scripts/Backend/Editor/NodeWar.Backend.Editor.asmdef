@@ -1,7 +1,7 @@
 {
     "name": "NodeWar.Backend.Editor",
     "references": [
-        "NodeWar.Backend", "NodeWar.Backend.Shared", "NodeWar.Config", "NodeWar.Simulation",
+        "NodeWar.Backend", "NodeWar.Backend.Shared", "NodeWar.Contracts", "NodeWar.Config", "NodeWar.Simulation",
         "Unity.Services.Authentication", "Unity.Services.CloudCode"
     ],
     "overrideReferences": true,

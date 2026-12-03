@@ -10,7 +10,10 @@ namespace NodeWar.Lobby
     {
         private readonly IProfileService profiles;
         private readonly Dictionary<string, Task<string>> names = new Dictionary<string, Task<string>>();
-        public HistoryOpponentNames(IProfileService profiles) { this.profiles = profiles; }
+        public HistoryOpponentNames(IProfileService profiles)
+        {
+            this.profiles = profiles ?? throw new ArgumentNullException(nameof(profiles));
+        }
         public void Clear() => names.Clear();
 
         public Task<string> ResolveAsync(MatchHistoryEntry entry)

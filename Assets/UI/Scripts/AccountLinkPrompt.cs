@@ -13,9 +13,9 @@ namespace NodeWar.Lobby
 
         public AccountLinkPrompt(AccountFlow flow, Func<bool> canShow, Action<string> say)
         {
-            this.flow = flow;
-            this.canShow = canShow;
-            this.say = say;
+            this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
+            this.canShow = canShow ?? throw new ArgumentNullException(nameof(canShow));
+            this.say = say ?? throw new ArgumentNullException(nameof(say));
         }
 
         public async void Show()

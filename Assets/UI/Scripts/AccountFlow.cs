@@ -19,7 +19,7 @@ namespace NodeWar.Lobby
 
         public AccountFlow(LobbySheet sheet)
         {
-            this.sheet = sheet;
+            this.sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
         }
 
         public async Task EnsureAsync()
