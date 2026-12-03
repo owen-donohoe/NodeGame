@@ -127,6 +127,7 @@ try {
             Name = $name
             Directory = $file.DirectoryName
             References = @($definition.references)
+            PrecompiledReferences = @(if ($definition.overrideReferences) { $definition.precompiledReferences })
             NoEngine = [bool]$definition.noEngineReferences
             Editor = ($definition.includePlatforms -contains 'Editor' -and @($definition.includePlatforms).Count -eq 1)
             TestAssembly = @($definition.optionalUnityReferences) -contains 'TestAssemblies'
@@ -177,6 +178,9 @@ try {
     if (Test-Path $pluginsDir) { Add-Refs $external (Get-ChildItem $pluginsDir -Recurse -Filter '*.dll' -File) }
     $packageCache = Join-Path $RepoRoot 'Library/PackageCache'
     if (Test-Path $packageCache) { Add-Refs $external (Get-ChildItem $packageCache -Recurse -Filter '*.dll' -File) }
+    $precompiled = [ordered]@{}
+    Add-Refs $precompiled (Get-ChildItem $AssetsDir -Recurse -Filter '*.dll' -File)
+    if (Test-Path $packageCache) { Add-Refs $precompiled (Get-ChildItem $packageCache -Recurse -Filter '*.dll' -File) }
     # Even stale project assemblies absent from this branch must never become package references.
     foreach ($key in @($external.Keys)) {
         if ($key -eq 'Assembly-CSharp.dll' -or $key -eq 'Assembly-CSharp-Editor.dll' -or $key -like 'NodeWar.*' -or $assemblies.Contains([IO.Path]::GetFileNameWithoutExtension($key))) {
@@ -202,6 +206,12 @@ try {
     foreach ($name in $order) {
         $assembly = $assemblies[$name]
         $refs = [ordered]@{}
+        foreach ($reference in $assembly.PrecompiledReferences) {
+            if (-not $precompiled.Contains($reference)) {
+                throw "${name}: declared precompiled reference '$reference' could not be resolved under Assets or Library/PackageCache."
+            }
+            $refs[$reference] = $precompiled[$reference]
+        }
         if (-not $assembly.NoEngine) {
             foreach ($key in $engine.Keys) { $refs[$key] = $engine[$key] }
             if ($assembly.Editor) { foreach ($key in $editorEngine.Keys) { $refs[$key] = $editorEngine[$key] } }
