@@ -25,7 +25,7 @@ namespace NodeWar.Core
     public interface IDraftPresenter
     {
         /// <summary>Called by GameManager once, before the draft starts.</summary>
-        void Initialize(DraftManager manager, int localPlayerID);
+        void Initialize(NodeWar.UI.IDraftInteraction manager, int localPlayerID);
 
         /// <summary>
         /// True while a networked draft waits for the opponent's ready handshake,

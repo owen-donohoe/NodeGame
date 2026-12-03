@@ -1,4 +1,4 @@
-namespace NodeWar.Lobby
+namespace NodeWar.Contracts
 {
     /// <summary>
     /// A player's pre-match selection: which suits and which districts they
@@ -75,9 +75,9 @@ namespace NodeWar.Lobby
             // Low-shape choices follow the fixed defaults. Preserve up to two
             // distinct choices per side; repeated normalization is idempotent.
             var result = Resize(source, SuitSlots, DistrictSlots);
-            result.suitIDs = WithDefaults(source.suitIDs, SuitSlots, NodeWar.Backend.LoadoutCapacityPolicy.DefaultSuits());
+            result.suitIDs = WithDefaults(source.suitIDs, SuitSlots, LoadoutShapePolicy.DefaultSuits());
             result.districtIDs = WithDefaults(source.districtIDs, DistrictSlots,
-                NodeWar.Backend.LoadoutCapacityPolicy.DefaultDistricts());
+                LoadoutShapePolicy.DefaultDistricts());
             return result;
         }
 
@@ -85,8 +85,8 @@ namespace NodeWar.Lobby
         public static LoadoutData Normalized(LoadoutData source, int arena)
         {
             var result = Normalized(source);
-            result.suitIDs = WithLocks(result.suitIDs, NodeWar.Backend.LoadoutCapacityPolicy.LockedSuits(arena));
-            result.districtIDs = WithLocks(result.districtIDs, NodeWar.Backend.LoadoutCapacityPolicy.LockedDistricts(arena));
+            result.suitIDs = WithLocks(result.suitIDs, LoadoutShapePolicy.LockedSuits(arena));
+            result.districtIDs = WithLocks(result.districtIDs, LoadoutShapePolicy.LockedDistricts(arena));
             return result;
         }
 

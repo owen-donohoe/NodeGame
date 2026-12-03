@@ -4,6 +4,7 @@ using NodeWar.Config;
 using NodeWar.Network;
 using System.Collections.Generic;
 using static NodeWar.Config.BoardConfig;
+using NodeWar.Contracts;
 
 namespace NodeWar.Core
 {
@@ -26,7 +27,7 @@ namespace NodeWar.Core
     /// receive handler treats a repeat as a no-op.
     /// Bot matches: bot places after a configurable delay, choosing closest-to-core cells.
     /// </summary>
-    public class DraftManager : MonoBehaviour
+    public class DraftManager : MonoBehaviour, NodeWar.UI.IDraftInteraction
     {
         [Header("Timing")]
         [Tooltip("Duration of the initial reveal phase (cores dropping in) before turns begin.")]
@@ -56,8 +57,8 @@ namespace NodeWar.Core
         private GameObject placementGridCellPrefab;
 
         // Loadout exchange
-        private NodeWar.Lobby.LoadoutData localLoadout;
-        private NodeWar.Lobby.LoadoutData remoteLoadout;
+        private NodeWar.Contracts.LoadoutData localLoadout;
+        private NodeWar.Contracts.LoadoutData remoteLoadout;
         private bool remoteLoadoutReceived;
 
         // Map and rules agreement. A networked draft does nothing until it holds: the host
@@ -108,7 +109,7 @@ namespace NodeWar.Core
         public void Initialize(BoardConfig config, NetworkManager netManager,
                     int playerID, bool networked, bool botMatch,
                     CameraController camController, GameObject gridCellPrefab,
-                    NodeWar.Lobby.LoadoutData loadout, NodeWar.View.BoardTerrainView terrain)
+                    NodeWar.Contracts.LoadoutData loadout, NodeWar.View.BoardTerrainView terrain)
         {
             boardConfig = config;
             networkManager = netManager;
@@ -118,7 +119,7 @@ namespace NodeWar.Core
             cameraController = camController;
             placementGridCellPrefab = gridCellPrefab;
             localLoadout = loadout;
-            remoteLoadout = NodeWar.Lobby.LoadoutData.CreateEmpty();
+            remoteLoadout = NodeWar.Contracts.LoadoutData.CreateEmpty();
             remoteLoadoutReceived = false;
 
             float now = Time.time;
@@ -562,7 +563,7 @@ namespace NodeWar.Core
             // skins were added to the packet every loadout was silently dropped
             // and a networked draft never left WaitingForReady.
             if (!DraftSerializer.TryDeserializeDraftLoadout(data, out int playerID,
-                    out NodeWar.Lobby.LoadoutData loadout))
+                    out NodeWar.Contracts.LoadoutData loadout))
             {
                 Debug.LogWarning("[DraftManager] Dropped a malformed loadout packet (" + data.Length + " bytes).");
                 return;
@@ -777,7 +778,7 @@ namespace NodeWar.Core
             return slots.ToArray();
         }
 
-        private NodeWar.Lobby.LoadoutData GetLoadoutForPlayer(int playerID)
+        private NodeWar.Contracts.LoadoutData GetLoadoutForPlayer(int playerID)
         {
             if (playerID == localPlayerID)
                 return localLoadout;
@@ -814,7 +815,7 @@ namespace NodeWar.Core
         }
 
         public float NodeScale => boardConfig.nodeScale;
-        public NodeWar.Lobby.LoadoutData GetRemoteLoadout() => remoteLoadout;
-        public NodeWar.Lobby.LoadoutData GetLocalLoadout() => localLoadout;
+        public NodeWar.Contracts.LoadoutData GetRemoteLoadout() => remoteLoadout;
+        public NodeWar.Contracts.LoadoutData GetLocalLoadout() => localLoadout;
     }
 }

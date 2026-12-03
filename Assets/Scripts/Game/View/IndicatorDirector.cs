@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 
 namespace NodeWar.View
 {
@@ -53,7 +54,7 @@ namespace NodeWar.View
         private readonly IndicatorSettings settings;
         private readonly OpponentRouteSettings opponentSettings;
         private readonly System.Func<int> localPlayer;
-        private readonly NodeWar.Core.ITickProvider tickProvider;
+        private readonly NodeWar.Contracts.ITickProvider tickProvider;
 
         private VillagerPositioner[] villagerPositioners;
         private Transform[] villagerTransforms;
@@ -72,7 +73,7 @@ namespace NodeWar.View
 
         public IndicatorSettings Settings => settings;
 
-        public IndicatorDirector(SimulationState state, NodeWar.Core.ITickProvider tickProvider,
+        public IndicatorDirector(SimulationState state, NodeWar.Contracts.ITickProvider tickProvider,
                                  IndicatorSettings settings, OpponentRouteSettings opponentSettings,
                                  System.Func<int> localPlayer)
         {

@@ -2,6 +2,7 @@ using NodeWar.Backend;
 using NodeWar.Lobby;
 using NodeWar.Simulation;
 using Log = NodeWar.MatchLog.MatchLog;
+using NodeWar.Contracts;
 
 namespace NodeWar.Cloud
 {

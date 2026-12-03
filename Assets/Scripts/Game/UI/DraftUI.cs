@@ -83,7 +83,7 @@ namespace NodeWar.UI
         }
 
         // Runtime
-        private DraftManager draftManager;
+        private IDraftInteraction draftManager;
         private DraftState draftState;
         private int localPlayerID;
 
@@ -95,7 +95,7 @@ namespace NodeWar.UI
 
         // ===== INITIALIZATION =====
 
-        public void Initialize(DraftManager manager, int playerID)
+        public void Initialize(IDraftInteraction manager, int playerID)
         {
             draftManager = manager;
             localPlayerID = playerID;

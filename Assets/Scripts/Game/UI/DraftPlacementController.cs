@@ -52,7 +52,7 @@ namespace NodeWar.UI
         [SerializeField] private DraftConfirmPresenter confirmPresenter;
 
         // Injected at runtime
-        private DraftManager draftManager;
+        private IDraftInteraction draftManager;
         private DraftState draftState;
         private Camera mainCam;
 
@@ -80,7 +80,7 @@ namespace NodeWar.UI
 
         // ===== INITIALIZATION =====
 
-        public void Initialize(DraftManager manager, int playerID,
+        public void Initialize(IDraftInteraction manager, int playerID,
             System.Func<DistrictType, Sprite> stickerFunc)
         {
             draftManager = manager;

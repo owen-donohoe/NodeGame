@@ -10,6 +10,7 @@ using NodeWar.View.Outline;
 using System.Collections.Generic;
 using DG.Tweening;
 using MatchPhase = NodeWar.Core.MatchStartupSequence.MatchPhase;
+using NodeWar.Contracts;
 
 namespace NodeWar.Core
 {
@@ -140,12 +141,12 @@ namespace NodeWar.Core
         private NodeWar.View.PendingOrderView pendingOrderView;
 
         // Network
+        private LocalTickDriver localDriver;
         private LockstepCore lockstep;
-        // Kept so Update and LateUpdate can check for a destroyed manager, as the old shell did each frame.
+        // Kept so Update and LateUpdate can check for a destroyed manager.
         private NetworkManager lockstepNetwork;
-        // The 10 Hz the old shell defaulted to. TickRunner has its own field, and
         // GameBalanceData.ticksPerSecond is separate and not used here.
-        private const int NetworkTicksPerSecond = 10;
+        private const int TicksPerSecond = 10;
         private NodeWar.Input.BotPlayer botPlayer;
 
         // Game over
@@ -217,7 +218,7 @@ namespace NodeWar.Core
             GameObject draftGO = new GameObject("DraftManager");
             draftManager = draftGO.AddComponent<DraftManager>();
 
-            NodeWar.Lobby.LoadoutData loadout = (match != null) ? match.loadout : new NodeWar.Lobby.LoadoutData();
+            NodeWar.Contracts.LoadoutData loadout = (match != null) ? match.loadout : new NodeWar.Contracts.LoadoutData();
 
             // The presenter is attached before Initialize: local and bot matches
             // begin the initial reveal inside it, and a presenter attached later
@@ -313,8 +314,8 @@ namespace NodeWar.Core
         // scene object, so there is no one FindAnyObjectByType that finds both.
         private IDraftPresenter draftPresenter;
 
-        private NodeWar.Lobby.LoadoutData cachedLocalLoadout;
-        private NodeWar.Lobby.LoadoutData cachedRemoteLoadout;
+        private NodeWar.Contracts.LoadoutData cachedLocalLoadout;
+        private NodeWar.Contracts.LoadoutData cachedRemoteLoadout;
         private int cachedLocalPlayerID;
         private bool hasCachedLoadouts;
 
@@ -374,17 +375,15 @@ namespace NodeWar.Core
             }
             else
             {
-                StartLocalPlay();
-
+                System.Action beforeEachTick = NoBot;
                 if (match != null && match.isBotMatch)
                 {
                     botPlayer = new NodeWar.Input.BotPlayer(state, inputBuffer, 1, boardConfig.Data.defaultLinkWeight, balance.Data);
                     debugPlayerSwitch.LockToPlayer(0);
-
-                    TickRunner runner = GetComponent<TickRunner>();
-                    if (runner != null)
-                        runner.SetBot(botPlayer);
+                    beforeEachTick = botPlayer.Evaluate;
                 }
+
+                StartLocalPlay(beforeEachTick);
             }
 
             BeginRecording(match, result);
@@ -430,9 +429,7 @@ namespace NodeWar.Core
 
         private void UnpauseTickDriver()
         {
-            TickRunner tickRunner = GetComponent<TickRunner>();
-            if (tickRunner != null) tickRunner.Unpause();
-
+            if (localDriver != null) localDriver.Unpause(Time.time, Time.realtimeSinceStartup);
             if (lockstep != null) lockstep.Unpause(Time.time, Time.realtimeSinceStartup);
         }
 
@@ -455,7 +452,7 @@ namespace NodeWar.Core
             if (match != null && match.isNetworked)
                 StartNetworkPlay(match);
             else
-                StartLocalPlay();
+                StartLocalPlay(NoBot);
 
             SpawnNodeViews();
             SpawnVillagerViews();
@@ -480,7 +477,9 @@ namespace NodeWar.Core
             // end card's heartbeat, resend and emote link alive after game over,
             // exactly as the old separate component did every frame.
             if (lockstep != null && lockstepNetwork != null)
-                lockstep.Update(Time.time, Time.realtimeSinceStartup, Time.deltaTime, Time.unscaledDeltaTime);
+                lockstep.Advance(Time.time, Time.realtimeSinceStartup, Time.deltaTime, Time.unscaledDeltaTime);
+            if (localDriver != null)
+                localDriver.Advance(Time.time, Time.realtimeSinceStartup, Time.deltaTime, Time.unscaledDeltaTime);
 
             // Outlives the match: the end card keeps asking until the server decides.
             if (rankedResult != null && rankedResult.IsActive)
@@ -664,15 +663,18 @@ namespace NodeWar.Core
             if (indicatorDirector != null) indicatorDirector.Dispose();
             if (screenShake != null) screenShake.Dispose();
 
+            localDriver = null;
             lockstep = null;
             lockstepNetwork = null;
         }
 
-        private void StartLocalPlay()
+        private static void NoBot() { }
+
+        private void StartLocalPlay(System.Action beforeEachTick)
         {
-            TickRunner tickRunner = gameObject.AddComponent<TickRunner>();
-            tickRunner.Initialize(state, inputBuffer);
-            tickProvider = tickRunner;
+            localDriver = new LocalTickDriver(state, inputBuffer, TicksPerSecond, beforeEachTick);
+            localDriver.HashComputed += (tick, hash) => Debug.Log("[HASH] Tick " + tick + " Hash: " + hash);
+            tickProvider = localDriver;
             if (debugPlayerSwitch != null)
                 debugPlayerSwitch.ConfigurePlaytestDebug(PlaytestDebugAllowed, DebugSuddenDeathNow);
         }
@@ -682,7 +684,7 @@ namespace NodeWar.Core
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             MatchConnection match = MatchConnection.Instance;
             return PlaytestDebugMath.Allowed(true, match != null && match.isNetworked,
-                tickProvider is TickRunner && lockstep == null, matchPhase == MatchPhase.Playing,
+                tickProvider is LocalTickDriver && lockstep == null, matchPhase == MatchPhase.Playing,
                 state == null || state.gameOver);
 #else
             return false;
@@ -719,7 +721,7 @@ namespace NodeWar.Core
             lockstepNetwork = netManager;
             lockstep = new LockstepCore(UnityLockstepLog.Write);
             lockstep.Initialize(state, inputBuffer, new NetworkManagerTransport(netManager),
-                localPlayerID, NetworkTicksPerSecond, Time.time, Time.realtimeSinceStartup);
+                localPlayerID, TicksPerSecond, Time.time, Time.realtimeSinceStartup);
             lockstep.HoldStarted += OnHoldStarted;
             lockstep.HoldEnded += OnHoldEnded;
             lockstep.OnDesync += OnDesyncDetected;
@@ -1048,9 +1050,8 @@ namespace NodeWar.Core
             }
             else
             {
-                TickRunner tickRunner = GetComponent<TickRunner>();
-                tickRunner.CommandsApplied += recorder.RecordTick;
-                tickRunner.HashComputed += recorder.RecordHash;
+                localDriver.CommandsApplied += recorder.RecordTick;
+                localDriver.HashComputed += recorder.RecordHash;
             }
         }
 
@@ -1424,14 +1425,14 @@ namespace NodeWar.Core
         private PlayerSetup[] BuildPlayerSetups()
         {
             MatchConnection match = MatchConnection.Instance;
-            NodeWar.Lobby.LoadoutData loadout = (match != null)
+            NodeWar.Contracts.LoadoutData loadout = (match != null)
                 ? match.loadout
-                : new NodeWar.Lobby.LoadoutData();
+                : new NodeWar.Contracts.LoadoutData();
 
             var setups = new PlayerSetup[2];
             for (int p = 0; p < 2; p++)
             {
-                NodeWar.Lobby.LoadoutData own = LoadoutForPlayer(p, loadout);
+                NodeWar.Contracts.LoadoutData own = LoadoutForPlayer(p, loadout);
                 setups[p] = new PlayerSetup
                 {
                     suits = BuildDraftedSuits(p, loadout),
@@ -1444,15 +1445,15 @@ namespace NodeWar.Core
         }
 
         /// <summary>Frozen local/remote loadouts follow simulation seats, including a guest in P1.</summary>
-        private NodeWar.Lobby.LoadoutData LoadoutForPlayer(int playerID, NodeWar.Lobby.LoadoutData localLoadout)
+        private NodeWar.Contracts.LoadoutData LoadoutForPlayer(int playerID, NodeWar.Contracts.LoadoutData localLoadout)
         {
             if (hasCachedLoadouts)
-                return NodeWar.Lobby.LoadoutData.Normalized(playerID == cachedLocalPlayerID
+                return NodeWar.Contracts.LoadoutData.Normalized(playerID == cachedLocalPlayerID
                     ? cachedLocalLoadout : cachedRemoteLoadout);
 
             // Without a connection, P1 must not inherit P0's high human deck.
-            return playerID == 0 ? NodeWar.Lobby.LoadoutData.Normalized(localLoadout)
-                : NodeWar.Lobby.LoadoutData.CreateEmpty();
+            return playerID == 0 ? NodeWar.Contracts.LoadoutData.Normalized(localLoadout)
+                : NodeWar.Contracts.LoadoutData.CreateEmpty();
         }
 
         /// <summary>
@@ -1482,12 +1483,12 @@ namespace NodeWar.Core
                 state.nodes[nodeID].gridZ * boardConfig.nodeScale);
         }
 
-        private int[] BuildDraftedSuits(int playerID, NodeWar.Lobby.LoadoutData localLoadout)
+        private int[] BuildDraftedSuits(int playerID, NodeWar.Contracts.LoadoutData localLoadout)
         {
             return NodeWar.Lobby.LoadoutMatchSetup.DraftedSuits(LoadoutForPlayer(playerID, localLoadout));
         }
 
-        private int[] BuildDraftedDistricts(int playerID, NodeWar.Lobby.LoadoutData localLoadout)
+        private int[] BuildDraftedDistricts(int playerID, NodeWar.Contracts.LoadoutData localLoadout)
         {
             return NodeWar.Lobby.LoadoutMatchSetup.DraftedDistricts(LoadoutForPlayer(playerID, localLoadout));
         }

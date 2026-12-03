@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NodeWar.Backend;
+using NodeWar.Contracts;
 
 namespace NodeWar.Cloud
 {

@@ -45,7 +45,7 @@
     <Compile Include="../../Assets/UI/Scripts/HistoryOpponentNames.cs" Link="Lobby/HistoryOpponentNames.cs" />
     <Compile Include="../../Assets/UI/Scripts/SegmentedSwitchMath.cs" Link="Lobby/SegmentedSwitchMath.cs" />
     <Compile Include="PaperMathTests.cs" />
-    <Compile Include="../../Assets/UI/Scripts/PaperMath.cs" Link="Lobby/PaperMath.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/PaperMath.cs" Link="Lobby/PaperMath.cs" />
     <Compile Include="GuildTests.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/GuildService.cs" Link="Backend/GuildService.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/GuildPolicies.cs" Link="Backend/GuildPolicies.cs" />
@@ -94,7 +94,7 @@
     <Compile Include="LobbyModeCategoryTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LobbyModeCategory.cs" Link="Lobby/LobbyModeCategory.cs" />
     <Compile Include="LobbyToggleMathTests.cs" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyToggleMath.cs" Link="Lobby/LobbyToggleMath.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyToggleMath.cs" Link="Lobby/LobbyToggleMath.cs" />
     <Compile Include="LanRoomTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LanRoomState.cs" Link="Lobby/LanRoomState.cs" />
     <Compile Include="PrivateLobbyTests.cs" />
@@ -112,7 +112,7 @@
     <Compile Include="../../Assets/UI/Scripts/LobbyMode.cs" Link="Lobby/LobbyMode.cs" />
     <Compile Include="../../Assets/UI/Scripts/LocalCrateInventory.cs" Link="Lobby/LocalCrateInventory.cs" />
     <Compile Include="../../Assets/UI/Scripts/HomeModeDisplay.cs" Link="Lobby/HomeModeDisplay.cs" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyIconKind.cs" Link="Lobby/LobbyIconKind.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyIconKind.cs" Link="Lobby/LobbyIconKind.cs" />
     <Compile Include="../../Assets/UI/Scripts/StageLoadoutTypes.cs" Link="Lobby/StageLoadoutTypes.cs" />
     <Compile Include="DistrictClusterTests.cs" />
     <Compile Include="StageShotsTests.cs" />
@@ -122,7 +122,7 @@
     <Compile Include="BankActionTests.cs" />
     <Compile Include="LobbyRouteTests.cs" />
     <Compile Include="LobbyMotionTests.cs" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyMotion.cs" Link="Lobby/LobbyMotion.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyMotion.cs" Link="Lobby/LobbyMotion.cs" />
     <Compile Include="LobbyOverlayRouterTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LobbyOverlayRouter.cs" Link="Lobby/LobbyOverlayRouter.cs" />
     <Compile Include="LobbyStateTests.cs" />
@@ -168,8 +168,8 @@
     <Compile Include="../../Assets/UI/Scripts/StatHistogram.cs" Link="Lobby/StatHistogram.cs" />
     <Compile Include="DistrictInfoFactsTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LoadoutInfoModel.cs" Link="Lobby/LoadoutInfoModel.cs" />
-    <Compile Include="../../Assets/UI/Scripts/Gameplay/DistrictInfoFacts.cs" Link="Gameplay/DistrictInfoFacts.cs" />
-    <Compile Include="../../Assets/Scripts/Game/View/DistrictFallback.cs" Link="View/DistrictFallback.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/DistrictInfoFacts.cs" Link="Gameplay/DistrictInfoFacts.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/DistrictFallback.cs" Link="View/DistrictFallback.cs" />
     <Compile Include="ItemTintTests.cs" />
     <Compile Include="ItemFamilyTests.cs" />
     <Compile Include="CommandEligibilityTests.cs" />
@@ -197,7 +197,7 @@
     <Compile Include="../../Assets/Scripts/Backend/Shared/ContentTable.cs" Link="Backend/ContentTable.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/DistrictMigration.cs" Link="Backend/DistrictMigration.cs" />
     <Compile Include="MatchSetupPacketTests.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Core/EmoteType.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/EmoteType.cs"
              Link="Core/EmoteType.cs" />
 
     <!--
@@ -207,7 +207,10 @@
       InputSerializer is here only for PacketType, which DraftSerializer writes
       as its first byte.
     -->
-    <Compile Include="../../Assets/Scripts/Lobby/Data/LoadoutData.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/BuildIdentity.cs" Link="Contracts/BuildIdentity.cs" />
+    <Compile Include="../../Assets/Scripts/Contracts/LoadoutShapePolicy.cs" Link="Contracts/LoadoutShapePolicy.cs" />
+    <Compile Include="../../Assets/Scripts/Contracts/LoadoutIds.cs" Link="Contracts/LoadoutIds.cs" />
+    <Compile Include="../../Assets/Scripts/Contracts/LoadoutData.cs"
              Link="Lobby/LoadoutData.cs" />
     <Compile Include="../../Assets/Scripts/Lobby/Data/PlayerProfileData.cs"
              Link="Lobby/PlayerProfileData.cs" />
@@ -226,11 +229,11 @@
       that separates "absent" from "turned everything off" live in their own
       UnityEngine-free struct - which is the part worth testing anyway.
     -->
-    <Compile Include="../../Assets/Scripts/Lobby/Data/GameSettingsData.cs"
+    <Compile Include="../../Assets/Scripts/Settings/GameSettingsData.cs"
              Link="Lobby/GameSettingsData.cs" />
-    <Compile Include="../../Assets/Scripts/Lobby/Data/InputBindings.cs"
+    <Compile Include="../../Assets/Scripts/Settings/InputBindings.cs"
              Link="Lobby/InputBindings.cs" />
-    <Compile Include="../../Assets/UI/Scripts/ControlsViewModel.cs"
+    <Compile Include="../../Assets/Scripts/Settings/ControlsViewModel.cs"
              Link="Lobby/ControlsViewModel.cs" />
 
     <!--
@@ -252,9 +255,9 @@
              Link="Backend/RankTable.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/MatchReportTypes.cs"
              Link="Backend/MatchReportTypes.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/CatalogIds.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/CatalogIds.cs"
              Link="Backend/CatalogIds.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/CatalogKeys.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/CatalogKeys.cs"
              Link="Backend/CatalogKeys.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/PlayerState.cs"
              Link="Backend/PlayerState.cs" />
@@ -262,7 +265,7 @@
              Link="Backend/PlayerStateService.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/PlayerStateLogic.cs"
              Link="Backend/PlayerStateLogic.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/ProtocolVersion.cs"
+    <Compile Include="../../Assets/Scripts/Contracts/ProtocolVersion.cs"
              Link="Backend/ProtocolVersion.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/RankedQueueService.cs"
              Link="Backend/RankedQueueService.cs" />
@@ -278,7 +281,7 @@
              Link="Backend/DisconnectHold.cs" />
     <Compile Include="../../Assets/Scripts/Backend/Shared/PresenceHeartbeat.cs"
              Link="Backend/PresenceHeartbeat.cs" />
-    <Compile Include="../../Assets/UI/Scripts/ItemTint.cs"
+    <Compile Include="../../Assets/UI/Scripts/Art/ItemTint.cs"
              Link="Lobby/ItemTint.cs" />
     <Compile Include="../../Assets/UI/Scripts/ItemFamily.cs"
              Link="Lobby/ItemFamily.cs" />

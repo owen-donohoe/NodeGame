@@ -1,3 +1,4 @@
+using NodeWar.Settings;
 using UnityEngine;
 using NodeWar.UI;
 
@@ -95,8 +96,8 @@ namespace NodeWar.Input
                     // return false. An unselectable villager is treated as empty
                     // ground rather than swallowing the tap, so tapping an enemy
                     // still clears the way it would anywhere else.
-                    NodeWar.Lobby.InputAction action = source != null
-                        ? source.ActionFor(NodeWar.Lobby.InputSlot.TapVillager) : NodeWar.Lobby.InputAction.AddRemove;
+                    NodeWar.Settings.InputAction action = source != null
+                        ? source.ActionFor(NodeWar.Settings.InputSlot.TapVillager) : NodeWar.Settings.InputAction.AddRemove;
                     if (selection != null && selection.TapVillager(target.id, action))
                     {
                         if (panel != null) panel.ClosePanel();
@@ -159,12 +160,12 @@ namespace NodeWar.Input
 
         private void HandleTwoFingerTap()
         {
-            switch (source.ActionFor(NodeWar.Lobby.InputSlot.TwoFingerTap))
+            switch (source.ActionFor(NodeWar.Settings.InputSlot.TwoFingerTap))
             {
-                case NodeWar.Lobby.InputAction.ClearSelection:
+                case NodeWar.Settings.InputAction.ClearSelection:
                     if (selection != null) selection.ClearSelection();
                     break;
-                case NodeWar.Lobby.InputAction.ReturnToCore:
+                case NodeWar.Settings.InputAction.ReturnToCore:
                     if (cameraController != null) cameraController.RecentreOnHome();
                     break;
             }
@@ -173,13 +174,13 @@ namespace NodeWar.Input
 
         private void HandleDoubleTapGround()
         {
-            switch (source.ActionFor(NodeWar.Lobby.InputSlot.DoubleTapGround))
+            switch (source.ActionFor(NodeWar.Settings.InputSlot.DoubleTapGround))
             {
-                case NodeWar.Lobby.InputAction.ReturnToCore:
+                case NodeWar.Settings.InputAction.ReturnToCore:
                     if (cameraController != null) cameraController.RecentreOnHome();
                     break;
-                case NodeWar.Lobby.InputAction.SelectAllIdle: SelectAllIdle(); break;
-                case NodeWar.Lobby.InputAction.ToggleFitDefaultZoom:
+                case NodeWar.Settings.InputAction.SelectAllIdle: SelectAllIdle(); break;
+                case NodeWar.Settings.InputAction.ToggleFitDefaultZoom:
                     if (cameraController != null) cameraController.ToggleFitDefaultZoom();
                     break;
             }
@@ -188,10 +189,10 @@ namespace NodeWar.Input
 
         private void HandleDoubleTapVillager(GestureTarget target)
         {
-            switch (source.ActionFor(NodeWar.Lobby.InputSlot.DoubleTapVillager))
+            switch (source.ActionFor(NodeWar.Settings.InputSlot.DoubleTapVillager))
             {
-                case NodeWar.Lobby.InputAction.SelectAllIdle: SelectAllIdle(); break;
-                case NodeWar.Lobby.InputAction.SelectAllOnNode:
+                case NodeWar.Settings.InputAction.SelectAllIdle: SelectAllIdle(); break;
+                case NodeWar.Settings.InputAction.SelectAllOnNode:
                     if (selection != null) selection.SelectAllOnNodeOf(target.id);
                     if (panel != null) panel.ClosePanel();
                     break;

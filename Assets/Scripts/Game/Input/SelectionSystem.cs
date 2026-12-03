@@ -1,3 +1,4 @@
+using NodeWar.Settings;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using NodeWar.Simulation;
@@ -105,7 +106,7 @@ namespace NodeWar.Input
             return true;
         }
 
-        public bool TapVillager(int villagerID, NodeWar.Lobby.InputAction action)
+        public bool TapVillager(int villagerID, NodeWar.Settings.InputAction action)
         {
             if (!IsSelectable(villagerID)) return false;
             SelectionRules.TapVillager(selectedVillagerIDs, villagerID, action);

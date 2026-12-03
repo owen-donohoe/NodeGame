@@ -4,6 +4,7 @@ using NodeWar.View;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
+using NodeWar.Settings;
 
 namespace NodeWar.Core
 {
@@ -257,7 +258,7 @@ namespace NodeWar.Core
         private void HandleDragInput()
         {
             if (isDraftMode) return;
-            if (gestureSource != null && !gestureSource.IsEnabled(NodeWar.Lobby.InputSlot.MiddleDrag))
+            if (gestureSource != null && !gestureSource.IsEnabled(NodeWar.Settings.InputSlot.MiddleDrag))
             {
                 isDragging = false;
                 return;
@@ -325,7 +326,7 @@ namespace NodeWar.Core
         private void HandleDraftScroll()
         {
             if (!isDraftMode) return;
-            if (gestureSource != null && !gestureSource.IsEnabled(NodeWar.Lobby.InputSlot.ScrollWheel)) return;
+            if (gestureSource != null && !gestureSource.IsEnabled(NodeWar.Settings.InputSlot.ScrollWheel)) return;
 
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
@@ -369,7 +370,7 @@ namespace NodeWar.Core
             // The draft has its own clamp, so its scroll is handled by
             // HandleDraftScroll. Reading it here too would apply every notch twice.
             if (isDraftMode) return;
-            if (gestureSource != null && !gestureSource.IsEnabled(NodeWar.Lobby.InputSlot.ScrollWheel)) return;
+            if (gestureSource != null && !gestureSource.IsEnabled(NodeWar.Settings.InputSlot.ScrollWheel)) return;
 
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
@@ -569,7 +570,7 @@ namespace NodeWar.Core
             }
         }
 
-        public void ApplyInputSettings(NodeWar.Lobby.GameSettingsData settings)
+        public void ApplyInputSettings(NodeWar.Settings.GameSettingsData settings)
         {
             if (gestureSource != null) gestureSource.ApplySettings(settings);
         }

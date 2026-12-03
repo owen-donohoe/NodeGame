@@ -1,4 +1,5 @@
 {
     "name": "NodeWar.Backend.Shared",
+    "references": ["NodeWar.Contracts", "NodeWar.Simulation"],
     "noEngineReferences": true
 }

@@ -2,6 +2,7 @@ using System.Linq;
 using NodeWar.Lobby;
 using NodeWar.Network;
 using NUnit.Framework;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby.Tests
 {

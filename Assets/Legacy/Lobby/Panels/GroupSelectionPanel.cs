@@ -3,6 +3,7 @@ using UnityEngine.Serialization;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {

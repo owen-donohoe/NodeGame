@@ -1,8 +1,9 @@
 using UnityEngine;
 using NodeWar.Network;
 using NodeWar.Lobby;
+using NodeWar.Contracts;
 
-namespace NodeWar.Core
+namespace NodeWar.Network
 {
     /// <summary>
     /// Persists across scenes via DontDestroyOnLoad.

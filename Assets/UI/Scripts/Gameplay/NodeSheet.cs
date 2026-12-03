@@ -3,6 +3,7 @@ using UnityEngine.UIElements;
 using NodeWar.Simulation;
 using NodeWar.Input;
 using NodeWar.Lobby;
+using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
@@ -73,7 +74,7 @@ namespace NodeWar.UI
 
         private SimulationState state;
         private InputBuffer input;
-        private NodeWar.Core.ITickProvider ticks;
+        private NodeWar.Contracts.ITickProvider ticks;
         private GameBalanceData balance;
 
         private NodeSheetContent current;
@@ -177,7 +178,7 @@ namespace NodeWar.UI
         }
 
         public void Bind(SimulationState simulationState, InputBuffer inputBuffer,
-                         NodeWar.Core.ITickProvider tickProvider, GameBalanceData balanceData)
+                         NodeWar.Contracts.ITickProvider tickProvider, GameBalanceData balanceData)
         {
             state = simulationState;
             input = inputBuffer;

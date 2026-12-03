@@ -1,6 +1,7 @@
 using UnityEngine;
 using NodeWar.Config;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 
 namespace NodeWar.Network
 {

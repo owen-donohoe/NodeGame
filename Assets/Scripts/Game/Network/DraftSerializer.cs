@@ -1,3 +1,4 @@
+using NodeWar.Contracts;
 namespace NodeWar.Network
 {
     /// <summary>
@@ -143,11 +144,11 @@ namespace NodeWar.Network
         /// like "suit_warrior", and an over-long one is clamped rather than
         /// allowed to corrupt the offset of everything after it.
         /// </summary>
-        public static byte[] SerializeDraftLoadout(int playerID, NodeWar.Lobby.LoadoutData loadout)
+        public static byte[] SerializeDraftLoadout(int playerID, NodeWar.Contracts.LoadoutData loadout)
         {
             // Normalize first, so a default-constructed or foreign-shaped
             // loadout still produces a well-formed packet.
-            loadout = NodeWar.Lobby.LoadoutData.Normalized(loadout);
+            loadout = NodeWar.Contracts.LoadoutData.Normalized(loadout);
 
             byte[][] suitBytes = EncodeAll(loadout.suitIDs);
             byte[][] nodeBytes = EncodeAll(loadout.districtIDs);
@@ -175,13 +176,13 @@ namespace NodeWar.Network
         }
 
         public static void DeserializeDraftLoadout(byte[] data,
-            out int playerID, out NodeWar.Lobby.LoadoutData loadout)
+            out int playerID, out NodeWar.Contracts.LoadoutData loadout)
         {
             if (!HasValidLoadoutLayout(data)) throw new System.FormatException("Malformed draft loadout.");
             int offset = 1; // skip type byte
             playerID = ReadInt(data, ref offset);
 
-            loadout = new NodeWar.Lobby.LoadoutData
+            loadout = new NodeWar.Contracts.LoadoutData
             {
                 suitIDs = ReadStringArray(data, ref offset),
                 districtIDs = ReadStringArray(data, ref offset),
@@ -197,7 +198,7 @@ namespace NodeWar.Network
                     throw new System.FormatException("Inactive loadout district.");
             }
             // Preserve the validated opponent mode, regardless of the local rank.
-            loadout = NodeWar.Lobby.LoadoutData.Normalized(loadout);
+            loadout = NodeWar.Contracts.LoadoutData.Normalized(loadout);
         }
 
         /// <summary>
@@ -208,7 +209,7 @@ namespace NodeWar.Network
         /// the writer, so a new section cannot be added to one and not the other.
         /// </summary>
         public static bool TryDeserializeDraftLoadout(byte[] data,
-            out int playerID, out NodeWar.Lobby.LoadoutData loadout)
+            out int playerID, out NodeWar.Contracts.LoadoutData loadout)
         {
             playerID = -1;
             loadout = default;

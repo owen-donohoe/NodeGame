@@ -1,5 +1,5 @@
 using NodeWar.Simulation;
-using NodeWar.Core;
+using NodeWar.Contracts;
 
 namespace NodeWar.Network
 {
@@ -17,26 +17,6 @@ namespace NodeWar.Network
         HandshakeReject = 9,
         MatchSetup = 10,
         MatchSetupAck = 11
-    }
-
-    /// <summary>
-    /// What a build is, for deciding whether two builds may play each other.
-    /// See <see cref="InputSerializer.ProtocolVersion"/>,
-    /// <see cref="NodeWar.Simulation.SimulationVersion"/> and
-    /// <see cref="NodeWar.Simulation.BalanceHasher"/>.
-    /// </summary>
-    public struct BuildIdentity
-    {
-        public ushort protocol;
-        public ushort sim;
-        public int content;
-
-        public BuildIdentity(ushort protocol, ushort sim, int content)
-        {
-            this.protocol = protocol;
-            this.sim = sim;
-            this.content = content;
-        }
     }
 
     public enum HandshakeVerdict
@@ -95,7 +75,7 @@ namespace NodeWar.Network
         /// 2: DraftLoadout carries era tables and skin IDs.
         /// 4: TickInput carries senderDelay and requestedDelay (adaptive input delay).
         /// </summary>
-        public const ushort ProtocolVersion = NodeWar.Backend.ProtocolVersion.Current;
+        public const ushort ProtocolVersion = NodeWar.Contracts.ProtocolVersion.Current;
 
         // Keep in step with GameCommand; a change here is a ProtocolVersion bump.
         private const int BYTES_PER_COMMAND = 24;

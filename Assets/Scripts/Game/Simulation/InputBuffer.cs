@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace NodeWar.Simulation
 {
-    public class InputBuffer
+    public sealed class InputBuffer : ICommandSink
     {
         private List<GameCommand> pendingCommands;
 

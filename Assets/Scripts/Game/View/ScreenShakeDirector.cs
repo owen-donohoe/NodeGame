@@ -1,5 +1,6 @@
 using NodeWar.Simulation;
 using UnityEngine;
+using NodeWar.Contracts;
 
 namespace NodeWar.View
 {
@@ -41,14 +42,14 @@ namespace NodeWar.View
     public sealed class ScreenShakeDirector : System.IDisposable
     {
         private readonly SimulationState state;
-        private readonly NodeWar.Core.ITickProvider tickProvider;
+        private readonly NodeWar.Contracts.ITickProvider tickProvider;
         private readonly ScreenShakeSettings settings;
         private readonly System.Func<int> localPlayer;
         private readonly System.Action<float, float> shake;
 
         private bool gameOverShaken;
 
-        public ScreenShakeDirector(SimulationState state, NodeWar.Core.ITickProvider tickProvider,
+        public ScreenShakeDirector(SimulationState state, NodeWar.Contracts.ITickProvider tickProvider,
                                    ScreenShakeSettings settings, System.Func<int> localPlayer,
                                    System.Action<float, float> shake)
         {

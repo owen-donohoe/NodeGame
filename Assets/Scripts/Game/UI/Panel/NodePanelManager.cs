@@ -8,6 +8,7 @@ using NodeWar.Input;
 using NodeWar.Debugging;
 using NodeWar.View;
 using UnityEngine.UI;
+using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
@@ -64,7 +65,7 @@ namespace NodeWar.UI
         private InputBuffer inputBuffer;
         private SelectionSystem selectionSystem;
         private DebugPlayerSwitch debugPlayerSwitch;
-        private NodeWar.Core.ITickProvider tickProvider;
+        private NodeWar.Contracts.ITickProvider tickProvider;
         private GameBalanceData balance;
 
         private int currentNodeID = -1;
@@ -81,7 +82,7 @@ namespace NodeWar.UI
 
         public void Initialize(SimulationState state, InputBuffer buffer,
                                 SelectionSystem selection, DebugPlayerSwitch debugSwitch,
-                                 NodeWar.Core.ITickProvider provider,
+                                 NodeWar.Contracts.ITickProvider provider,
                                  GameBalanceData balanceData)
         {
             simState = state;

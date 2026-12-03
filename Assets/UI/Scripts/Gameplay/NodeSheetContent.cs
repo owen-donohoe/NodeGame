@@ -3,6 +3,7 @@ using UnityEngine.UIElements;
 using NodeWar.Simulation;
 using NodeWar.Input;
 using NodeWar.Lobby;
+using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
@@ -47,7 +48,7 @@ namespace NodeWar.UI
 
         protected SimulationState State { get; private set; }
         protected InputBuffer Input { get; private set; }
-        protected NodeWar.Core.ITickProvider Ticks { get; private set; }
+        protected NodeWar.Contracts.ITickProvider Ticks { get; private set; }
         protected GameBalanceData Balance { get; private set; }
 
         /// <summary>The sheet's action bar. Build the main control into it in OnBind.</summary>
@@ -82,7 +83,7 @@ namespace NodeWar.UI
         }
 
         public void Bind(SimulationState state, InputBuffer input,
-                         NodeWar.Core.ITickProvider ticks, GameBalanceData balance,
+                         NodeWar.Contracts.ITickProvider ticks, GameBalanceData balance,
                          int nodeID, int controlledPID, VisualElement actions)
         {
             State = state;

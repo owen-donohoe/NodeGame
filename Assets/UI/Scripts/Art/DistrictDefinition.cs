@@ -1,3 +1,4 @@
+using NodeWar.Contracts;
 using UnityEngine;
 using UnityEngine.Serialization;
 

@@ -1,4 +1,5 @@
 using NodeWar.Backend;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {

@@ -22,7 +22,12 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="../../../Assets/Scripts/Lobby/Data/LoadoutTypes.cs" Link="Lobby/LoadoutTypes.cs" />
-    <Compile Include="../../../Assets/Scripts/Lobby/Data/LoadoutData.cs" Link="Lobby/LoadoutData.cs" />
+    <Compile Include="../../../Assets/Scripts/Contracts/LoadoutShapePolicy.cs" Link="Contracts/LoadoutShapePolicy.cs" />
+    <Compile Include="../../../Assets/Scripts/Contracts/LoadoutIds.cs" Link="Contracts/LoadoutIds.cs" />
+    <Compile Include="../../../Assets/Scripts/Contracts/CatalogKeys.cs" Link="Contracts/CatalogKeys.cs" />
+    <Compile Include="../../../Assets/Scripts/Contracts/CatalogIds.cs" Link="Contracts/CatalogIds.cs" />
+    <Compile Include="../../../Assets/Scripts/Contracts/ProtocolVersion.cs" Link="Contracts/ProtocolVersion.cs" />
+    <Compile Include="../../../Assets/Scripts/Contracts/LoadoutData.cs" Link="Lobby/LoadoutData.cs" />
     <EmbeddedResource Include="Catalog/catalog.json" LogicalName="NodeWarCloud.Catalog.catalog.json" />
     <EmbeddedResource Include="Admin/admins.json" LogicalName="NodeWarCloud.Admin.admins.json" />
     <EmbeddedResource Include="Admin/blocked-names.txt" LogicalName="NodeWarCloud.Admin.blocked-names.txt" />

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using NodeWar.Simulation;
 using NodeWar.Input;
+using NodeWar.Contracts;
 
 namespace NodeWar.View
 {
@@ -53,7 +54,7 @@ namespace NodeWar.View
         private float spriteWidth;
         private VillagerFlash flash;
 
-        private NodeWar.Core.ITickProvider tickProvider;
+        private NodeWar.Contracts.ITickProvider tickProvider;
         private NodeWar.View.VillagerPositioner[] villagerPositioners;
 
         /// <summary>Current world bounds of sprite art after facing; excludes health UI and breach lines.</summary>
@@ -118,7 +119,7 @@ namespace NodeWar.View
             UpdateVisuals();
         }
 
-        public void SetTickProvider(NodeWar.Core.ITickProvider provider)
+        public void SetTickProvider(NodeWar.Contracts.ITickProvider provider)
         {
             if (ReferenceEquals(tickProvider, provider)) return;
             if (tickProvider != null) tickProvider.TickSimulated -= OnTickSimulated;

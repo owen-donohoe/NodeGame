@@ -1,3 +1,4 @@
+using NodeWar.Contracts;
 using NodeWar.Lobby;
 using NUnit.Framework;
 

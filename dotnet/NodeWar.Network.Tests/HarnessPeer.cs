@@ -112,7 +112,7 @@ namespace NodeWar.Network.Tests
         public void Frame(double now, double frameInterval)
         {
             double dt = now - LastFrameAt;
-            Core.Update((float)now, (float)now, (float)dt, (float)dt);
+            Core.Advance((float)now, (float)now, (float)dt, (float)dt);
             Core.Flush();
             LastFrameAt = now;
             NextFrameAt = now + frameInterval;

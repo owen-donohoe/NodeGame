@@ -12,6 +12,7 @@ using Unity.Services.Relay.Models;
 using Unity.Networking.Transport;
 using Unity.Networking.Transport.Relay;
 using Unity.Collections;
+using NodeWar.Contracts;
 
 namespace NodeWar.Network
 {

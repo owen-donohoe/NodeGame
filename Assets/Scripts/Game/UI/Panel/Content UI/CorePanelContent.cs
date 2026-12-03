@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using NodeWar.Simulation;
 using System.Collections.Generic;
+using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
@@ -19,7 +20,7 @@ namespace NodeWar.UI
         [SerializeField] private GameObject respawnEntryPrefab;
 
         private SimulationState simState;
-        private NodeWar.Core.ITickProvider tickProvider;
+        private NodeWar.Contracts.ITickProvider tickProvider;
         private InputBuffer inputBuffer;
         private GameBalanceData balance;
         private int nodeID;
@@ -31,7 +32,7 @@ namespace NodeWar.UI
 
         private bool isOwned;
 
-        public void Initialize(SimulationState state, NodeWar.Core.ITickProvider provider,
+        public void Initialize(SimulationState state, NodeWar.Contracts.ITickProvider provider,
                                 InputBuffer buffer, GameBalanceData balanceData, int node, int pid, bool owned)
         {
             simState = state;
