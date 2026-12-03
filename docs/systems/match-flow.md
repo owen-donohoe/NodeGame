@@ -4,7 +4,7 @@ summary: Composes one match: lifecycle, tick driver choice, presentation wiring,
 sources:
   - Assets/Scripts/Game/Core/
   - Assets/Scripts/Game/Debug/
-verified: e4776c89
+verified: a80ea982
 ---
 
 # Match flow
