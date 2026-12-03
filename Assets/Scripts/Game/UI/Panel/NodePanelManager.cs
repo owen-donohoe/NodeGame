@@ -16,7 +16,7 @@ namespace NodeWar.UI
     /// Controls the sliding node panel. Opens on left-click of owned/enemy node
     /// (no villagers selected). Populates content based on district type.
     /// </summary>
-    public class NodePanelManager : MonoBehaviour
+    public class NodePanelManager : MonoBehaviour, NodeWar.Input.INodeInspector, NodeWar.Input.INodeInspectionSource
     {
         [Header("Panel References")]
         [SerializeField] private RectTransform panelRect;

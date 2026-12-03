@@ -23,6 +23,13 @@ namespace NodeWar.Network
     /// </summary>
     public class NetworkManager : MonoBehaviour
     {
+        private NodeWar.Contracts.INetworkServices services;
+
+        public void UseServices(NodeWar.Contracts.INetworkServices networkServices)
+        {
+            services = networkServices ?? throw new System.ArgumentNullException(nameof(networkServices));
+        }
+
         public const int DEFAULT_PORT = 7777;
 
         private UdpClient udpClient;

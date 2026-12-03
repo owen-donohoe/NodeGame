@@ -117,21 +117,39 @@ implementer, consumers and wiring exactly as listed there.
 
 Owned paths are in the inventory's **Stream split** table, and they are disjoint.
 
+Already true on `refactor/modules` when the streams start (the seams):
+- `PlayerProfile` implements S and L.
+- `NodePanelManager` implements N and `INodeInspectionSource`.
+- `DebugPlayerSwitch` implements V.
+- `DraftManager` implements D.
+- `BoardTerrainView` implements W.
+- `CameraController` implements C.
+- `LocalBuildIdentitySource` (in `Game/Network/`) provides I.
+- `NetworkManager.UseServices(INetworkServices)` is the injection point for R.
+
 What each stream may do:
-- Edit only the paths it owns.
-- When it moves a file, update the lines in any `dotnet/*.csproj` that link that
-  file. Those lines are the only edits it may make outside its owned paths.
+- Edit only the paths it owns. There are two exceptions:
+  - **csproj links:** when it moves a file, it updates the lines in
+    `dotnet/*.csproj` that link that file.
+  - **Composition call sites:** in `Game/Core/GameManager.cs`,
+    `Lobby/LobbyManager.cs`, `Assets/UI/Scripts/LobbyUIController.cs`,
+    `Assets/UI/Scripts/MatchLauncher*.cs` and `Lobby/Stage/LobbyStage.cs`, it
+    edits only the lines that construct, initialize or bind its own classes or
+    adapters. No other edits, no reordering, no cleanup in those files.
 - Implement and consume the frozen interfaces assigned to it.
-- Create the asmdefs for the assemblies it owns, once their edges are clean.
-- Run the quality pass from `docs/roles/engineer.md` on the files it owns.
+- Create an asmdef only when every assembly it references already exists as an
+  asmdef on `refactor/modules`. Otherwise it leaves the edges clean and integration
+  creates the asmdef.
+- Run the quality pass from `docs/roles/engineer.md` on the files it owns. The
+  composition files are excluded until integration.
 - Set the Status of the cards it owns to what is now true.
 
 | Stream | Branch | Delivers |
 |---|---|---|
-| A Net | `refactor/modules-net` | `NodeWar.Net` (pure) and `NodeWar.Net.Unity`; `NetworkManager` uses R; `LocalBuildIdentitySource` provides I |
-| B Input and View | `refactor/modules-input-view` | View implements P, C and W. Input consumes P, C, N and S. View and Water consume S. `NodeWar.Input`, `NodeWar.View.Water` and `NodeWar.View` asmdefs. `Selection/` and `Worldspace/` move under View. |
-| C Lobby, Backend, UI art | `refactor/modules-lobby-backend` | `PlayerProfile` provides S and L; the Backend adapters provide R and use I and L. Lobby composition wires them. `NodeWar.Backend`, its Editor assembly, and the UIArt contents. |
-| D Session and match UI | `refactor/modules-session` | `NodePanelManager` implements N; `DraftManager` implements D; `DebugPlayerSwitch` provides V. Session wires every stream's interfaces. `MatchPresentationData` replaces the UI's Backend reads. `GameManager` keeps its class, file and serialized fields. |
+| A Net | `refactor/modules-net` | Unity-only files moved to `Game/Network/Unity/` (including `LocalBuildIdentitySource`). `NetworkManager` uses R from `UseServices` and has no Backend reference. The `NodeWar.Net` (pure) and `NodeWar.Net.Unity` asmdefs. |
+| B Input and View | `refactor/modules-input-view` | New View adapters implement P (`WorldPicking`, `OrderFeedback`). Input consumes P, C, N and S, and drops every View, Core and Lobby reference. View and Water consume S; Water uses W, and `GraphicsTierRenderer` moves into Water. `Selection/` and `Worldspace/` move under View. The `NodeWar.Input` and `NodeWar.View.Water` asmdefs; the View asmdef waits for UIArt. B wires its adapters at the `GameManager` call sites. |
+| C Lobby, Backend, UI art | `refactor/modules-lobby-backend` | The R adapter in Backend, injected with `UseServices` at the Lobby call sites. `UgsRankedQueueService` uses I. `BackendServices` uses L. The Lobby water stage supplies an always-ready W. `LobbyMotion` no longer reaches `LobbyPageID`, so UIArt is clean. The `NodeWar.Backend`, Backend Editor and `NodeWar.UIArt` asmdefs. Lobby edges are clean; its asmdef waits for integration. |
+| D Match UI | `refactor/modules-session` | Match UI uses N, D, V and the relocated presenters, and has no Core, Debug, Lobby or Backend reference. `MatchPresentationData` replaces the UI's Backend reads. `MatchSettingsPanel` uses S. D wires its own classes at the `GameManager` call sites. The `GameManager` to `MatchSession` extraction is an integration step. |
 
 ## Escalation protocol
 
@@ -150,8 +168,8 @@ What each stream may do:
 ## Integration (orchestrator)
 
 1. Merge the streams in the order A, B, C, D, running both gates after each.
-2. Move bots to `Game/Bots/` (`NodeWar.Bots`).
-3. Add the `MatchUI`, `Session` and `DebugTools` asmdefs.
+2. Extract `MatchSession` from `GameManager` (one Sol engineer, after the streams merge). Move bots to `Game/Bots/` (`NodeWar.Bots`).
+3. Add the remaining asmdefs: `View`, `Lobby` (and its Legacy asmref), `MatchUI`, `Session`, `DebugTools`.
 4. Switch the `dotnet/` csprojs to folder globs.
 5. Retire this file and the inventory, and update `docs/map.md` and the card
    Statuses.

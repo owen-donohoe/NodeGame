@@ -26,7 +26,7 @@ namespace NodeWar.Core
     /// and pinch zoom published by PointerGestureSource drive the same two
     /// operations on touch, and are the primary interface the project targets.
     /// </summary>
-    public class CameraController : MonoBehaviour
+    public class CameraController : MonoBehaviour, NodeWar.Input.ICameraGestures
     {
         [Header("Board Config")]
         [SerializeField] private BoardConfig boardConfig;

@@ -19,7 +19,7 @@ namespace NodeWar.View
     /// Code-only on purpose. Real terrain art and prefab wiring replace the fallback shapes
     /// later; this view stays the owner of what is highlighted.
     /// </summary>
-    public sealed class BoardTerrainView : MonoBehaviour
+    public sealed class BoardTerrainView : MonoBehaviour, IShoreReadiness
     {
         private static readonly Color LandColor = new Color(0.38f, 0.43f, 0.29f, 1f);
         private static readonly Color LegalTint = new Color(0.30f, 0.90f, 0.45f, 0.38f);

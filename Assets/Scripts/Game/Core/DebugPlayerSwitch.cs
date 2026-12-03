@@ -4,7 +4,7 @@ using NodeWar.Input;
 
 namespace NodeWar.Debugging
 {
-    public class DebugPlayerSwitch : MonoBehaviour
+    public class DebugPlayerSwitch : MonoBehaviour, NodeWar.Contracts.IControlledPlayerSource
     {
         private SelectionSystem selectionSystem;
         private CommandSystem commandSystem;
