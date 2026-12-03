@@ -29,7 +29,7 @@ this file; if they disagree, fix one of them.
 
 - **Panel language.** Every panel follows one recipe: parchment fill, 2 px outline, a thicker
   bottom edge as the only shadow, three edge colours and one outline level. The visual contract
-  is `docs/design-history/panel-language.html`; the build rules are the `game-ui` skill.
+  is `docs/ui/panel-language.html`; the build rules are the `game-ui` skill.
 - **Icons.** Phosphor Bold, tinted ink on paper and paper on dark buttons.
 - **Colour.** Warm parchment and earth: cream and tan papers, ink brown, muted greens, a
   warm gold for the main action, and a red only for urgent marks (badges, Spectate, VS).

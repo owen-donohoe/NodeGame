@@ -1,46 +1,43 @@
 ---
 system: example
-summary: One line, at most 140 characters. What this system is for, not how it works.
+summary: One line, at most 140 characters. What this module is for.
 sources:
   - Assets/Scripts/Example/
 verified: 0000000
 ---
-<!-- Copy this file to <system>.md. Budget: 1,100 words for the body, enforced by
-     scripts/doc-budget.ps1. Keep the headings, in this order; write "None." under one
-     that has nothing to say. Present tense, what is true now. No dates, PR numbers,
-     line numbers or history: git and Notion hold those. Name types and files only
-     where a reader must find them; the code is the detail. -->
+<!-- Copy to <system>.md. Budget: 700 words for the body (scripts/doc-budget.ps1).
+     Keep these headings in this order; write "None." under an empty one. Present
+     tense. No dates, PR numbers, line numbers or history. Name a neighbour by its
+     card name in backticks so scripts/context.ps1 can route to it. -->
 
 # Example
 
 ## Purpose
-Two to four lines: why this system exists and what would break without it.
+One or two lines: what this module does and what breaks without it.
 
-## Interface
-What other systems may call, read or subscribe to, and what this system produces.
-Entry points, events, data shapes, by type name. A neighbour should be able to use
-this system correctly from this section alone.
+## Owns
+- Paths this module owns, and its assembly (or "Assembly-CSharp until <stream>").
 
-## Connects to
-- `other-system`: what passes between them, which way, through which type.
+## Inputs
+- `Type` from `producer-card`: what arrives, and the precondition this module may
+  assume. A violated precondition is a bug in the producer: throw, do not repair.
+
+## Outputs
+- `Type` to `consumer-card`: what leaves, and what this module guarantees about it.
+
+## Files
+- `File.cs`: responsibility, one line. List every file another module touches;
+  group internal files by folder.
 
 ## Invariants
-Rules that must hold. Each one is a thing a change could break.
+- Rules a change could break. One line each.
 
-## How it works
-The mechanism, condensed: the flow a reader needs to predict behaviour without
-opening the code.
-
-## Decisions
-- Why it is this way, and the alternative that was rejected. One line each.
+## Status
+- Done: what exists and works now.
+- Expected: the next change, naming its wave or stream in `docs/restructure.md`.
 
 ## Pressure points
-Known debt, scaling limits, and places where a different architecture would pay
-off. This is where an orchestrator looks before building on top of the system.
-
-## Change recipes
-- The common changes, as steps: "add a page", "add a command". Name what must
-  change together.
+At most three lines: known debt or limits a planner must see.
 
 ## Tests
-Which test projects or suites guard this system, and what they do not cover.
+Which projects or suites guard this module, and what they cannot see.

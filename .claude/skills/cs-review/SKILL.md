@@ -1,89 +1,65 @@
 ---
 name: cs-review
-description: Layer-compliance and convention review to run before committing any significant C# change. Use when reviewing a diff for boundary, layering and convention problems.
+description: Boundary, code-standard and post-review check to run on any significant C# diff before it merges. Use when reviewing an engineer's branch or your own diff.
 ---
 
 # cs-review
 
-## When to use
-Before committing any significant C# change.
-Invoke explicitly: "run cs-review on the changes in this session."
+Run this on a diff, not on the whole codebase. Read every changed file in full,
+plus the cards of the modules it touches. Report each section as PASS, FAIL or N/A.
+For each FAIL, give the file, the problem and a one-line fix.
 
-## Procedure
-Read all files modified in this session, then check:
+## 1. Ownership and boundaries
+- Every changed path is owned by this branch (`docs/restructure.md` while the
+  restructure runs). The only allowed exception is `dotnet/*.csproj` link lines
+  for moved files.
+- Every `using` and asmdef reference is allowed by **Allowed references** in
+  `docs/map.md`. Look for code that dodges an asmdef through Assembly-CSharp.
+- Every frozen contract in `docs/restructure.md` is unchanged.
+- Presentation (`Game/View`, `Game/UI`, `Assets/UI`, `Assets/Legacy`) never writes
+  `SimulationState` and never calls `CommandProcessor` or `GameSimulation`. UI
+  prices and eligibility call the simulation's own read-only helpers rather than
+  restating the rule.
+- Net holds no game rules. Backend keeps rating, inventory and settlement
+  server-owned. `Backend/Shared` and other pure assemblies stay UnityEngine-free.
 
-1. Architecture compliance
-   - Does each file respect its layer's ownership rules?
-   - Does anything in Simulation/ reference UnityEngine?
-   - Does any presentation code write to SimulationState, or call
-     GameSimulation or CommandProcessor? Check all three trees, not
-     just the layer named UI: Assets/Scripts/Game/{View,UI}/,
-     Assets/UI/ (UI Toolkit), and Assets/Legacy/. Read-only command/cost
-     helpers are allowed. The documented local playtest SetBalance exception
-     must stay Editor/development-only, non-networked and state-write-free,
-     installing a copy and warning about the changed hash/replay eligibility.
-   - Does every gameplay GameCommand sent from presentation code go through
-     InputBuffer with issuedOnTick stamped?
-   - Does anything in Network/ contain game logic?
-   - Do Backend/ and dotnet/NodeWarCloud/ keep rated progression,
-     inventory and match settlement server-owned, with client UI using
-     the async service contracts and returned state?
-   - Does the pre-draft setup (MatchSetup, MatchSetupAck, SetupAgreement) only
-     carry and compare map ID, board hash and versions, with the board itself
-     coming from the shipped PremadeMaps.Catalog rather than the wire?
-   - Does a UI price or eligibility call the simulation's own helper
-     (NodeActionRules, BankRules, CountInfirmaryWorkers) rather than restate the rule?
-   - Do saved-data conversions for retired districts stay in Backend/Shared
-     DistrictMigration, with the runtime and wire accepting only active
-     DistrictRoster types and no aliases?
-   - Does Backend/Shared/ remain UnityEngine-free so the same DTOs,
-     rules and service contracts compile into Cloud Code?
-   - Does MatchLog/ preserve applied command order and replay through MatchFactory,
-     CommandProcessor and GameSimulation rather than duplicate their
-     rules? Does the Cloud Code referee serialize replays that share
-     simulation statics?
+## 2. Code standard (`docs/roles/engineer.md`)
+- **Fail hard.** Required collaborators are checked once, at construction, and
+  the check throws. Flag every remaining `if (x != null)` around a required
+  dependency, and every silent default.
+- **Untrusted edges only.** Packets, Cloud payloads and player commands are
+  validated and rejected deterministically. Nothing throws inside a tick.
+- **Comments.** Flag comments that restate code, narrate history, or duplicate a
+  card. Flag XML docs on internals.
+- **Data structures.** Check:
+  - arrays indexed by ID in the model;
+  - no LINQ, closures or allocations in `Update` or tick paths;
+  - no `Dictionary` or `HashSet` iteration in `Simulation/`;
+  - total-order comparators.
+- **Surface.** Nothing public that no card's Outputs lists.
 
-2. Single-file principle
-   - Are SerializeField variables in the same file as their 
-     MonoBehaviour?
-   - Was a class split into separate files without strong reason?
+## 3. Post-review: what should not be in the diff
+- **Rewritten:** new code that duplicates an existing helper. Name the helper.
+- **Duplicated:** the same logic twice within the diff, or alongside unchanged
+  code.
+- **Irrelevant:** code with no consumer, abstractions with one implementation and
+  no test or replacement need, and speculative parameters.
+- **Out of scope:** changes the brief did not ask for.
 
-3. Unity lifecycle
-   - Any expensive operations in Update() that belong in a 
-     slower callback?
-   - Any FindObjectOfType or GetComponent calls in Update()?
-   - Any Awake() code that depends on another object's Awake() 
-     having run first?
+## 4. Unity
+- `[SerializeField]` fields stay in their MonoBehaviour's file.
+- Scene- or prefab-referenced classes keep their name, file and GUID. Moves use
+  `git mv` with the `.meta` file.
+- No `GetComponent` or `Find*` calls in `Update`. No `Awake` that depends on
+  another object's `Awake` order.
+- No field rename that breaks serialized data.
 
-4. Serialization risks
-   - Any SerializeField added to a class that is instantiated 
-     at runtime rather than placed in the scene?
-   - Any field rename that would break existing serialized data?
+## 5. Simulation and wire (only if they changed)
+- Run the `determinism-guard` skill.
+- A new state field is in the hasher and `CopyFrom`.
+- A new command has a `CommandProcessor` case and an `InputSerializer` change.
+- Wire changes bump `ProtocolVersion`; rule changes bump `SimulationVersion`.
 
-5. Unnecessary complexity
-   - Any abstraction added before it is needed?
-   - Any interface with one implementation and no concrete testing or
-     replacement need? IRankedQueueView is an intentional presentation
-     seam even with one shipped view.
-   - Any generic type parameter that adds complexity without 
-     clear benefit?
-
-6. Conventions
-   - New SimulationState fields added to SimulationStateHasher and CopyFrom,
-     with their explicit neutral defaults initialized by MatchFactory?
-   - New CommandType has a CommandProcessor case (Recruit, SetAutoRecruit, ForgeMinion and Collect
-     validate through NodeActionRules or BankRules, which presentation may call read-only)?
-   - GameCommand struct and InputSerializer updated together?
-   - Wire layout or incompatible match-setup changes (current protocol is 6) bump ProtocolVersion.Current in
-     Backend/Shared/ProtocolVersion.cs, which InputSerializer.ProtocolVersion aliases?
-   - Simulation behavior changes bump SimulationVersion.Current, with
-     balance-only edits tracked by the content hash?
-     Current and the sanctioned baseline pin are 4. E1 removed unconditional
-     structure terms, retaining the leg clock and adding zero-neutral district
-     health: fingerprints 2084609368 and -1780012649. E4 does not move them.
-
-## Output format
-Report each category as PASS, FAIL, or N/A.
-For any FAIL: file, line, problem, one-line suggested fix.
-End with a list of required changes before commit and 
-a list of optional improvements.
+## Output
+List the sections with their verdicts, then the required changes before merge,
+then optional improvements.

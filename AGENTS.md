@@ -1,29 +1,28 @@
-# Node War — Agent Instructions (Codex)
+# Node War: agent instructions (Codex)
 
-1v1 real-time strategy on a node graph. Unity 6, namespace `NodeWar`.
-Deterministic lockstep peer-to-peer matches with a Unity Gaming Services backend.
+Real-time strategy, Unity 6, namespace `NodeWar`. Deterministic lockstep
+peer-to-peer matches with a Unity Gaming Services backend. `CLAUDE.md` is the source
+of truth for project rules; if the two disagree, follow `CLAUDE.md` and report it.
 
-`CLAUDE.md` is the source of truth for project-wide rules; this file carries the
-part a Codex agent needs on every turn. If the two disagree, follow `CLAUDE.md`
-and report the difference.
+## You are an engineer
 
-## You are usually an engineer
-
-Read `docs/roles/engineer.md` once at the start of a task. It says how to use a
-brief, how to stay in scope, how to commit, and what to report.
+Read `docs/roles/engineer.md` before starting. It covers:
+- owned paths and the escalation protocol (`BLOCKED:`);
+- the code standard: fail hard, validate only at untrusted edges, comments say why,
+  deliberate data structures, reuse first;
+- the self-review, verification and report.
 
 ## Loading context
 
-- Your brief names the systems in scope. Get their context with
-  `powershell -File scripts/context.ps1 -Systems <a>,<b>`: full cards for those
-  systems, their neighbours by interface only. That is the whole context.
-- Need something outside it? Say so in your report instead of exploring. Cost is
-  turns times context.
-- `docs/map.md` shows how all systems connect; you rarely need it.
+- Your brief names the modules in scope:
+  `powershell -File scripts/context.ps1 -Systems <a>,<b>` prints their cards in full,
+  plus each neighbour's Purpose, Inputs and Outputs. That is the whole context.
+- Restructure work: `docs/restructure.md` holds the frozen contracts and who owns
+  which paths.
+- Need something else? Escalate; do not explore.
 
-## Simulation Boundary — Non-Negotiable
+## Simulation boundary (non-negotiable)
 
-Both peers run identical simulation from identical inputs; any violation desyncs.
 Full contract: `docs/contracts/determinism.md`.
 
 <!-- boundary:start -->
@@ -47,16 +46,14 @@ Full contract: `docs/contracts/determinism.md`.
 
 ## Checking your work
 
-- `dotnet test dotnet/NodeWar.sln`. Per-project counts: `docs/skills/run-dotnet-tests.md`.
-- `scripts/compile-check.ps1` type-checks Unity-side code. In a fresh worktree it
-  needs the Unity assemblies first, once, from the worktree root:
-  `cmd /c mklink /J Library C:\Dev\NodeGame\Library` (gitignored).
-- Neither covers scene or prefab wiring; flag that as a manual step.
+- `dotnet test dotnet/NodeWar.sln`.
+- `scripts/compile-check.ps1` for Unity code. In a fresh worktree, run this once
+  from its root first: `cmd /c mklink /J Library C:\Dev\NodeGame\Library`.
+- Neither covers scene or prefab wiring; report that as not checked.
 - `scripts/doc-budget.ps1` if you touched docs.
 
-## Commit convention
+## Commits
 
-Conventional prefixes (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`), one
-commit per finished step. If your commit moves a card into REVIEW
-(`scripts/okf-stale.ps1`), re-read that card against your diff and stamp it in a
-follow-up `docs: reverify <card> against <sha>` commit.
+Use conventional prefixes, one commit per finished step. If your commit puts a card
+into REVIEW (`scripts/okf-stale.ps1`), re-read the card against your diff and stamp
+it in a follow-up `docs: reverify <card> against <sha>` commit.

@@ -16,7 +16,7 @@ concern and avoid descendant chains that cancel each other.
 
 ## 0. The panel language (default, user-approved)
 
-The visual contract is `docs/design-history/panel-language.html`; open it before restyling. In
+The visual contract is `docs/ui/panel-language.html`; open it before restyling. In
 summary:
 
 - **One panel recipe**, taken from the top player card: a parchment fill, a 2 px outline, and a

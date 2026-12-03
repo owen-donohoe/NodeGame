@@ -65,6 +65,8 @@ Goal: one sentence, the observable result.
 Branch/worktree: where to work; base commit.
 Systems: <a>,<b>  (engineer runs scripts/context.ps1 -Systems a,b)
 Read first: docs/roles/engineer.md
+Owned paths: the only paths this engineer may edit (plus csproj link lines for moved files).
+Assumptions: the inputs and contracts the engineer may take as given.
 Interfaces to honour: the neighbour contracts this must not break, by name.
 Interface changes decided: exact new signatures, records, packets (or "none").
 Expected outputs: files, types, behaviour, tests that must exist.
@@ -101,7 +103,7 @@ Read `delegation.md` in this skill folder for measured costs. The rules:
 
 ## 7. Close
 
-- Cards: follow the `system-docs` skill. Interface, connector, invariant or decision
+- Cards: follow the `system-docs` skill. Input, output, file, invariant or status
   changes update the card in the same branch; a new connector updates `docs/map.md`.
 - `scripts/doc-budget.ps1` and `scripts/okf-stale.ps1` clean.
 - Roadmap: tick the item's checklist. It moves to **Done** when its PR merges
