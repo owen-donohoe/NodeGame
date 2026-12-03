@@ -4,14 +4,11 @@ using UnityEngine.Rendering.Universal;
 
 namespace NodeWar.View
 {
-    /// <summary>Owns one runtime URP copy; tier changes must never dirty a project asset.</summary>
     public static class GraphicsTierRenderer
     {
         private static UniversalRenderPipelineAsset runtime;
         private static RenderPipelineAsset originalQualityAsset;
         private static float authoredShadowDistance;
-
-        /// <summary>Bench-tunable; applied on the next <see cref="Apply"/>.</summary>
         public static bool UseFsr = true;
         public static float FsrSharpness = 0.8f;
 

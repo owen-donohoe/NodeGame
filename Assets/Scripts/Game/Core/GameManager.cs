@@ -173,7 +173,9 @@ namespace NodeWar.Core
             if (boardConfig == null) { Debug.LogError("[GameManager] BoardConfig not assigned!"); return; }
 
             MatchFactory.Configure(balance.Data, boardConfig.Data);
-            terrainView = NodeWar.View.BoardTerrainView.Create(boardConfig);
+            if (NodeWar.Lobby.PlayerProfile.Instance != null)
+                NodeWar.View.WaterQuality.Bind(NodeWar.Lobby.PlayerProfile.Instance);
+            terrainView = NodeWar.View.BoardTerrainView.Create(boardConfig, NodeWar.Lobby.PlayerProfile.Instance);
             terrainView.transform.SetParent(transform, false);
 
             // The lobby's handshake advertised the shared asset's hash. Playing
@@ -542,7 +544,7 @@ namespace NodeWar.Core
             // Selection and move orders share one pointer reader.
             // The router is wired in InitializeUI, once the panel exists.
             gestureSource = gameObject.AddComponent<NodeWar.Input.PointerGestureSource>();
-            gestureSource.Initialize(Camera.main);
+            gestureSource.Initialize(Camera.main, new NodeWar.View.WorldPicking(System.Array.Empty<NodeWar.View.VillagerPositioner>()), NodeWar.Lobby.PlayerProfile.Instance);
 
             tapRouter = gameObject.AddComponent<NodeWar.Input.TapRouter>();
 
@@ -591,7 +593,7 @@ namespace NodeWar.Core
             MatchConnection match = MatchConnection.Instance;
             int localPID = (match != null && match.isNetworked) ? match.localPlayerID : 0;
             pathRenderer.Initialize(state, localPID, pathCurveSettings,
-                                    opponentRouteSettings, tickProvider, Camera.main);
+                                    opponentRouteSettings, tickProvider, Camera.main, NodeWar.Lobby.PlayerProfile.Instance);
             pathRenderer.SetVillagerPositioners(villagerPositioners);
 
             // The provisional route between issuing a move and lockstep
@@ -778,6 +780,7 @@ namespace NodeWar.Core
 
             selectionSystem.DropVillagersFrom(villagerCount);
             selectionSystem.SetVillagerTransforms(villagerTransforms);
+            gestureSource.SetVillagerTransforms(villagerTransforms);
             if (outlineDriver != null) outlineDriver.SetVillagerGroups(villagerOutlines);
             if (hitFlashRouter != null) hitFlashRouter.SetVillagerTransforms(villagerTransforms);
             if (indicatorDirector != null) indicatorDirector.SetVillagerTransforms(villagerTransforms);
@@ -1609,7 +1612,7 @@ namespace NodeWar.Core
                     nodePresentations[i].SetHidden();
             }
 
-            selectionSystem.SetVillagerPositioners(villagerPositioners);
+            selectionSystem.SetWorldPicking(new NodeWar.View.WorldPicking(villagerPositioners));
             if (pathRenderer != null)
                 pathRenderer.SetVillagerPositioners(villagerPositioners);
             if (pendingOrderView != null)
@@ -1618,7 +1621,7 @@ namespace NodeWar.Core
             // Lets a move issued by node ID still fire the destination
             // highlight, which the raycast path got from the hit directly.
             if (commandSystem != null)
-                commandSystem.SetNodeViews(nodeViews);
+                commandSystem.SetOrderFeedback(new NodeWar.View.OrderFeedback(nodeViews));
         }
 
         /// <summary>
@@ -1650,6 +1653,7 @@ namespace NodeWar.Core
                 SpawnSingleVillagerView(i);
 
             selectionSystem.SetVillagerTransforms(villagerTransforms);
+            gestureSource.SetVillagerTransforms(villagerTransforms);
             if (outlineDriver != null) outlineDriver.SetVillagerGroups(villagerOutlines);
             if (pathRenderer != null)
                 pathRenderer.SetTickProvider(tickProvider);
@@ -1678,6 +1682,7 @@ namespace NodeWar.Core
                 SpawnSingleVillagerView(i);
 
             selectionSystem.SetVillagerTransforms(villagerTransforms);
+            gestureSource.SetVillagerTransforms(villagerTransforms);
             if (outlineDriver != null) outlineDriver.SetVillagerGroups(villagerOutlines);
             if (pathRenderer != null)
                 pathRenderer.SetTickProvider(tickProvider);
