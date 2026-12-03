@@ -36,7 +36,7 @@ carries commands and hashes, never state.
 |---|---|---|---|
 | `simulation` | `NodeWar.Simulation` | assembly exists | Match state, tick loop, movement, combat, claiming, win, state hash |
 | `economy` | `NodeWar.Simulation` | assembly exists | Resources, production, district behaviours, banks, recruiting, minions |
-| `commands` | `NodeWar.Simulation`, `NodeWar.Contracts` | foundation | Command vocabulary, `InputBuffer`, `CommandProcessor`, eligibility |
+| `commands` | `NodeWar.Simulation` | foundation | Command vocabulary, `InputBuffer`, `CommandProcessor`, eligibility |
 | `board` | `NodeWar.Simulation`, `NodeWar.Config` | foundation | Terrain, tick-0 construction, balance assets, content hash |
 | `draft` | `NodeWar.Simulation`, `NodeWar.Session` | stream D | Placement rules and turn orchestration |
 | `match-flow` | `NodeWar.Session` | stream D | Composition root, lifecycle, local ticking wiring |
@@ -67,16 +67,17 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 | `NodeWar.Config` | `Game/Config/` | no | Simulation |
 | `NodeWar.MatchLog` | `MatchLog/` | yes | Simulation |
 | `NodeWar.Net` | `Game/Network/` | yes | Simulation, Contracts |
-| `NodeWar.Net.Unity` | `Game/Network/Unity/` | no | Net, Contracts, Config, Settings |
+| `NodeWar.Net.Unity` | `Game/Network/Unity/` | no | Net, Contracts, Config, Settings, Simulation |
 | `NodeWar.Backend.Shared` | `Backend/Shared/` | yes | Contracts, Simulation |
 | `NodeWar.Backend` | `Backend/` | no | Backend.Shared, Contracts, Simulation |
 | `NodeWar.Input` | `Game/Input/` | no | Simulation, Contracts, Settings |
 | `NodeWar.Bots` | `Game/Bots/` | yes | Simulation, Contracts |
 | `NodeWar.View.Water` | `Game/View/Water/` | no | Simulation, Settings |
-| `NodeWar.View` | `Game/View/` | no | Simulation, Contracts, Settings, Config, Input, View.Water, UIArt |
-| `NodeWar.UIArt` | `Assets/UI/Scripts/Art/` | no | nothing |
-| `NodeWar.MatchUI` | `Game/UI/`, `Assets/UI/Scripts/Gameplay/` | no | Simulation, Contracts, Config, Input, View, UIArt |
-| `NodeWar.Lobby` | `Lobby/`, `Assets/UI/Scripts/` | no | Backend.Shared, Backend, Contracts, Settings, UIArt, View.Water, Net.Unity |
+| `NodeWar.View.Outline` | `Game/View/Outline/` | no | nothing (Unity pipeline only) |
+| `NodeWar.View` | `Game/View/` | no | Simulation, Contracts, Settings, Config, Input, View.Water, View.Outline, UIArt |
+| `NodeWar.UIArt` | `Assets/UI/Scripts/Art/` | no | Simulation, Contracts, Settings (never View) |
+| `NodeWar.MatchUI` | `Game/UI/`, `Assets/UI/Scripts/Gameplay/` | no | Simulation, Contracts, Config, Settings, Input, View, UIArt |
+| `NodeWar.Lobby` | `Lobby/`, `Assets/UI/Scripts/`, `Assets/Legacy/Lobby/` (asmref) | no | Simulation, Contracts, Settings, Config, Input, View, View.Water, UIArt, Net, Net.Unity, Backend.Shared, Backend |
 | `NodeWar.Session` | `Game/Core/` | no | everything above |
 | `NodeWar.DebugTools` | `Game/Debug/` | no | Session and below |
 
