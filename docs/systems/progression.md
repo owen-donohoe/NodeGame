@@ -4,15 +4,16 @@ summary: Defines hidden rating, visible arena rank, catalog identity, inventory 
 sources:
   - dotnet/NodeWar.Progression/
   - Assets/Scripts/Backend/Catalog/
-  - Assets/Scripts/Backend/Shared/CatalogIds.cs
-  - Assets/Scripts/Backend/Shared/CatalogKeys.cs
+  - Assets/Scripts/Contracts/CatalogIds.cs
+  - Assets/Scripts/Contracts/CatalogKeys.cs
+  - Assets/Scripts/Contracts/LoadoutShapePolicy.cs
   - Assets/Scripts/Backend/Shared/ContentTable.cs
   - Assets/Scripts/Backend/Shared/InventoryClamp.cs
   - Assets/Scripts/Backend/Shared/LoadoutCapacityPolicy.cs
   - Assets/Scripts/Backend/Shared/RankTable.cs
   - Assets/Scripts/Backend/Shared/SuitTree.cs
   - Assets/Scripts/Backend/Shared/DistrictMigration.cs
-verified: 01aebc96
+verified: f8f499e6
 ---
 
 # Progression
@@ -23,7 +24,7 @@ Share rating, visible rank, catalog identity and inventory eligibility between s
 ## Owns
 - `dotnet/NodeWar.Progression/`: pure netstandard rating, rank, catalog and settlement library.
 - `Assets/Scripts/Backend/Catalog/` Editor authoring/export and Shared catalog/rank/tree/capacity/clamp/migration policies.
-- Targets: `dotnet/NodeWar.Progression` and `NodeWar.Backend.Shared`; Catalog Editor assembly is part of stream C's split.
+- Targets: `dotnet/NodeWar.Progression`, `NodeWar.Backend.Shared` and the shared shape/ID contracts. Catalog tools compile in `NodeWar.Backend.Catalog.Editor`; the authored catalog asset stays in runtime Backend.
 
 ## Inputs
 - `SettlementInput` from `cloud`: exactly two trusted pre-match player snapshots, winner 0/1 and server-supplied Unix time; voids never call settlement.
@@ -47,12 +48,11 @@ Share rating, visible rank, catalog identity and inventory eligibility between s
 - `DisconnectPenalty.cs`: pure discipline state transitions.
 - `Catalog.cs`: catalog schema, uniqueness and retirement validation.
 - `EraUnlocks.cs`: generic era eligibility/grants.
-- `Shared/CatalogIds.cs`: persisted ID construction/parsing.
-- `Shared/CatalogKeys.cs`: numeric/lobby/persisted mappings.
+- `Contracts/CatalogIds.cs` and `CatalogKeys.cs`: persisted ID construction/parsing and numeric/lobby mappings.
 - `Shared/ContentTable.cs`: starter/debut policies.
 - `Shared/SuitTree.cs`: branching suit availability/ownership.
 - `Shared/RankTable.cs`: shared rank thresholds/names.
-- `Shared/LoadoutCapacityPolicy.cs`: canonical capacities, default locks and base/variant usability.
+- `Shared/LoadoutCapacityPolicy.cs`: inventory usability and forwarding to Contracts' `LoadoutShapePolicy` for canonical capacities/default locks.
 - `Shared/InventoryClamp.cs`: demotion-safe equipment/fallback ownership.
 - `Shared/DistrictMigration.cs`: saved inventory/deck migration.
 - `Catalog/CatalogDefinition.cs`: authored catalog asset/entry schema.
@@ -67,7 +67,7 @@ Share rating, visible rank, catalog identity and inventory eligibility between s
 
 ## Status
 - Done: pure Glicko-2/RR/settlement, catalog checks, shared tree/capacity/clamp/migration and discipline rules exist.
-- Expected: foundation extracts shared loadout shape/ID contracts; stream C keeps catalog exports behind Backend Editor boundaries. No progression behavior change is planned in wave 0.
+- Done: foundation extracts shared loadout shape/ID contracts; stream C isolates catalog exports behind an Editor-only assembly. Progression behavior is unchanged in wave 0.
 
 ## Pressure points
 Catalog generation uses six generic eras while tree suits use branch variants.

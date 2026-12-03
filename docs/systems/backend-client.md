@@ -4,6 +4,9 @@ summary: Provides account-scoped async services and ranked flow controllers for 
 sources:
   - Assets/Scripts/Backend/BackendServices.cs
   - Assets/Scripts/Backend/GameServices.cs
+  - Assets/Scripts/Backend/NetworkServicesAdapter.cs
+  - Assets/Scripts/Backend/NodeWar.Backend.asmdef
+  - Assets/Scripts/Backend/Editor/
   - Assets/Scripts/Backend/PendingRankedReports.cs
   - Assets/Scripts/Backend/Shared/AccountService.cs
   - Assets/Scripts/Backend/Shared/DisconnectHold.cs
@@ -22,7 +25,7 @@ sources:
   - Assets/Scripts/Backend/Shared/PlayerStateLogic.cs
   - Assets/Scripts/Backend/Shared/PlayerStateService.cs
   - Assets/Scripts/Backend/Shared/PresenceHeartbeat.cs
-  - Assets/Scripts/Backend/Shared/ProtocolVersion.cs
+  - Assets/Scripts/Contracts/ProtocolVersion.cs
   - Assets/Scripts/Backend/Shared/RankedMatchTypes.cs
   - Assets/Scripts/Backend/Shared/RankedQueuePresenter.cs
   - Assets/Scripts/Backend/Shared/RankedQueueService.cs
@@ -36,7 +39,7 @@ sources:
   - Assets/Scripts/Backend/UgsPlayerStateService.cs
   - Assets/Scripts/Backend/UgsRankedMatchService.cs
   - Assets/Scripts/Backend/UgsRankedQueueService.cs
-verified: 01aebc96
+verified: f8f499e6
 ---
 
 # Backend client
@@ -46,12 +49,12 @@ Provide account-scoped async services and ranked orchestration to Unity callers,
 
 ## Owns
 - `Assets/Scripts/Backend/` adapters, service composition, pending uploads and Shared service contracts/records/controllers; catalog and eligibility policy belongs to `progression`.
-- Shared compiles as `NodeWar.Backend.Shared`; Unity adapters use Assembly-CSharp until stream C creates `NodeWar.Backend` and its Editor assembly.
+- Runtime assemblies are `NodeWar.Backend.Shared` and `NodeWar.Backend`; operator/export tools compile in Editor-only Backend assemblies.
 
 ## Inputs
 - `PlayerState`, `MatchReportingResult`, `RendezvousResult`, `MatchResultView` and presence/hold responses from `cloud`: authenticated server answers carry account authority; calls may refuse or throw.
 - `byte[]` match logs from `match-log`, routed by `match-flow`: ranked uploads carry the owning player ID and match ID.
-- `string[]` chosen slots from `lobby-ui` and protocol/simulation/content identity from `netcode`/`board`: choices belong to the current account; peers must share build identity.
+- `ILocalLoadoutSource` and `IBuildIdentitySource` through `BackendServices.Bind`: composition supplies both before fake-profile or UGS-queue construction; missing sources throw. Choices belong to the current account; identity is read when enqueueing.
 - Catalog IDs and inventory/rank policies from `progression`: persisted IDs and eligibility semantics are shared with the server.
 
 ## Outputs
@@ -60,10 +63,12 @@ Provide account-scoped async services and ranked orchestration to Unity callers,
 - `DisconnectHold`, `PresenceHeartbeat` and `RankedResultTracker` to `match-flow`/`match-ui`: server-backed hold/result states; observers do not decide ranked outcomes.
 - `PlayerState` via `LastKnownState`/`StateChanged` to `lobby-ui` and `match-flow`: cache exposes accepted inventory-bearing state only for the current account.
 - Authenticated endpoint calls and versioned queue tickets to `cloud`: reports are base64-encoded; non-ranked matches do not upload ranked reports.
+- `NetworkServicesAdapter : INetworkServices` to transport composition: delegates authentication readiness and simulated outages without a Net dependency.
 
 ## Files
 - `BackendServices.cs`: service selection and accepted-state cache; builds use UGS, Editor can select fakes.
 - `GameServices.cs`: UGS initialization/authentication readiness and environment selection.
+- `NetworkServicesAdapter.cs`: transport-facing readiness/outage port; `BackendServices.Bind` accepts the build/loadout sources.
 - `PendingRankedReports.cs`: player-scoped persistent log retry queue; exceptions retain files, any server answer removes them.
 - `Ugs*Service.cs`: async Unity platform adapters for Shared interfaces.
 - `Shared/AccountService.cs`: account identity/link/switch port and local implementation.
@@ -93,7 +98,7 @@ Provide account-scoped async services and ranked orchestration to Unity callers,
 
 ## Status
 - Done: UGS adapters, account-safe cache, local fakes, ranked controllers and pending-report retries exist.
-- Expected: foundation relocates protocol/build and loadout contracts; stream C removes direct Lobby/Config dependencies, consumes I/L, provides ranked port R and creates Backend runtime/Editor assemblies. Lobby composition wires adapters.
+- Done: stream C consumes I/L, provides network-services port R, and creates Backend runtime/Editor assemblies. Runtime Backend references neither Lobby, Net nor Config; Lobby binds the sources/adapters.
 
 ## Pressure points
 Platform calls lack a universal timeout/retry policy; failed pending uploads can accumulate.
