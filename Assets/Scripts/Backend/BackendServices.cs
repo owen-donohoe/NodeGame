@@ -1,3 +1,5 @@
+using System;
+using NodeWar.Contracts;
 using UnityEngine;
 
 #if UNITY_EDITOR
@@ -6,22 +8,11 @@ using UnityEditor;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// The one place a caller gets a backend service. Established services use
-    /// UGS in builds; the Editor can select local fakes. Social stays local.
-    /// </summary>
     public static class BackendServices
     {
-        /// <summary>The Cloud Code module name: dotnet/NodeWarCloud's solution name.</summary>
         public const string CloudModule = "NodeWarCloud";
 
-        /// <summary>
-        /// Editor and Development Builds only: set by NetworkManager's F8-F10
-        /// drop keys for the length of a both-ways drop, so the ranked match
-        /// calls fail as they would on a device that lost its connection. A drop
-        /// that cut only the peer link would leave both players visible to the
-        /// server, which is a different case (D12: a broken link voids).
-        /// </summary>
+        // Peer-only drops leave server presence alive; simulated outages must cut both.
         public static bool SimulatedOffline { get; set; }
 
         private static IPlayerStateService playerState;
@@ -36,6 +27,14 @@ namespace NodeWar.Backend
         private static IProfileService profiles;
         private static IGuildService guild;
         private static GuildBrowseCache guildBrowse;
+        private static IBuildIdentitySource buildIdentity;
+        private static ILocalLoadoutSource localLoadout;
+
+        public static void Bind(IBuildIdentitySource identitySource, ILocalLoadoutSource loadoutSource)
+        {
+            buildIdentity = identitySource ?? throw new ArgumentNullException(nameof(identitySource));
+            localLoadout = loadoutSource ?? throw new ArgumentNullException(nameof(loadoutSource));
+        }
         // No UGS guild implementation exists yet; use the local stub in every build.
         public static IGuildService Guild => guild ?? (guild = new LocalGuildService(() => new PlayerCard
         {
@@ -47,19 +46,17 @@ namespace NodeWar.Backend
 
         // Social stays local until its UGS implementation exists.
         public static ISocialService Social => social ?? (social = new LocalSocialService());
-        public static IProfileService Profiles => profiles ?? (profiles = UseLocalFakes ? (IProfileService)new LocalProfileService(
-            () => Account.Current?.PlayerId, () => LastKnownState, MatchHistory,
-            // Chosen slots are local; accepted handle and rank come from LastKnownState.
-            () => NodeWar.Lobby.PlayerProfile.Instance?.Loadout.suitIDs,
-            () => NodeWar.Lobby.PlayerProfile.Instance?.Loadout.districtIDs) : new UgsProfileService());
+        public static IProfileService Profiles => profiles ?? (profiles = UseLocalFakes
+            ? CreateLocalProfileService() : new UgsProfileService());
 
-        /// <summary>
-        /// The last player state any backend call returned this session, or null
-        /// before the first. For what must be read synchronously, such as the
-        /// equipped eras a match launches with; anything that can wait should
-        /// ask the service. Only returned while the player it was fetched for is
-        /// still the one signed in, so it never describes someone else.
-        /// </summary>
+        private static IProfileService CreateLocalProfileService()
+        {
+            ILocalLoadoutSource source = localLoadout ?? throw new InvalidOperationException(
+                "Bind a local loadout source before creating fake profiles.");
+            return new LocalProfileService(() => Account.Current?.PlayerId, () => LastKnownState, MatchHistory,
+                () => source.Loadout.suitIDs, () => source.Loadout.districtIDs);
+        }
+
         public static PlayerState LastKnownState
         {
             get
@@ -72,15 +69,9 @@ namespace NodeWar.Backend
         private static PlayerState lastKnown;
         private static string lastKnownFor;
 
-        /// <summary>Raised after a returned player state becomes available to views.</summary>
         public static event System.Action StateChanged;
 
-        /// <summary>
-        /// Called with every player state a service returns, along with the
-        /// player ID the call was started for. Discarded, without raising
-        /// <see cref="StateChanged"/>, if that player is no longer the one
-        /// signed in -- the account can change while the call is in flight.
-        /// </summary>
+        // Requests may finish after an account switch; never cache another account's state.
         internal static void Remember(PlayerState state, string requestedFor)
         {
             if (!RememberGuard.HasInventoryState(state)) return;
@@ -105,6 +96,8 @@ namespace NodeWar.Backend
             profiles = null;
             guild = null;
             guildBrowse = null;
+            buildIdentity = null;
+            localLoadout = null;
             lastKnown = null;
             lastKnownFor = null;
             StateChanged = null;
@@ -169,7 +162,8 @@ namespace NodeWar.Backend
                 if (rankedQueue == null)
                 {
                     if (UseLocalFakes) CreateLocalServices();
-                    else rankedQueue = new UgsRankedQueueService();
+                    else rankedQueue = new UgsRankedQueueService(buildIdentity ?? throw new InvalidOperationException(
+                        "Bind a build identity source before creating the ranked queue."));
                 }
                 return rankedQueue;
             }
@@ -230,7 +224,6 @@ namespace NodeWar.Backend
         private const string LocalFakesPref = "NodeWar.Backend.UseLocalFakes";
         private const string LocalFakesMenu = "Tools/Node War/Backend/Use Local Fakes";
 
-        /// <summary>Editor only. Takes effect from the next Play session.</summary>
         public static bool UseLocalFakes => EditorPrefs.GetBool(LocalFakesPref, false);
 
         [MenuItem(LocalFakesMenu)]
@@ -264,7 +257,10 @@ namespace NodeWar.Backend
     internal sealed class RememberingHandleService : IHandleService
     {
         private readonly IHandleService inner;
-        public RememberingHandleService(IHandleService inner) { this.inner = inner; }
+        public RememberingHandleService(IHandleService inner)
+        {
+            this.inner = inner ?? throw new System.ArgumentNullException(nameof(inner));
+        }
 
         public async System.Threading.Tasks.Task<PlayerState> SetHandleAsync(string name, string tag, string requestId)
         {
@@ -275,11 +271,13 @@ namespace NodeWar.Backend
         }
     }
 
-    /// <summary>Passes calls through and remembers what came back (BackendServices.LastKnownState).</summary>
     internal sealed class RememberingPlayerStateService : IPlayerStateService
     {
         private readonly IPlayerStateService inner;
-        public RememberingPlayerStateService(IPlayerStateService inner) { this.inner = inner; }
+        public RememberingPlayerStateService(IPlayerStateService inner)
+        {
+            this.inner = inner ?? throw new System.ArgumentNullException(nameof(inner));
+        }
 
         public async System.Threading.Tasks.Task<PlayerState> GetAsync()
         {
@@ -293,7 +291,10 @@ namespace NodeWar.Backend
     internal sealed class RememberingInventoryService : IInventoryService
     {
         private readonly IInventoryService inner;
-        public RememberingInventoryService(IInventoryService inner) { this.inner = inner; }
+        public RememberingInventoryService(IInventoryService inner)
+        {
+            this.inner = inner ?? throw new System.ArgumentNullException(nameof(inner));
+        }
 
         public async System.Threading.Tasks.Task<PlayerState> EquipAsync(EquippedRecord changes)
         {

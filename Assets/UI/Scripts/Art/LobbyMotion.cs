@@ -2,7 +2,6 @@ using System;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>The lobby's motion contract, shared by the stage and UI.</summary>
     public static class LobbyMotion
     {
         public const float PageSeconds = 0.350f;
@@ -22,7 +21,6 @@ namespace NodeWar.Lobby
         public const float ReducedFadeSeconds = 0.080f;
         public const float ReducedPanSeconds = 0.150f;
 
-        /// <summary>The shared Reduced Motion preference; set from the Settings page.</summary>
         public static bool Reduced { get; private set; }
         public static event Action ReducedChanged;
         public static void SetReduced(bool value)
@@ -30,14 +28,12 @@ namespace NodeWar.Lobby
             if (Reduced == value) return;
             Reduced = value; ReducedChanged?.Invoke();
         }
-        /// <summary>Camera pans stay visible but short when motion is reduced.</summary>
         public static float PanSeconds => Reduced ? ReducedPanSeconds : PageSeconds;
 
         // A newly displayed sheet may not have a Yoga height until the next layout pass.
         public static float SheetTravel(float height) => float.IsNaN(height) || float.IsInfinity(height)
             ? 48f : Math.Max(48f, height);
 
-        /// <summary>Progressive resistance, shared by pixel lists, page widths and stall units.</summary>
         public static float RubberBand(float position, float min, float max, float viewport)
         {
             float bound = Math.Max(min, Math.Min(max, position));
@@ -45,7 +41,6 @@ namespace NodeWar.Lobby
             float excess = position - bound, limit = Math.Max(0.001f, viewport * 0.3f);
             return bound + excess * 0.55f / (1f + Math.Abs(excess) * 0.55f / limit);
         }
-        /// <summary>Recover finger travel when grabbing an already displaced surface.</summary>
         public static float UnrubberBand(float position, float min, float max, float viewport)
         {
             float bound = Math.Max(min, Math.Min(max, position));
@@ -56,7 +51,6 @@ namespace NodeWar.Lobby
         public static float EdgeVelocity(float velocity, float position, float min, float max) =>
             position < min || position > max ? velocity * 0.15f : velocity;
 
-        /// <summary>Exact critical return, approximately 300ms; inward speed cannot cross the edge.</summary>
         public static void ReturnToEdge(ref float position, ref float velocity, float edge, float seconds, float epsilon = 0.001f)
         {
             if (Reduced) { position = edge; velocity = 0; return; }
@@ -77,7 +71,6 @@ namespace NodeWar.Lobby
             public float Position, Velocity, Target;
             public Spring(float position) { Position = Target = position; Velocity = 0f; }
             public bool Settled => Math.Abs(Position - Target) < 0.001f && Math.Abs(Velocity) < 0.01f;
-            /// <summary>Steps the spring, or jumps to the target when motion is reduced.</summary>
             public void Advance(float seconds, float damping = PageDamping)
             {
                 if (Reduced) { Position = Target; Velocity = 0f; return; }
@@ -106,7 +99,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        /// <summary>Coordinates in page widths; destinations attach beside the live strip.</summary>
         public sealed class PageStrip
         {
             public readonly float[] Slots = { float.NaN, float.NaN, float.NaN, float.NaN, float.NaN };
@@ -234,20 +226,5 @@ namespace NodeWar.Lobby
             t = Math.Max(0f, Math.Min(1f, t));
             return t * t * t;
         }
-        public static int PillIndex(LobbyPageID page)
-        {
-            switch (page)
-            {
-                case LobbyPageID.Shop: return 0;
-                case LobbyPageID.Workshop: return 1;
-                case LobbyPageID.Home: return 2;
-                case LobbyPageID.Social: return 3;
-                case LobbyPageID.Guild: return 4;
-                default: throw new ArgumentOutOfRangeException(nameof(page));
-            }
-        }
-        // Moving right through the pills moves the content left.
-        public static int ContentDirection(LobbyPageID from, LobbyPageID to) =>
-            Math.Sign(PillIndex(from) - PillIndex(to));
     }
 }

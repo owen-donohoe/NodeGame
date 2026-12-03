@@ -1,0 +1,4 @@
+{
+    "name": "NodeWar.UIArt",
+    "references": ["NodeWar.Simulation", "NodeWar.Contracts", "NodeWar.Settings"]
+}

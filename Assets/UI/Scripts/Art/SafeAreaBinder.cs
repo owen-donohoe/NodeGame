@@ -3,29 +3,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Insets a VisualElement to Screen.safeArea, keeping its children clear of
-    /// notches, punch-holes and the home indicator.
-    ///
-    /// This exists because the project's safe-area handling was never actually
-    /// wired up. The old uGUI SafeAreaFitter (since deleted) was a correct and
-    /// complete component that was attached to nothing - no scene, no prefab, no
-    /// script referenced it (docs/ui-migration-inventory.md, finding 1). Its
-    /// doc comment claimed to be the only reader of Screen.safeArea, which was
-    /// true and also the problem: nothing read it. So the new stack gets a
-    /// working equivalent rather than inheriting a dormant one.
-    ///
-    /// Insets are computed as a PROPORTION of the screen and applied to the
-    /// panel's own resolved size, rather than assigning screen pixels directly.
-    /// PanelSettings scales the panel to a reference size, so one panel unit is
-    /// not one screen pixel, and assigning raw Screen.safeArea numbers would
-    /// inset by the wrong amount on every device whose scale factor is not
-    /// exactly 1.
-    ///
-    /// By default all four edges are padded. An element that reaches only one
-    /// edge - the match's bottom sheet, which is pinned below the safe area
-    /// and pads itself clear of the home indicator - asks for just that edge.
-    /// </summary>
+    // PanelSettings scales screen pixels; insets must use proportions of the panel's size.
     public class SafeAreaBinder
     {
         [System.Flags]
@@ -54,23 +32,12 @@ namespace NodeWar.Lobby
 
         public SafeAreaBinder(VisualElement target, Edges edges)
         {
-            this.target = target;
+            this.target = target ?? throw new System.ArgumentNullException(nameof(target));
             this.edges = edges;
         }
 
-        /// <summary>
-        /// Re-applies the inset if anything it depends on has changed. Cheap
-        /// enough to call every frame; does nothing on the frames where the
-        /// answer would be identical.
-        ///
-        /// Rotation, a resized editor Game view, and the panel finishing its
-        /// first layout all have to be caught, which is why the panel's own
-        /// size is part of the change check and not just Screen.
-        /// </summary>
         public void Update()
         {
-            if (target == null) return;
-
             float panelWidth = target.resolvedStyle.width;
             float panelHeight = target.resolvedStyle.height;
 

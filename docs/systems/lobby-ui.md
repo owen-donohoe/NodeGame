@@ -3,8 +3,7 @@ system: lobby-ui
 summary: Presents account, loadout and ranked entry flows while keeping local preferences separate from server progression.
 sources:
   - Assets/Legacy/
-  - Assets/Scripts/Lobby/Data/DistrictDefinition.cs
-  - Assets/Scripts/Lobby/Data/LoadoutData.cs
+  - Assets/Scripts/Contracts/LoadoutData.cs
   - Assets/Scripts/Lobby/Data/LoadoutMatchSetup.cs
   - Assets/Scripts/Lobby/Data/LoadoutRecord.cs
   - Assets/Scripts/Lobby/Data/LoadoutTypes.cs
@@ -46,14 +45,13 @@ sources:
   - Assets/UI/Scripts/LobbyOverlayRouter.cs
   - Assets/UI/Scripts/LobbyPageID.cs
   - Assets/UI/Scripts/LobbyRouteStack.cs
-  - Assets/UI/Scripts/LobbyMotion.cs
   - Assets/UI/Scripts/LobbyElementMotion.cs
   - Assets/UI/Scripts/SwipeDecision.cs
   - Assets/UI/Scripts/AccountFlow.cs
   - Assets/UI/Scripts/AccountLinkPrompt.cs
   - Assets/UI/Scripts/Settings/
   - Assets/UI/Scripts/ControlsPanel.cs
-  - Assets/UI/Scripts/ControlsViewModel.cs
+  - Assets/Scripts/Settings/ControlsViewModel.cs
   - Assets/UI/Scripts/EraChips.cs
   - Assets/UI/Scripts/HomePage.cs
   - Assets/UI/Scripts/HomeModeDisplay.cs
@@ -97,8 +95,6 @@ sources:
   - Assets/UI/Scripts/LobbyPushPage.cs
   - Assets/UI/Scripts/LobbySheet.cs
   - Assets/UI/Scripts/LobbyToast.cs
-  - Assets/UI/Scripts/LobbyToggle.cs
-  - Assets/UI/Scripts/LobbyToggleMath.cs
   - Assets/UI/Scripts/LobbyUIController.cs
   - Assets/UI/Scripts/LongPressManipulator.cs
   - Assets/UI/Scripts/MatchLauncher.cs
@@ -116,7 +112,6 @@ sources:
   - Assets/UI/Scripts/PlayerCardViews.cs
   - Assets/UI/Scripts/RankDisplay.cs
   - Assets/UI/Scripts/RankedQueueViewElement.cs
-  - Assets/UI/Scripts/SafeAreaBinder.cs
   - Assets/UI/Scripts/SceneTransition.cs
   - Assets/UI/Scripts/SettingsPage.cs
   - Assets/UI/Scripts/ShopPage.cs
@@ -127,7 +122,7 @@ sources:
   - Assets/UI/Scripts/UnlockState.cs
   - Assets/UI/Scripts/WorkshopInventorySession.cs
   - Assets/UI/Scripts/WorkshopPage.cs
-verified: 01aebc96
+verified: f8f499e6
 ---
 
 # Lobby UI
@@ -148,23 +143,24 @@ Present account, loadout and match entry while separating local preferences from
 ## Outputs
 - Frozen `LoadoutData`/`LoadoutRecord` and launch choices to `match-flow`, through `MatchConnection` in `netcode`: equipment is resolved and launch completeness rechecked; remote canonical shapes are preserved.
 - `DraftPoolEntry[]` and chosen suit/district IDs to `draft`: normalized detached choices retain slot order and exclude invalid/duplicate pieces.
-- `GameSettingsData` to `input`, `world-view` and `match-ui`: local preferences persist independently of server progression.
+- `IGameSettingsStore` and `ILocalLoadoutSource` through `PlayerProfile` to settings consumers and `backend-client`: preferences persist independently of server progression; loadouts are detached.
+- `LobbyManager.Awake` binds Backend identity/loadout sources and `WaterQuality` after profile creation. Launchers inject `NetworkServicesAdapter` before starting transports.
 - Queue/account/equip requests to `backend-client`: UI displays accepted responses and rejects stale account/selection responses.
 
 ## Files
 - `LobbyManager.cs`: profile bootstrap, Toolkit/legacy choice and match launch.
 - `PlayerProfile.cs`: local profile/settings/loadout persistence; exposes settings and save operations.
-- `Data/LoadoutData.cs`: detached canonical slot normalization.
+- `Contracts/LoadoutData.cs`: shared detached canonical slot normalization.
 - `Data/LoadoutRecord.cs`: persisted loadout schema; preserves `nodeIDs` identity.
 - `Data/LoadoutTypes.cs`: lobby/type conversion and accepted equipment overlay.
 - `Data/LoadoutMatchSetup.cs`: chosen loadout to draft pools/type arrays.
 - `Data/PlayerProfileData.cs`: local preference/save schema.
-- `Data/DistrictDefinition.cs`: authored district presentation definition.
+- `Art/DistrictDefinition.cs` in `ui-art`: authored district presentation definition.
 - `Data/SuitDefinition.cs`: authored suit presentation definition.
 - `TrophyBarLogic.cs`: rank progress presentation.
 - `MatchLauncher.cs` and its connection/private-lobby companions: frozen launch, Relay/LAN and rendezvous adapters.
 - `SceneTransition.cs`: scene transition presentation.
-- `Settings/`: shared settings controls and view models.
+- `Settings/ControlsViewModel.cs`: settings-assembly row policies; UI settings widgets stay in Lobby.
 - Remaining top-level UI scripts, `Lobby/Stage/`, layouts/resources and Legacy panels: internal navigation, overlays, Workshop, account, shop, social/guild and room presentation.
 
 ## Invariants
@@ -175,7 +171,8 @@ Present account, loadout and match entry while separating local preferences from
 
 ## Status
 - Done: Toolkit lobby and legacy fallback, local profile, loadout editor, ranked queue/rendezvous, private/LAN 1v1 launch and local bot fallback exist.
-- Expected: foundation extracts shared types/art and creates Lobby/Legacy assembly wiring; stream C makes `PlayerProfile` provide settings/loadout ports S/L and wires Backend adapters and UI art through Lobby composition.
+- Done: shared types/art are extracted; profile ports S/L, Backend adapters, build identity and Lobby water settings are wired. Standalone stage water receives always-ready shore readiness.
+- Expected: integration creates the Lobby asmdef and Legacy asmref after the remaining streams merge.
 
 ## Pressure points
 Social/guild and invitation delivery include local placeholders.
