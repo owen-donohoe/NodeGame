@@ -110,7 +110,7 @@ namespace NodeWar.View
             tiles = NewChild("Tiles");
             bridges = NewChild("Bridges");
             water = NewChild("Water").gameObject.AddComponent<WaterSurfaceView>();
-            water.Initialize(board.gridCols, board.gridRows, nodeScale, WaterY);
+            water.Initialize(this, board.gridCols, board.gridRows, nodeScale, WaterY);
             plinthFactory = new PlinthFactory(LandColor, WaterY);
 
             int cells = board.gridCols * board.gridRows;
