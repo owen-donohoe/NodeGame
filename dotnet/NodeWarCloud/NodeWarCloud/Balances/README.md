@@ -1,15 +1,13 @@
 # Server balances
 
-After merging, open the Unity project and run **Tools > Node War > Backend >
-Export Balance For Server**. Commit the resulting `<signed-content-hash>.json`
-here before publishing the module. The menu reads `GameBalance.LoadShared()`;
-`GameBalanceData.Default()` is test tuning, not the shipped asset.
+Run **Tools > Node War > Backend > Export Balance For Server** in Unity. Commit
+`<signed-content-hash>.json` here before deploying Cloud Code. The export reads
+`GameBalance.LoadShared()`; `GameBalanceData.Default()` supplies test tuning.
 
-Every JSON file here is embedded in the Cloud Code assembly at build time.
-Restart/redeploy the module after adding a balance. Keep older files so logs
-from older builds with a supported simulation version remain verifiable.
-Exporting an existing hash overwrites only that file.
+JSON files are embedded at build time. Rebuild/redeploy after adding an export;
+retain balances needed by supported simulation versions. Exporting an existing
+hash replaces only that file. `BalanceCatalog` checks each filename against its
+computed hash. Referee verification refuses missing content with `unknown balance`.
 
-VerifyMatch refuses any log whose balance hash has no file here, with
-`unknown balance`. A balance edit that is not exported and deployed makes
-every match played on it unverifiable.
+See `docs/systems/cloud.md` for deployment boundaries and
+`docs/contracts/determinism.md` for build identity rules.
