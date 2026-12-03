@@ -1,54 +1,51 @@
 ---
 type: Guide
 title: UI style guide
-description: What Node War's menus look like — layout, material, stage and motion. Build rules live in the game-ui skill.
+description: Node War menu layout, paper-and-ink material, stage and motion; panel-language.html is the visual contract.
 tags: [ui, style, lobby]
 status: stable
 ---
 
 # UI style guide
 
-How Node War's menus look. Layout follows Clash Royale; style follows the paper-craft look of
-Cult of the Lamb's *art* (not its UI). Tokens and components in `Assets/UI/Styles/` implement
-this file; if they disagree, fix one of them.
+The visual contract is `docs/ui/panel-language.html`. Use
+`.claude/skills/game-ui/SKILL.md` for build checks and the `lobby-ui`, `match-ui`
+and `ui-art` cards for interfaces. Tokens/components live in `Assets/UI/Styles/`.
 
-## Layout (Clash Royale)
+## Layout
 
-- Portrait, one-handed. Primary actions sit in the bottom third; nothing interactive is smaller
-  than 48 dp; the safe area is respected top and bottom.
-- Top: two strips. A thin currency strip (Coins, Laurels, each with "+"), then a player strip
-  (avatar, Name#TAG, era badge, thin RR bar; burger and bell as small round buttons at its
-  right). Hidden on Guild, which shows the guild strip instead.
-- Bottom: a full-width tab bar (Shop, Loadout, Home, Social, Guild). The selected tab is a flat gold
-  face with an ink outline, a larger icon and a label; the others show their icon only. Red dots mark news.
-- Home: the 3D stage fills the middle. Bottom right: mode label above PLAY, next-crate bar
-  below; crate buttons to PLAY's left.
-- Panels open as bottom sheets (lists, pickers) or centred cut-out cards (claims, confirmations).
+- Portrait, one-handed; primary actions in the bottom third; respect safe areas.
+  Touch targets are at least 44 by 44 with 8 between neighbours; prefer 48.
+- Currency strip above player strip: Coins/Laurels with add actions, then avatar,
+  Name#TAG, era/RR and menu/notifications. Guild uses its own strip.
+- Bottom tabs: Shop, Loadout, Home, Social, Guild. Selected tab is flat gold with
+  ink outline, larger icon and label; other tabs show icons. Red dots mark news.
+- Home centres the 3D stage; mode/primary play and next-crate progress sit toward
+  the bottom, with crates beside the play action.
+- Bottom sheets support contextual browsing/editing; centred panels confirm
+  actions. Searching, crate opening, report and guild chat use full screens.
 
-## Material: paper and ink
+## Paper and ink
 
-- **Panel language.** Every panel follows one recipe: parchment fill, 2 px outline, a thicker
-  bottom edge as the only shadow, three edge colours and one outline level. The visual contract
-  is `docs/ui/panel-language.html`; the build rules are the `game-ui` skill.
-- **Icons.** Phosphor Bold, tinted ink on paper and paper on dark buttons.
-- **Colour.** Warm parchment and earth: cream and tan papers, ink brown, muted greens, a
-  warm gold for the main action, and a red only for urgent marks (badges, Spectate, VS).
-  Pages read meaning tokens (`Tokens.uss`), never palette tokens or raw colours.
-- **Type.** In the lobby, Lilita One for titles, numbers, labels, button captions and tabs, and
-  Fredoka SemiBold for body text. The Shop keeps Kalam Bold labels and Kalam Regular body.
-  Body is 16px, secondary 14px, captions 13px, titles 24px and numbers 22px.
-- **Main action.** PLAY is a big gold cut-out with the ink outline and hand-lettered text,
-  pressing down on tap.
+- Parchment fill, 2 px outline and thick bottom edge as the only shadow. Use the
+  contract's outer/inner/light edge tokens and one outline level; inside panels,
+  only pressables carry outlines. Lists are ledgers with flat, divided rows.
+- Warm paper/earth palette, ink text, muted greens and gold primary action;
+  urgent red is reserved for urgent marks/actions. Pages use meaning tokens,
+  never raw colours or palette tokens.
+- Phosphor Bold icons: ink on paper, paper on dark buttons.
+- Lobby display text uses Lilita One; body/meta uses Fredoka SemiBold, with
+  0.04 em tracking. Titles 34, headings 17-24, names 15-17, body 15-16, meta at
+  least 13. Keep Shop's Kalam typography/look; it is outside the panel contract.
+- Main actions press down by collapsing their bottom edge. Avoid blur, glass,
+  extra shadows and nested outlined containers.
 
-## The 3D stage
+## Stage and motion
 
-- Cult of the Lamb's 2.5D approach: flat paper cut-out sprites standing in a 3D world, with ink
-  outlines baked into the sprite. Districts are front-facing flats; villagers and marketmen are
-  cut-out figures. The ocean is the unplaceable edge.
-- All stage materials come from one factory so a later dither shader (circular mask; objects
-  too close to the camera dither) can replace them.
+Paper cut-out district/unit sprites stand in a 3D world with baked ink outlines;
+the ocean marks unplaceable space. Stage materials come from one factory.
 
-## Motion
-
-- Short and physical: things slide, drop and settle like paper (about 150–350 ms, ease-out).
-  Presses squash slightly; nothing glows or fades in from nothing unless it is a reward.
+Motion is short and physical: slide, drop and settle over roughly 150-350 ms,
+with slight press squash. Reserve glows/fades from nothing for rewards. Follow existing reduced-motion behavior. World remains
+visible between panels; modal scrims are 25%. Verify actual Unity screenshots,
+safe areas and text overflow; headless tests cannot establish visual quality.
