@@ -12,6 +12,8 @@ namespace NodeWar.View
     /// <summary>Owns the runtime water resources; terrain is copied, never modified.</summary>
     public sealed class WaterSurfaceView : MonoBehaviour
     {
+        private IShoreReadiness shore;
+
         private static readonly ProfilerMarker BakeMarker = new ProfilerMarker("Water.ShoreBake");
         private static readonly ProfilerMarker UploadMarker = new ProfilerMarker("Water.ShoreUpload");
         private static readonly ProfilerMarker MeshMarker = new ProfilerMarker("Water.MeshRebuild");
@@ -76,8 +78,9 @@ namespace NodeWar.View
             if (terrain != null) RebuildMesh(terrain);
         }
 
-        public void Initialize(int columns, int rowCount, float cellScale, float y, int skirtCells = 40, ShoreRectangle[] landRectangles = null)
+        public void Initialize(IShoreReadiness shore, int columns, int rowCount, float cellScale, float y, int skirtCells = 40, ShoreRectangle[] landRectangles = null)
         {
+            this.shore = shore ?? throw new System.ArgumentNullException(nameof(shore));
             if (!ownsSharedResources)
             {
                 WaterMaterialFactory.RetainResources();

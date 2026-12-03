@@ -6,6 +6,13 @@ namespace NodeWar.View
 {
     public static class WaterQuality
     {
+        private static IGameSettingsStore settingsStore;
+
+        public static void Bind(IGameSettingsStore store)
+        {
+            settingsStore = store ?? throw new System.ArgumentNullException(nameof(store));
+        }
+
         /// <summary>Low=0, High=1; -1 follows the profile.</summary>
         public static int Override = -1;
         private static GameSettingsData Settings => GameSettingsData.Normalized(PlayerProfile.Instance != null
