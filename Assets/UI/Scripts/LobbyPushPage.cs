@@ -14,6 +14,7 @@ namespace NodeWar.Lobby
     {
         private readonly SafeAreaBinder safeArea;
         private readonly LobbyElementMotion motion;
+        private readonly bool expands;
 
         public VisualElement Root { get; private set; }
 
@@ -21,14 +22,15 @@ namespace NodeWar.Lobby
         public event System.Action Opened;
         public event System.Action Closed;
 
-        protected LobbyPushPage(string name, VisualTreeAsset layout, string missingNote)
+        protected LobbyPushPage(string name, VisualTreeAsset layout, string missingNote, bool expands = false)
         {
+            this.expands = expands;
             Root = new VisualElement();
             Root.name = name;
             Root.AddToClassList("lb-push");
             Root.style.display = DisplayStyle.None;
             motion = new LobbyElementMotion(Root);
-            motion.Set(0f, LobbyMotion.PageTravel, 1f);
+            motion.Set(0f, expands ? 0f : LobbyMotion.PageTravel, expands && !LobbyMotion.Reduced ? LobbyMotion.SettingsClosedScale : 1f);
 
             if (layout != null)
             {
@@ -60,7 +62,18 @@ namespace NodeWar.Lobby
             OnOpen();
             LobbyScrollbars.Hide(Root);
             Opened?.Invoke();
-            motion.To(1f, 0f, 1f, LobbyMotion.PageSeconds);
+            motion.To(1f, 0f, 1f, expands ? LobbyMotion.SettingsOpenSeconds : LobbyMotion.PageSeconds);
+        }
+
+        public void OpenFrom(VisualElement trigger)
+        {
+            if (expands && trigger != null)
+            {
+                var centre = Root.WorldToLocal(trigger.worldBound.center);
+                Root.style.transformOrigin = new TransformOrigin(centre.x, centre.y);
+                motion.Set(0f, 0f, LobbyMotion.Reduced ? 1f : LobbyMotion.SettingsClosedScale);
+            }
+            Open();
         }
 
         public void Close()
@@ -69,7 +82,9 @@ namespace NodeWar.Lobby
 
             IsOpen = false;
             Root.SetEnabled(false);
-            motion.To(0f, LobbyMotion.PageTravel, 1f, LobbyMotion.PageSeconds,
+            motion.To(0f, expands ? 0f : LobbyMotion.PageTravel,
+                expands && !LobbyMotion.Reduced ? LobbyMotion.SettingsClosedScale : 1f,
+                expands ? LobbyMotion.CloseSeconds : LobbyMotion.PageSeconds, easeIn: expands,
                 done: () => Root.style.display = DisplayStyle.None);
             OnClose();
             Closed?.Invoke();

@@ -52,6 +52,7 @@ namespace NodeWar.Lobby
 
         [Tooltip("SettingsPage.uxml. Without it Settings shows a labelled note.")]
         [SerializeField] private VisualTreeAsset settingsPageLayout;
+        [SerializeField] private SupportLinks supportLinks = new SupportLinks();
 
 
         [Header("Draftable items")]
@@ -504,7 +505,7 @@ namespace NodeWar.Lobby
 
         private void ApplyLobbySettings(GameSettingsData settings)
         {
-            NodeWar.Core.FrameRateCap.Apply(settings.frameCap);
+            NodeWar.Core.FrameRateCap.Apply(GameSettingsData.EffectiveFrameCap(settings));
             LobbyMotion.SetReduced(settings.reducedMotion);
 
             if (lobbyRoot == null) return;
@@ -529,7 +530,7 @@ namespace NodeWar.Lobby
                 (overlayHost.panel?.visualTree.Q("page-social")?.userData as SocialPage)?.Bind(
                     socialService, profileService, NodeWar.Backend.BackendServices.MatchHistory, profilePage.OpenFor, sheet));
 
-            settingsPage = new SettingsPage(settingsPageLayout, accountFlow);
+            settingsPage = new SettingsPage(settingsPageLayout, accountFlow, sheet, router, toast, supportLinks);
             overlayHost.Add(settingsPage.Root);
         }
 
@@ -721,7 +722,11 @@ namespace NodeWar.Lobby
             {
                 router.Closed("profile");
             };
-            WirePushPage(settingsPage, "settings", promote);
+            settingsPage.Opened += () =>
+            {
+                settingsPage.Root.BringToFront();
+                promote(settingsPage.Root.parent);
+            };
             claimPanel.Opened += () =>
             {
                 promote(claimPanel.Root);

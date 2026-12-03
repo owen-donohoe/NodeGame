@@ -9,7 +9,7 @@ namespace NodeWar.View
         public static int Override = -1;
         private static GameSettingsData Settings => GameSettingsData.Normalized(PlayerProfile.Instance != null
             ? PlayerProfile.Instance.Settings : GameSettingsData.CreateDefault());
-        public static int Current => Override >= 0 ? Mathf.Clamp(Override, 0, 1) : Settings.graphicsQuality;
+        public static int Current => Override >= 0 ? Mathf.Clamp(Override, 0, 1) : GameSettingsData.EffectiveGraphicsQuality(Settings);
         public static bool IsHigh => Current == 1;
 
         public static void SelectOverride(int tier)

@@ -107,63 +107,11 @@ namespace NodeWar.UI
         }
         public static class Settings
         {
-            public const string SettingsAccountStatus = "settings-account-status";
-            public const string SettingsAccountMessage = "settings-account-message";
-            public const string SettingsAccountLink = "settings-account-link";
-            public const string SettingsAccountSignIn = "settings-account-sign-in";
-            public const string SettingsAccountSignOut = "settings-account-sign-out";
-            public const string SettingsAccountGuest = "settings-account-guest";
-            public const string SettingsMaster = "settings-master";
-            public const string SettingsMusic = "settings-music";
-            public const string SettingsEffects = "settings-effects";
-            public const string SettingsCamera = "settings-camera";
-            public const string SettingsColourblind = "settings-colourblind";
-            public const string SettingsMotion = "settings-motion";
-            public const string SettingsConfirm = "settings-confirm";
-            public const string SettingsHaptics = "settings-haptics";
-            public const string SettingsBattery = "settings-battery";
-            public const string SettingsSize = "settings-size";
-            public const string SettingsFramecap = "settings-framecap";
-            public const string SettingsGraphics = "settings-graphics";
-            public const string SettingsRowGraphics = "settings-row-graphics";
-            public const string SettingsRowSize = "settings-row-size";
-            public const string SettingsRowFramecap = "settings-row-framecap";
-            public const string SettingsRowControls = "settings-row-controls";
-            public const string SettingsRowColourblind = "settings-row-colourblind";
-            public const string SettingsRowMotion = "settings-row-motion";
-            public const string SettingsRowConfirm = "settings-row-confirm";
-            public const string SettingsRowHaptics = "settings-row-haptics";
-            public const string SettingsRowBattery = "settings-row-battery";
-            public static readonly string[] All =
-            {
-                SettingsAccountStatus,
-                SettingsAccountMessage,
-                SettingsAccountLink,
-                SettingsAccountSignIn,
-                SettingsAccountSignOut,
-                SettingsAccountGuest,
-                SettingsMaster,
-                SettingsMusic,
-                SettingsEffects,
-                SettingsCamera,
-                SettingsColourblind,
-                SettingsMotion,
-                SettingsConfirm,
-                SettingsHaptics,
-                SettingsBattery,
-                SettingsSize,
-                SettingsFramecap,
-                SettingsGraphics,
-                SettingsRowGraphics,
-                SettingsRowSize,
-                SettingsRowFramecap,
-                SettingsRowControls,
-                SettingsRowColourblind,
-                SettingsRowMotion,
-                SettingsRowConfirm,
-                SettingsRowHaptics,
-                SettingsRowBattery,
-            };
+            public const string SafeArea = "push-safe-area";
+            public const string Back = "push-back";
+            public const string Title = "settings-title";
+            public const string Scroll = "settings-scroll";
+            public static readonly string[] All = { SafeArea, Back, Title, Scroll };
         }
         public static class MatchSettings
         {

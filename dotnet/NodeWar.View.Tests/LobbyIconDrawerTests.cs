@@ -32,6 +32,12 @@ public class LobbyIconDrawerTests
         foreach (LobbyIconKind kind in Enum.GetValues(typeof(LobbyIconKind)))
             if (kind != LobbyIconKind.None && !IsReservedTreeKind(kind))
             {
+                if (kind == LobbyIconKind.External || kind == LobbyIconKind.Copy || kind == LobbyIconKind.Google
+                    || kind == LobbyIconKind.Apple || kind == LobbyIconKind.Facebook)
+                {
+                    Assert.IsFalse(drawers.ContainsKey(kind.ToString()), kind + " uses the neutral placeholder without authored art");
+                    continue;
+                }
                 Assert.That(drawers.ContainsKey(kind.ToString()), Is.True, kind + " must not fall to the placeholder");
                 StringAssert.Contains("break;", drawers[kind.ToString()]);
             }

@@ -51,6 +51,7 @@ sources:
   - Assets/UI/Scripts/SwipeDecision.cs
   - Assets/UI/Scripts/AccountFlow.cs
   - Assets/UI/Scripts/AccountLinkPrompt.cs
+  - Assets/UI/Scripts/Settings/
   - Assets/UI/Scripts/ControlsPanel.cs
   - Assets/UI/Scripts/ControlsViewModel.cs
   - Assets/UI/Scripts/EraChips.cs
@@ -155,7 +156,7 @@ Other surfaces:
 - `SocialPage.Bind` supplies TV, friends/guild and history ledgers. Offline friends expand separately; unknown historical handles use cached profiles or Unknown. Requests cannot cross visits/accounts.
 - `GuildPage` raises search on Enter/typing pause/caret, preserving result taps. Filters constrain RR/membership. Membership supplies announcements, sortable members and chat; officer actions confirm kicks and log reports.
 - `ProfilePage.Open/OpenFor/Close` presents self/other sheets through IProfileService. BindPanels wires reporting/confirmed Kick; InviteRequested opens Multiplayer. Null stats show dashes. Rename uses Handles.SetHandleAsync.
-- `SettingsPage.Changed/Flush` persists preferences; Graphics cycles Low/High beside frame cap; edits save and refresh water and renderer budgets live. ControlsPanel shares match bindings. Match history lives on Social; Replay is a stub. AccountFlow handles linking/notifications; LobbyDeepLink routes pages, profiles and stalls.
+- `SettingsPage.Open/Changed/Settings/Flush` owns the router-registered MkPanel home and expanding Account/Controls/General/Support pages. Back unwinds sheet, sub-page, page, panel. ControlsPanel composes ControlsViewModel rows inside Controls. Changes persist through PlayerProfile; sliders flush on close. Battery saver uses effective Low/30 without replacing stored choices. AccountFlow supplies provider linking, sign-in/status and confirmations; all provider buttons use Unity Player Accounts. Serialized SupportLinks URLs open externally or toast Coming soon when empty. Purchase/data/deletion actions are placeholders; deletion requires DELETE. Match history lives on Social; Replay is a stub. LobbyDeepLink routes pages, profiles and stalls.
 
 `LoadoutCatalog.CurrentLoadout` resolves equipment/choices. `LoadoutRules` shares completeness and missing-item messages. LoadoutEditor protects locks; clearing confirms. Failed saves retain state with retry/backoff. `PlayerProfile` persists preferences/presets; `LoadoutData.Normalized` maintains 3/5 slots. LobbyChrome renders server handle, rank and balances; RankDisplay/RankTable supply progress. Premium displays as Laurels.
 

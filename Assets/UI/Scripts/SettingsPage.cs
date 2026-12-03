@@ -1,198 +1,136 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using NodeWar.Backend;
+using UnityEngine;
 using UnityEngine.UIElements;
-
+using NodeWar.UI;
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Settings: a push page opened from the gear.
-    ///
-    /// Account identity and actions come from BackendServices. Preference
-    /// rows read their values from <see cref="PlayerProfile"/> when the page
-    /// opens and writes it back when it changes, through the profile's existing
-    /// save path rather than a second one of its own.
-    ///
-    /// Two commit points, not one. A switch or the size row is a decision, so it
-    /// is saved as it happens. A slider raises a change per drag frame, and
-    /// writing the profile JSON on each of those would put a file write in a
-    /// gesture loop - those mark the page dirty and are flushed when it closes.
-    /// <see cref="PlayerProfile.SetSettings"/> drops a write whose values did
-    /// not actually move, so a visit that changes nothing touches no disk.
-    ///
-    /// What the values then *do* is a separate matter, and mostly not here yet.
-    /// Reduced motion is applied by LobbyUIController, which owns the root the
-    /// class goes on. The rest are stored and not yet consumed: the audio rows
-    /// have no system to drive - the project has no AudioMixer, AudioSource or
-    /// AudioListener anywhere - and haptics, colourblind marks, camera speed,
-    /// command confirmation and battery saver each need the feature they name
-    /// to exist first. The footnote in SettingsPage.uxml says so, and narrows
-    /// as those land.
-    /// </summary>
-    public class SettingsPage : LobbyPushPage
+    public sealed class SettingsPage
     {
-        private static readonly string[] InterfaceSizes = { "Small", "Default", "Large" };
 
-        private readonly Slider masterSlider;
-        private readonly Slider musicSlider;
-        private readonly Slider effectsSlider;
-        private readonly Slider cameraSlider;
-
-        private readonly LobbyToggle colourblindSwitch;
-        private readonly LobbyToggle motionSwitch;
-        private readonly LobbyToggle confirmSwitch;
-        private readonly LobbyToggle hapticsSwitch;
-        private readonly LobbyToggle batterySwitch;
-
-        private readonly Label sizeLabel;
-        private readonly Label frameCapLabel;
-        private readonly Label graphicsLabel;
-
-        // Controls live in their own overlay, opened by one button. The panel owns
-        // its rows; this page owns the value and the save.
-        private readonly ControlsPanel controlsPanel;
-
+        private sealed class ContentPage : LobbyPushPage
+        {
+            public ScrollView Scroll { get; }
+            public ContentPage(string title, VisualTreeAsset layout)
+                : base("settings-" + title, layout, "Settings layout missing", expands: true)
+            {
+                UiRequired.Q<Label>(Root, UiRequiredNames.Settings.Title, nameof(SettingsPage)).text = title;
+                Scroll = UiRequired.Q<ScrollView>(Root, UiRequiredNames.Settings.Scroll, nameof(SettingsPage));
+                Scroll.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
+            }
+        }
+        private readonly MkPanel panel;
+        private readonly ScrollView home;
+        private readonly SettingsSection homeAccount;
+        private readonly Dictionary<string, ContentPage> pages = new Dictionary<string, ContentPage>();
+        private readonly Dictionary<string, VisualElement> triggers = new Dictionary<string, VisualElement>();
+        private readonly VisualTreeAsset layout;
         private readonly AccountFlow accountFlow;
-        private readonly Label accountStatus;
-        private readonly Label accountMessage;
-        private readonly Button accountLink;
-        private readonly Button accountSignIn;
-        private readonly Button accountSignOut;
-        private readonly Button accountGuest;
+        private readonly LobbySheet sheet;
+        private readonly LobbyOverlayRouter router;
+        private readonly LobbyToast toast;
+        private readonly SupportLinks links;
+        private readonly bool mobile;
+
         private IAccountService account;
-        private int accountVisit;
 
         private GameSettingsData current;
-        private int sizeIndex;
-        private int frameCapIndex;
-        private int graphicsIndex;
 
-        /// <summary>
-        /// True while saved values are being pushed into the controls. The
-        /// controls raise their change events either way, and without this the
-        /// act of loading would be indistinguishable from the player editing.
-        /// </summary>
-        private bool loading;
-
-        /// <summary>A slider moved since the last commit.</summary>
         private bool dirty;
 
-        /// <summary>
-        /// Raised whenever a value changes, including while dragging, so the
-        /// lobby can apply a setting live. This is not the save signal - see
-        /// the note on commit points above.
-        /// </summary>
-        public event Action<GameSettingsData> Changed;
+        private int accountVisit;
 
-        /// <summary>
-        /// The values as the page currently shows them. Lets the lobby apply
-        /// the saved settings once on build, before anything has changed.
-        /// </summary>
+        private VisualElement homeFooter;
+
+        public VisualElement Root { get; }
+
+        public bool IsOpen => panel.IsOpen;
+
         public GameSettingsData Settings => current;
 
-        public SettingsPage(VisualTreeAsset layout, AccountFlow accountFlow)
-            : base("settings-page", layout, "Settings layout missing - assign SettingsPage.uxml")
+        public event Action<GameSettingsData> Changed;
+
+        public event Action Opened;
+
+        public SettingsPage(VisualTreeAsset layout, AccountFlow accountFlow, LobbySheet sheet,
+            LobbyOverlayRouter router, LobbyToast toast, SupportLinks links)
         {
+            this.layout = layout;
             this.accountFlow = accountFlow;
-            accountStatus = NodeWar.UI.UiRequired.Q<Label>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsAccountStatus, nameof(SettingsPage));
-            accountMessage = NodeWar.UI.UiRequired.Q<Label>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsAccountMessage, nameof(SettingsPage));
-            accountLink = NodeWar.UI.UiRequired.Q<Button>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsAccountLink, nameof(SettingsPage));
-            accountSignIn = NodeWar.UI.UiRequired.Q<Button>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsAccountSignIn, nameof(SettingsPage));
-            accountSignOut = NodeWar.UI.UiRequired.Q<Button>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsAccountSignOut, nameof(SettingsPage));
-            accountGuest = NodeWar.UI.UiRequired.Q<Button>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsAccountGuest, nameof(SettingsPage));
-            if (accountLink != null) accountLink.clicked += async () =>
+            this.sheet = sheet;
+            this.router = router;
+            this.toast = toast;
+            this.links = links ?? new SupportLinks();
+#if UNITY_ANDROID || UNITY_IOS
+            mobile = true;
+#endif
+            current = GameSettingsData.Normalized(PlayerProfile.Instance != null ? PlayerProfile.Instance.Settings : GameSettingsData.CreateDefault());
+            Root = new VisualElement
             {
-                int visit = accountVisit;
-                await accountFlow.LinkAsync(() => IsOpen && accountVisit == visit);
+                name = "settings-host",
+                pickingMode = PickingMode.Ignore
             };
-            if (accountSignIn != null) accountSignIn.clicked += async () =>
+            Root.AddToClassList("st-settings-host");
+            if (layout != null)
             {
-                int visit = accountVisit;
-                await accountFlow.SignInAsync(() => IsOpen && accountVisit == visit);
-            };
-            if (accountSignOut != null) accountSignOut.clicked += async () => await accountFlow.SignOutAsync();
-            if (accountGuest != null) accountGuest.clicked += async () => await accountFlow.EnsureAsync();
-
-            masterSlider = NodeWar.UI.UiRequired.Q<Slider>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsMaster, nameof(SettingsPage));
-            musicSlider = NodeWar.UI.UiRequired.Q<Slider>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsMusic, nameof(SettingsPage));
-            effectsSlider = NodeWar.UI.UiRequired.Q<Slider>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsEffects, nameof(SettingsPage));
-            cameraSlider = NodeWar.UI.UiRequired.Q<Slider>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsCamera, nameof(SettingsPage));
-
-            colourblindSwitch = NodeWar.UI.UiRequired.Q<LobbyToggle>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsColourblind, nameof(SettingsPage));
-            motionSwitch = NodeWar.UI.UiRequired.Q<LobbyToggle>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsMotion, nameof(SettingsPage));
-            confirmSwitch = NodeWar.UI.UiRequired.Q<LobbyToggle>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsConfirm, nameof(SettingsPage));
-            hapticsSwitch = NodeWar.UI.UiRequired.Q<LobbyToggle>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsHaptics, nameof(SettingsPage));
-            batterySwitch = NodeWar.UI.UiRequired.Q<LobbyToggle>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsBattery, nameof(SettingsPage));
-
-            sizeLabel = NodeWar.UI.UiRequired.Q<Label>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsSize, nameof(SettingsPage));
-            frameCapLabel = NodeWar.UI.UiRequired.Q<Label>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsFramecap, nameof(SettingsPage));
-            graphicsLabel = NodeWar.UI.UiRequired.Q<Label>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsGraphics, nameof(SettingsPage));
-
-            BindSlider(masterSlider);
-            BindSlider(musicSlider);
-            BindSlider(effectsSlider);
-            BindSlider(cameraSlider);
-
-            BindSwitchRow(NodeWar.UI.UiRequiredNames.Settings.SettingsRowColourblind, colourblindSwitch);
-            BindSwitchRow(NodeWar.UI.UiRequiredNames.Settings.SettingsRowMotion, motionSwitch);
-            BindSwitchRow(NodeWar.UI.UiRequiredNames.Settings.SettingsRowConfirm, confirmSwitch);
-            BindSwitchRow(NodeWar.UI.UiRequiredNames.Settings.SettingsRowHaptics, hapticsSwitch);
-            BindSwitchRow(NodeWar.UI.UiRequiredNames.Settings.SettingsRowBattery, batterySwitch);
-
-            Button sizeRow = NodeWar.UI.UiRequired.Q<Button>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsRowSize, nameof(SettingsPage));
-            if (sizeRow != null) sizeRow.clicked += CycleInterfaceSize;
-
-            Button frameCapRow = NodeWar.UI.UiRequired.Q<Button>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsRowFramecap, nameof(SettingsPage));
-            if (frameCapRow != null) frameCapRow.clicked += CycleFrameCap;
-            Button graphicsRow = NodeWar.UI.UiRequired.Q<Button>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsRowGraphics, nameof(SettingsPage));
-            if (graphicsRow != null) graphicsRow.clicked += CycleGraphics;
-
-            controlsPanel = new ControlsPanel(Root, () => current, EditControls, EditHoldTime);
-            Button controlsOpen = NodeWar.UI.UiRequired.Q<Button>(Root, NodeWar.UI.UiRequiredNames.Settings.SettingsRowControls, nameof(SettingsPage));
-            if (controlsOpen != null)
-            {
-                if (controlsPanel.IsWired) controlsOpen.clicked += controlsPanel.Open;
-                else controlsOpen.style.display = DisplayStyle.None;
+                var styles = layout.CloneTree();
+                for (int i = 0; i < styles.styleSheets.count; i++) Root.styleSheets.Add(styles.styleSheets[i]);
             }
-
-            Load();
+            panel = new MkPanel
+            {
+                name = "settings-panel"
+            };
+            panel.AddToClassList("st-home");
+            panel.Title.text = "Settings";
+            panel.BindRouter(router, "settings");
+            Root.Add(panel);
+            home = new ScrollView();
+            home.AddToClassList("st-home-scroll");
+            home.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
+            panel.Body.Add(home);
+            homeAccount = new SettingsSection("Account");
+            home.Add(homeAccount);
+            AddHomeCard("Controls", LobbyIconKind.Controller);
+            AddHomeCard("General", LobbyIconKind.Gear);
+            AddHomeCard("Support", LobbyIconKind.Support);
+            panel.Opened += () => Opened?.Invoke();
+            panel.Closed += () =>
+            {
+                while (router.Stack.Top != null && (router.Stack.Top.ID.StartsWith("settings-") || router.Stack.Top.ID == "sheet"))
+                    router.Close(router.Stack.Top.ID);
+                UnsubscribeAccount();
+                Commit();
+            };
+            RenderAccount();
         }
 
-        /// <summary>
-        /// Re-read on every open. The profile is the source of truth and the
-        /// page outlives any one visit, so a value changed elsewhere - or a
-        /// profile that finished loading after this page was built - shows up
-        /// rather than being overwritten by a stale control.
-        /// </summary>
-        protected override void OnOpen()
+        private void AddHomeCard(string title, LobbyIconKind icon)
         {
-            Load();
-            UnsubscribeAccount();
+            NavCard card = null;
+            card = new NavCard(title, () => Push(title, card), icon);
+            home.Add(card);
+        }
+
+        public void Open()
+        {
+            if (IsOpen || !router.Allows("settings")) return;
+            current = GameSettingsData.Normalized(PlayerProfile.Instance != null ? PlayerProfile.Instance.Settings : GameSettingsData.CreateDefault());
+            dirty = false;
             account = BackendServices.Account;
             account.Changed += OnAccountChanged;
             accountFlow.Changed += RenderAccount;
             RenderAccount();
+            panel.Open();
+            Changed?.Invoke(current);
             _ = accountFlow.EnsureAsync();
         }
 
-        /// <summary>Flushes whatever the sliders left outstanding.</summary>
-        protected override void OnClose()
+        public void Update()
         {
-            UnsubscribeAccount();
-            Commit();
+            foreach (var page in pages.Values) if (page.IsOpen) page.Update();
         }
 
-        /// <summary>
-        /// Writes out anything still outstanding without the page having to be
-        /// closed first.
-        ///
-        /// The lobby calls this as it is torn down. Closing is the ordinary
-        /// commit point, but it only happens if the player presses Back - quit
-        /// from the settings page, unload the scene, or switch the UI Toolkit
-        /// lobby off, and a slider moved since the last commit would otherwise
-        /// be back where it started on the next launch. OnDisable is the last
-        /// moment there is still somewhere to write it.
-        /// </summary>
         public void Flush()
         {
             UnsubscribeAccount();
@@ -202,254 +140,349 @@ namespace NodeWar.Lobby
         private void UnsubscribeAccount()
         {
             accountVisit++;
-            if (account != null) accountFlow.CloseDialog();
+            accountFlow.CloseDialog();
             if (account != null) account.Changed -= OnAccountChanged;
             accountFlow.Changed -= RenderAccount;
             account = null;
         }
 
-        private void OnAccountChanged(AccountInfo ignored)
+        private void OnAccountChanged(AccountInfo info)
         {
+            accountVisit++;
             RenderAccount();
         }
 
-        private void RenderAccount()
+        private void Edit(Func<GameSettingsData, GameSettingsData> edit, bool commit = true)
         {
-            AccountInfo info = BackendServices.Account.Current;
-            bool guest = info.Status == AccountStatus.Guest;
-            bool linked = info.Status == AccountStatus.Linked;
-            if (accountStatus != null)
-                accountStatus.text = guest ? "Guest — progress is saved on this device only"
-                    : linked ? (string.IsNullOrEmpty(info.DisplayName) ? "Signed in" : "Signed in as " + info.DisplayName)
-                    : "Signed out";
-            if (accountMessage != null)
-            {
-                accountMessage.text = accountFlow.Busy ? accountFlow.BusyText : accountFlow.Message;
-                accountMessage.style.display = string.IsNullOrEmpty(accountMessage.text)
-                    ? DisplayStyle.None : DisplayStyle.Flex;
-            }
-            SetAccountButton(accountLink, guest);
-            SetAccountButton(accountSignIn, !linked);
-            SetAccountButton(accountSignOut, linked);
-            SetAccountButton(accountGuest, !guest && !linked);
-            if (accountSignIn != null)
-                accountSignIn.text = guest ? "Sign in to another account" : "Sign in";
-        }
-
-        private void SetAccountButton(Button button, bool visible)
-        {
-            if (button == null) return;
-            button.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            button.SetEnabled(!accountFlow.Busy);
-        }
-
-        private void Load()
-        {
-            PlayerProfile profile = PlayerProfile.Instance;
-            current = profile != null
-                ? profile.Settings
-                : GameSettingsData.CreateDefault();
-
-            // A profile that has never been saved carries version 0; normalise
-            // so the controls never show a zeroed struct as if it were chosen.
-            current = GameSettingsData.Normalized(current);
-            sizeIndex = current.interfaceSize;
-            frameCapIndex = current.frameCap;
-            graphicsIndex = current.graphicsQuality;
-
-            loading = true;
-
-            SetSlider(masterSlider, current.masterVolume);
-            SetSlider(musicSlider, current.musicVolume);
-            SetSlider(effectsSlider, current.effectsVolume);
-            SetSlider(cameraSlider, current.cameraSpeed);
-
-            SetSwitch(colourblindSwitch, current.colourblindMarks);
-            SetSwitch(motionSwitch, current.reducedMotion);
-            SetSwitch(confirmSwitch, current.confirmEachCommand);
-            SetSwitch(hapticsSwitch, current.haptics);
-            SetSwitch(batterySwitch, current.batterySaver);
-
-            UpdateSizeLabel();
-            UpdateFrameCapLabel();
-            UpdateGraphicsLabel();
-            controlsPanel.Close();
-            controlsPanel.Render();
-
-            loading = false;
-            dirty = false;
-
-            RaiseChanged();
-        }
-
-        /// <summary>
-        /// The whole settings row is the tap target for its switch, as in the
-        /// prototype - the switch itself ignores picking.
-        /// </summary>
-        private void BindSwitchRow(string rowName, LobbyToggle toggle)
-        {
-            Button row = NodeWar.UI.UiRequired.Q<Button>(Root, rowName, nameof(SettingsPage));
-            if (row == null || toggle == null) return;
-
-            row.clicked += toggle.Flip;
-
-            // A switch is a decision rather than a gesture, so it commits now.
-            toggle.Changed += _ => OnValueChanged(commitNow: true);
-        }
-
-        private void BindSlider(Slider slider)
-        {
-            if (slider == null) return;
-
-            // Sliders raise this per drag frame, so they only mark dirty; the
-            // write happens when the page closes.
-            slider.RegisterValueChangedCallback(_ => OnValueChanged(commitNow: false));
-        }
-
-        /// <summary>
-        /// A controls edit is a decision, so it commits now. The edit returns a
-        /// new value with its own copy of inputBindings; see ControlsViewModel.
-        /// </summary>
-        private void EditControls(Func<GameSettingsData, GameSettingsData> edit)
-        {
-            if (loading) return;
-
-            current = edit(current);
-            controlsPanel.Render();
-            OnValueChanged(commitNow: true);
-        }
-
-        /// <summary>
-        /// The hold-time slider raises a change per drag frame, so like the other
-        /// sliders it marks dirty and the write waits for the page to close.
-        /// </summary>
-        private void EditHoldTime(float seconds)
-        {
-            if (loading) return;
-
-            current = ControlsViewModel.SetHoldTime(current, seconds);
-            OnValueChanged(commitNow: false);
-        }
-
-        private void CycleInterfaceSize()
-        {
-            sizeIndex = GameSettingsData.NextInterfaceSize(sizeIndex);
-            UpdateSizeLabel();
-            OnValueChanged(commitNow: true);
-        }
-
-        private void CycleFrameCap()
-        {
-            frameCapIndex = GameSettingsData.NextFrameCap(frameCapIndex);
-            UpdateFrameCapLabel();
-            OnValueChanged(commitNow: true);
-        }
-
-        private void UpdateFrameCapLabel()
-        {
-            if (frameCapLabel != null) frameCapLabel.text = GameSettingsData.FrameCapLabel(frameCapIndex);
-        }
-
-        private void CycleGraphics()
-        {
-            current = GameSettingsData.WithGraphicsQuality(current, GameSettingsData.NextGraphicsQuality(graphicsIndex));
-            graphicsIndex = current.graphicsQuality;
-            UpdateGraphicsLabel();
-            OnValueChanged(commitNow: true);
-        }
-
-        private void UpdateGraphicsLabel()
-        {
-            if (graphicsLabel != null) graphicsLabel.text = GameSettingsData.GraphicsQualityLabel(graphicsIndex);
-        }
-
-        private void UpdateSizeLabel()
-        {
-            if (sizeLabel == null) return;
-
-            int index = sizeIndex;
-            if (index < 0 || index >= InterfaceSizes.Length)
-                index = GameSettingsData.DefaultInterfaceSize;
-
-            sizeLabel.text = InterfaceSizes[index];
-        }
-
-        private void OnValueChanged(bool commitNow)
-        {
-            if (loading) return;
-
-            current = Capture();
+            current = GameSettingsData.Normalized(edit(current));
             dirty = true;
-
-            RaiseChanged();
-
-            if (commitNow) Commit();
+            Changed?.Invoke(current);
+            if (commit) Commit();
         }
 
-        /// <summary>Reads the controls back into a value, clamped on the way.</summary>
-        private GameSettingsData Capture()
+        private delegate void SettingsEdit(ref GameSettingsData settings);
+
+
+        private void Set(SettingsEdit edit, bool commit = true)
         {
-            // Carry settings edited elsewhere, including future fields.
-            GameSettingsData captured = current;
-            // Clone inputBindings before editing entries: this copy aliases current, hiding changes from Differ.
-            captured.inputBindings = current.inputBindings != null
-                ? (InputBinding[])current.inputBindings.Clone()
-                : InputBindings.CreateDefault();
-            captured.version = GameSettingsData.CurrentVersion;
-
-            captured.masterVolume = ReadSlider(masterSlider, current.masterVolume);
-            captured.musicVolume = ReadSlider(musicSlider, current.musicVolume);
-            captured.effectsVolume = ReadSlider(effectsSlider, current.effectsVolume);
-
-            captured.colourblindMarks = ReadSwitch(colourblindSwitch, current.colourblindMarks);
-            captured.reducedMotion = ReadSwitch(motionSwitch, current.reducedMotion);
-            captured.interfaceSize = sizeIndex;
-            captured.frameCap = frameCapIndex;
-            captured.graphicsQuality = graphicsIndex;
-
-            captured.cameraSpeed = ReadSlider(cameraSlider, current.cameraSpeed);
-            captured.confirmEachCommand = ReadSwitch(confirmSwitch, current.confirmEachCommand);
-
-            captured.haptics = ReadSwitch(hapticsSwitch, current.haptics);
-            captured.batterySaver = ReadSwitch(batterySwitch, current.batterySaver);
-
-            return GameSettingsData.Normalized(captured);
+            var settings = current;
+            edit(ref settings);
+            Edit(_ => settings, commit);
         }
+
 
         private void Commit()
         {
             if (!dirty) return;
             dirty = false;
-
-            PlayerProfile profile = PlayerProfile.Instance;
-            if (profile == null) return;
-
-            profile.SetSettings(current);
+            PlayerProfile.Instance?.SetSettings(current);
         }
 
-        private void RaiseChanged()
+        private void Confirm(string title, string message, Action action, bool typed = false)
         {
-            if (Changed != null) Changed(current);
+            int visit = accountVisit;
+            _ = accountFlow.ConfirmActionAsync(title, message, action, () => IsOpen && accountVisit == visit, typed);
         }
 
-        private static void SetSlider(Slider slider, float value)
+        private void Push(string title, VisualElement trigger)
         {
-            if (slider != null) slider.value = value;
+            if (layout == null)
+            {
+                toast.Show("Settings layout missing");
+                return;
+            }
+            if (!pages.TryGetValue(title, out var page))
+            {
+                page = new ContentPage(title, layout);
+                pages.Add(title, page);
+                Root.Add(page.Root);
+                page.Opened += () =>
+                {
+                    page.Root.BringToFront();
+                    router.Open(new LobbyOverlay("settings-" + title, OverlayKind.Fullscreen, true, true), page.Close);
+                };
+                page.Closed += () =>
+                {
+                    router.Closed("settings-" + title);
+                    Commit();
+                    if (triggers.TryGetValue(title, out var source)) source.Focus();
+                };
+            }
+            if (page.IsOpen) return;
+            triggers[title] = trigger;
+            BuildPage(title, page.Scroll);
+            page.Scroll.scrollOffset = Vector2.zero;
+            page.OpenFrom(trigger);
+            page.Root.Q<Button>("push-back")?.Focus();
         }
 
-        private static void SetSwitch(LobbyToggle toggle, bool value)
+        private void Navigate(VisualElement body, string label)
         {
-            if (toggle != null) toggle.Value = value;
+            NavRow row = null;
+            row = new NavRow(label, () => Push(label, row));
+            body.Add(row);
         }
 
-        private static float ReadSlider(Slider slider, float fallback)
+        private void BuildPage(string title, VisualElement body)
         {
-            return slider != null ? slider.value : fallback;
+            body.Clear();
+            switch (title)
+            {
+                case "Controls":
+                    body.Add(new ControlsPanel(() => current, edit => Edit(edit),
+                        seconds => Edit(s => ControlsViewModel.SetHoldTime(s, seconds), false), sheet,
+                        action => Confirm("Reset controls", "Restore all control settings and gesture bindings?", action), mobile,
+                        edit => Edit(edit, false)));
+                    break;
+                case "General":
+                    BuildGeneral(body);
+                    break;
+                case "Account":
+                    BuildAccountPage(body);
+                    break;
+                case "Account details":
+                    var details = Section(body, "Account details");
+                    details.Add(Text(BackendServices.Account.Current.DisplayName ?? "Guest"));
+                    details.Add(Text(BackendServices.Account.Current.PlayerId ?? "Not signed in"));
+                    break;
+                case "Support":
+                    BuildSupport(body);
+                    break;
+                case "Purchases & refunds":
+                    var purchases = Section(body, "Purchases");
+                    purchases.Add(new NavRow("Restore purchases", ComingSoon));
+                    Navigate(purchases, "Purchase history");
+                    var refunds = Section(body, "How refunds work");
+                    refunds.Add(Text("Apple App Store\nFor store purchases, use Apple’s refund request process."));
+                    refunds.Add(Text("Google Play\nFor store purchases, use Google Play’s refund request process."));
+                    refunds.Add(Text("Placeholder copy: production will link each store’s current refund instructions."));
+                    break;
+                case "Data & privacy choices":
+                    var choices = Section(body, "Your choices");
+                    choices.Add(new SwitchRow("Analytics consent", current.analyticsConsent,
+                        value => Set((ref GameSettingsData s) => s.analyticsConsent = value), "Share usage data to help improve Node War."));
+                    choices.Add(new SwitchRow("Personalised offers", current.personalisedOffers,
+                        value => Set((ref GameSettingsData s) => s.personalisedOffers = value)));
+                    var data = Section(body, "Your data");
+                    data.Add(new NavRow("Download my data", ComingSoon));
+                    data.Add(new DangerRow("Delete account", () => Confirm("Delete account",
+                        "Permanently removes progress and account links. Type DELETE to confirm. Account deletion is coming soon.", ComingSoon, true),
+                        "Permanently removes progress and account links."));
+                    break;
+                case "Purchase history":
+                    Section(body, "Purchase history").Add(Text("Purchase history is coming soon."));
+                    break;
+                case "Licences & credits":
+                    Section(body, "Made with care").Add(Text("Node War\nLilita One and Fredoka (SIL Open Font License). Phosphor icons (MIT)."));
+                    break;
+            }
+            LobbyScrollbars.Hide(body);
         }
 
-        private static bool ReadSwitch(LobbyToggle toggle, bool fallback)
+        private void RenderAccount()
         {
-            return toggle != null ? toggle.Value : fallback;
+            homeAccount.Clear();
+            BuildAccountBlock(homeAccount, true);
+            homeFooter?.RemoveFromHierarchy();
+            homeFooter = Footer();
+            home.Add(homeFooter);
+            if (pages.TryGetValue("Account", out var page) && page.IsOpen)
+            {
+                var offset = page.Scroll.scrollOffset;
+                page.Scroll.Clear();
+                BuildAccountPage(page.Scroll);
+                page.Scroll.scrollOffset = offset;
+            }
+        }
+
+        private void BuildAccountBlock(VisualElement body, bool onHome)
+        {
+            var info = BackendServices.Account.Current;
+            bool linked = info.Status == AccountStatus.Linked;
+            NavRow identity = null;
+            identity = new NavRow(linked ? info.DisplayName ?? "Linked account" : "Guest",
+                onHome ? () => Push("Account", identity) : (Action)null,
+                icon: LobbyIconKind.User, disclosure: onHome);
+            identity.AddToClassList("st-account__identity");
+            identity.Q<LobbyIcon>().AddToClassList("st-account__avatar");
+            body.Add(identity);
+            body.Add(Text(info.PlayerId ?? "Not signed in"));
+            if (linked)
+            {
+                body.Add(Text("Linked account"));
+                if (onHome)
+                {
+                    NavRow manage = null;
+                    manage = new NavRow("Manage account", () => Push("Account", manage));
+                    body.Add(manage);
+                }
+                var linkedMessage = Text(accountFlow.Busy ? accountFlow.BusyText : accountFlow.Message);
+                linkedMessage.EnableInClassList("st-hidden", string.IsNullOrEmpty(linkedMessage.text));
+                body.Add(linkedMessage);
+                return;
+            }
+            body.Add(Text("Connect an account to keep your progress."));
+            var providers = new VisualElement();
+            providers.AddToClassList("st-account__providers");
+            string[] names = { "Google", "Apple", "Facebook", "Email" };
+            LobbyIconKind[] icons = { LobbyIconKind.Google, LobbyIconKind.Apple, LobbyIconKind.Facebook, LobbyIconKind.Envelope };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var button = new NavRow(names[i], LinkAccount, icon: icons[i]);
+                button.SetEnabled(!accountFlow.Busy);
+                providers.Add(button);
+            }
+            var signIn = new NavRow("Already have an account? Sign in", () =>
+            {
+                int visit = accountVisit;
+                _ = accountFlow.SignInAsync(() => IsOpen && accountVisit == visit);
+            });
+            signIn.SetEnabled(!accountFlow.Busy);
+            providers.Add(signIn);
+            body.Add(providers);
+            var message = Text(accountFlow.Busy ? accountFlow.BusyText : accountFlow.Message);
+            message.EnableInClassList("st-hidden", string.IsNullOrEmpty(message.text));
+            body.Add(message);
+        }
+
+        private void LinkAccount()
+        {
+            int visit = accountVisit;
+            _ = accountFlow.LinkAsync(() => IsOpen && accountVisit == visit);
+        }
+
+        private void BuildAccountPage(VisualElement body)
+        {
+            body.Add(Text("Keep your progress connected."));
+            var status = Section(body, "Account");
+            BuildAccountBlock(status, false);
+            Navigate(status, "Account details");
+            if (BackendServices.Account.Current.Status == AccountStatus.Linked)
+            {
+                var session = Section(body, "Session");
+                session.Add(new DangerRow("Sign out", () => Confirm("Sign out",
+                    "Continue on this device as a guest. Your settings stay on this device.", () =>
+                    {
+                        _ = accountFlow.SignOutAsync();
+                    }),
+                    "Continue on this device as a guest."));
+            }
+        }
+
+        private void BuildGeneral(VisualElement body)
+        {
+            var notifications = Section(body, "Notifications");
+            var types = new ChecklistAccordion("Notification types",
+                new[] { "Match found", "Friend requests", "Friend online", "Guild messages", "Replays shared with you", "Shop & offers" },
+                new[] { "Matches", "Friends", "Online friends", "Guild", "Replays", "Offers" }, current.notificationTypes,
+                mask => Set((ref GameSettingsData s) => s.notificationTypes = mask), current.notificationsEnabled, "Needs Allow notifications");
+            notifications.Add(new SwitchRow("Allow notifications", current.notificationsEnabled, value =>
+            {
+                Set((ref GameSettingsData s) => s.notificationsEnabled = value);
+                types.SetAvailable(value);
+            }));
+            notifications.Add(types);
+            var audio = Section(body, "Audio");
+            audio.Add(new SliderRow("Master", 0, 100, 1, current.masterVolume * 100, "%", value => Set((ref GameSettingsData s) => s.masterVolume = value / 100, commit: false)));
+            audio.Add(new SliderRow("Music", 0, 100, 1, current.musicVolume * 100, "%", value => Set((ref GameSettingsData s) => s.musicVolume = value / 100, commit: false)));
+            audio.Add(new SliderRow("Effects", 0, 100, 1, current.effectsVolume * 100, "%", value => Set((ref GameSettingsData s) => s.effectsVolume = value / 100, commit: false)));
+            var access = Section(body, "Accessibility");
+            access.Add(new SwitchRow("Colourblind marks", current.colourblindMarks, value => Set((ref GameSettingsData s) => s.colourblindMarks = value)));
+            access.Add(new SwitchRow("Reduced motion", current.reducedMotion, value => Set((ref GameSettingsData s) => s.reducedMotion = value)));
+            access.Add(new SegmentedRow("Interface size", new[] { "Small", "Default", "Large" }, current.interfaceSize,
+                value => Set((ref GameSettingsData s) => s.interfaceSize = value)));
+            var gameplay = Section(body, "Gameplay");
+            gameplay.Add(new SwitchRow("Show opponent routes", current.opponentRoutes, value => Set((ref GameSettingsData s) => s.opponentRoutes = value)));
+            gameplay.Add(new SwitchRow("Show opponent emotes", current.opponentEmotes, value => Set((ref GameSettingsData s) => s.opponentEmotes = value)));
+            var display = Section(body, "Display & device");
+            void Display()
+            {
+                display.Clear();
+                bool forced = current.batterySaver;
+                string note = forced ? "Battery saver is on" : "";
+                display.Add(new SegmentedRow("Graphics", new[] { "Low", "High" }, GameSettingsData.EffectiveGraphicsQuality(current),
+                    value => Set((ref GameSettingsData s) => s.graphicsQuality = value), !forced, note));
+                var cap = new PickerRow("Frame rate cap", new[] { "30", "60", "120", "Uncapped" }, GameSettingsData.EffectiveFrameCap(current),
+                    value => Set((ref GameSettingsData s) => s.frameCap = value), sheet);
+                cap.SetAvailable(!forced, note);
+                display.Add(cap);
+                if (mobile)
+                {
+                    display.Add(new SwitchRow("Haptics", current.haptics, value => Set((ref GameSettingsData s) => s.haptics = value)));
+                    display.Add(new SwitchRow("Battery saver", current.batterySaver, value =>
+                    {
+                        Set((ref GameSettingsData s) => s.batterySaver = value);
+                        Display();
+                    }, "Caps frame rate at 30 and uses Low graphics"));
+                }
+            }
+            Display();
+        }
+
+        private void BuildSupport(VisualElement body)
+        {
+            var help = Section(body, "Here to help");
+            External(help, "Help & FAQ", links.help);
+            External(help, "Contact support", links.contact);
+            External(help, "Report a bug", links.reportBug);
+            Navigate(help, "Purchases & refunds");
+            var policies = Section(body, "Policies & community");
+            External(policies, "Privacy policy", links.privacyPolicy);
+            External(policies, "Terms of service", links.terms);
+            Navigate(policies, "Data & privacy choices");
+            Navigate(policies, "Licences & credits");
+            External(policies, "Community guidelines", links.communityGuidelines);
+            body.Add(Footer());
+        }
+
+        private void External(VisualElement body, string label, string url)
+        {
+            body.Add(new NavRow(label, () =>
+            {
+                if (string.IsNullOrWhiteSpace(url)) ComingSoon();
+                else Application.OpenURL(url);
+            }, external: true));
+        }
+
+        private void ComingSoon() => toast.Show("Coming soon");
+
+        private VisualElement Footer()
+        {
+            var footer = new VisualElement();
+            footer.AddToClassList("st-footer");
+            footer.Add(new Label("Version " + Application.version));
+            string id = BackendServices.Account.Current.PlayerId ?? "Not signed in";
+            var row = new VisualElement();
+            row.AddToClassList("st-footer__copy");
+            row.Add(new Label(id));
+            var copy = new PaperButton(() =>
+            {
+                GUIUtility.systemCopyBuffer = id;
+                toast.Show("Player ID copied");
+            });
+            copy.tooltip = "Copy player ID";
+            copy.AddToClassList("st-copy");
+            copy.Add(new LobbyIcon(LobbyIconKind.Copy, LobbyIconContext.InlineText));
+            row.Add(copy);
+            footer.Add(row);
+            return footer;
+        }
+
+        private static SettingsSection Section(VisualElement body, string title)
+        {
+            var section = new SettingsSection(title);
+            body.Add(section);
+            return section;
+        }
+
+        private static Label Text(string text)
+        {
+            var label = new Label(text)
+            {
+                enableRichText = false
+            };
+            label.AddToClassList("st-row__note");
+            return label;
         }
     }
 }

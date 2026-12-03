@@ -138,9 +138,18 @@ namespace NodeWar.Lobby
             if (sheet.IsShowing(dialog)) sheet.Close();
         }
 
+        public async Task ConfirmActionAsync(string title, string message, Action action,
+            Func<bool> isActive, bool requireDelete = false)
+        {
+            bool accepted = await ConfirmAsync("settings-confirm", title, title,
+                message: message, requireDelete: requireDelete);
+            if (accepted && isActive()) action();
+        }
+
         /// <summary>The shared sheet owns dismissal, including its scrim and handle.</summary>
         private async Task<bool> ConfirmAsync(string name, string title, string confirm,
-            string subtitle = null, string cancelText = "Cancel", Action onShown = null)
+            string subtitle = null, string cancelText = "Cancel", Action onShown = null,
+            string message = null, bool requireDelete = false)
         {
             if (sheet.IsOpen) return false;
 
@@ -154,6 +163,20 @@ namespace NodeWar.Lobby
             var completion = new TaskCompletionSource<bool>();
             bool accepted = false;
             Button accept = DialogButton(name + "-confirm", confirm, "ui-button--gold");
+            if (!string.IsNullOrEmpty(message))
+            {
+                var description = new Label(message);
+                description.AddToClassList("st-row__note");
+                content.Add(description);
+            }
+            if (requireDelete)
+            {
+                var input = new TextField("Type DELETE to confirm");
+                input.AddToClassList("st-confirm-input");
+                accept.SetEnabled(false);
+                input.RegisterValueChangedCallback(evt => accept.SetEnabled(evt.newValue == "DELETE"));
+                content.Add(input);
+            }
             if (subtitle != null)
             {
                 Label note = new Label(subtitle) { name = name + "-subtitle", pickingMode = PickingMode.Ignore };

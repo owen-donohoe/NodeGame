@@ -62,6 +62,15 @@ namespace NodeWar.Lobby
             if (!lobby) return null;
             string icon = kind switch
             {
+                LobbyIconKind.Controller => "game-controller",
+                LobbyIconKind.Support => "lifebuoy",
+                LobbyIconKind.External => "arrow-square-out",
+                LobbyIconKind.Copy => "copy",
+                LobbyIconKind.Google => "google-logo",
+                LobbyIconKind.Apple => "apple-logo",
+                LobbyIconKind.Facebook => "facebook-logo",
+                LobbyIconKind.User => "user",
+                LobbyIconKind.ChevronRight => "caret-right",
                 LobbyIconKind.Burger => "list",
                 LobbyIconKind.Bell => "bell",
                 LobbyIconKind.Search => "magnifying-glass",
@@ -267,6 +276,10 @@ namespace NodeWar.Lobby
                 case LobbyIconKind.AddFriend: DrawAddFriend(p); break;
                 case LobbyIconKind.Invite: DrawInvite(p); break;
                 case LobbyIconKind.Search: DrawSearch(p); break;
+                case LobbyIconKind.Controller: DrawTools(p); break;
+                case LobbyIconKind.Support: DrawInfo(p); break;
+                case LobbyIconKind.User: DrawSocial(p); break;
+                case LobbyIconKind.ChevronRight: DrawPointer(p); break;
                 case LobbyIconKind.Laurel: DrawLaurel(p); break;
                 default:
                     RoundedRect(p, 3f, 3f, 18f, 18f, 4f);

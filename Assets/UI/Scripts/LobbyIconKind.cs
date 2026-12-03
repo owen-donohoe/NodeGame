@@ -79,6 +79,15 @@ namespace NodeWar.Lobby
         Invite,
         Search,
         Laurel,
+        Controller,
+        Support,
+        External,
+        Copy,
+        Google,
+        Apple,
+        Facebook,
+        User,
+        ChevronRight,
     }
 
 }

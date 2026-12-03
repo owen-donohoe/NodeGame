@@ -179,6 +179,8 @@
     <Compile Include="RankDisplayTests.cs" />
     <Compile Include="GameSettingsTests.cs" />
     <Compile Include="InputBindingsTests.cs" />
+    <Compile Include="SettingsSummaryTests.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Settings/SettingsSummary.cs" Link="Lobby/SettingsSummary.cs" />
     <Compile Include="ControlsViewModelTests.cs" />
     <Compile Include="EmotePacketTests.cs" />
     <Compile Include="HandshakePacketTests.cs" />

@@ -655,7 +655,7 @@ namespace NodeWar.UI
         /// </summary>
         private void ApplyMatchSettings(NodeWar.Lobby.GameSettingsData settings)
         {
-            NodeWar.Core.FrameRateCap.Apply(settings.frameCap);
+            NodeWar.Core.FrameRateCap.Apply(GameSettingsData.EffectiveFrameCap(settings));
             emotePanel.ApplySettings(settings);
             if (routeSettings != null)
                 routeSettings.show = settings.opponentRoutes;
