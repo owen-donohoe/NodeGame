@@ -159,12 +159,13 @@ Roadmap tracks progress.
 
 | Wave | Work |
 |---|---|
-| 1 | `NodeWar.Grid` beside `NodeWar.Simulation`: tiles, map format, footprints, neighbour graph, link routes. Seat-count agnostic; configuration is an instance, never a static. |
+| 1 | `NodeWar.Grid` beside `NodeWar.Simulation`: tiles, map format, footprints, neighbour graph, link routes. Border tiles are doors; blocking types declare gates. N seats with teams; configuration is an instance, never a static. |
 | 2 | Map builder on the map format |
-| 3 | Units, capacity and combat. The grid `GameCommand` carries destinations, never paths. Protocol bump; new log chunk. |
-| 4 | Intent sources (desktop, touch), the resolver and the tile view, which reads state by ID. Match UI is feel-first: a feel spec (immediate, confirmed and refused feedback per interaction, plus tunables) before code; interaction logic in plain C# presenters; greybox visuals with art layered later through UIArt; UI Toolkit only. |
+| 3 | Units, capacity and combat, plus the `IMatchModel` interface. The grid `GameCommand` carries destinations, never paths. Team rules, per-seat commands, no overkill. Protocol bump; new log chunk; emotes logged as a cosmetic chunk. |
+| 4 | Intent sources (desktop, touch), the resolver and the tile view, which reads state by ID. Match UI is feel-first: a feel spec (immediate, confirmed and refused feedback per interaction, plus tunables) before code; interaction logic in plain C# presenters; greybox visuals with art layered later through UIArt; UI Toolkit only. A sandbox scene live-edits `GridRules` crowding knobs against the bot. |
 | 5 | Grid bot and the balance rig |
 | 6 | Cutover: Session and the referee run on Grid; the node model and villager views are deleted. The RL training environment follows. |
+| Later | Log player (replay viewer), then live spectating by command chunks, then TV over a CDN, then 2v2 and free-for-all. |
 
 ## Top pressure points
 
