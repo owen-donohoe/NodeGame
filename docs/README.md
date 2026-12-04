@@ -20,6 +20,9 @@ Load a slice, not the set. Each line says when to read the file.
 
 ## Module cards (`docs/systems/`)
 Each card: owned paths, inputs, outputs, files, invariants, status.
+Grid board layer:
+- [systems/grid.md](systems/grid.md): tile maps, footprints, placement legality and deterministic neighbour routes.
+
 Match rules (all in `Simulation/`):
 - [systems/simulation.md](systems/simulation.md): state, tick loop, movement, combat, claiming, win, hashing.
 - [systems/economy.md](systems/economy.md): resources, production, districts, banks, recruiting, minions.

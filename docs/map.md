@@ -7,10 +7,9 @@ verified: ee28f0b4
 
 # Module map
 
-The orchestrator's view: what exists, where it sits, what it may depend on, and
-how data moves, all without opening the code. Each module has a card in
-`docs/systems/`. Planned work is under **Planned waves** below;
-the Notion Roadmap tracks its progress.
+Modules, assemblies, dependencies and data flows. Module cards
+live in `docs/systems/`. **Planned waves** describes work; the Notion
+Roadmap tracks progress.
 
 ## The shape
 
@@ -34,6 +33,7 @@ carries commands and hashes, never state.
 
 | Card | Assembly (target) | Status | Role |
 |---|---|---|---|
+| `grid` | `NodeWar.Grid` | assembly exists | Tile maps, district footprints, placement and deterministic neighbour routes |
 | `simulation` | `NodeWar.Simulation` | assembly exists | Match state, tick loop, movement, combat, claiming, win, state hash |
 | `economy` | `NodeWar.Simulation` | assembly exists | Resources, production, district behaviours, banks, recruiting, minions |
 | `commands` | `NodeWar.Simulation` | assembly exists | Command vocabulary, `InputBuffer`, `CommandProcessor`, eligibility |
@@ -61,6 +61,7 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 
 | Assembly | Folder | Pure | May reference |
 |---|---|---|---|
+| `NodeWar.Grid` | `Game/Grid/` | yes | nothing |
 | `NodeWar.Simulation` | `Game/Simulation/` | yes | nothing |
 | `NodeWar.Contracts` | `Contracts/` | yes | Simulation |
 | `NodeWar.Settings` | `Settings/` | yes | nothing |
@@ -84,7 +85,7 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 Never allowed:
 - View, MatchUI or Input reaching Net, Backend or Session.
 - Net reaching Backend or Session.
-- Simulation reaching anything.
+- Simulation or Grid reaching anything.
 
 Unity package/plugin references are omitted from the table. Presentation shares
 unchanged vendor tween extensions through `DOTween.Modules`. Editor tools have
