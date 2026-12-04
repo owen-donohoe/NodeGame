@@ -2,7 +2,7 @@
 summary: Every Node War module, its assembly and allowed references, the three flows, versions, trust boundaries and the top pressure points.
 sources:
   - docs/systems/
-verified: 588b0db5
+verified: 258a15e4
 ---
 
 # Module map
