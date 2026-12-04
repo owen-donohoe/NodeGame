@@ -55,10 +55,7 @@ namespace NodeWar.Progression
             return errors;
         }
 
-        /// <summary>
-        /// Checks identity stability separately from Validate's catalog shape checks.
-        /// Retirement can change in either direction; identity fields cannot change.
-        /// </summary>
+        /// <summary>Retirement may change in either direction; persisted identity fields cannot change.</summary>
         public static List<string> ValidateAgainstPrevious(
             IReadOnlyList<CatalogItem> previous, IReadOnlyList<CatalogItem> next)
         {
