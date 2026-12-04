@@ -31,17 +31,11 @@ namespace NodeWar.MatchLog
         public int[] suits;
         public int[] districts;
 
-        /// <summary>
-        /// Era per suit and district type, indexed by enum value (chunk ERAS,
-        /// tag 8). Null in logs from before eras: every type plays era 0.
-        /// </summary>
+        /// <summary>Enum-indexed eras; absent tables mean era 0 for older logs.</summary>
         public int[] suitEras;
         public int[] districtEras;
 
-        /// <summary>
-        /// Equipped skin IDs (chunk SKINS, tag 9). Cosmetic: for replays only,
-        /// never given to the simulation.
-        /// </summary>
+        /// <summary>Cosmetic skin IDs, excluded from simulation.</summary>
         public string[] skins;
     }
 
