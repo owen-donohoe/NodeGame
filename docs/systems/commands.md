@@ -10,7 +10,7 @@ sources:
   - Assets/Scripts/Game/Simulation/CommandProcessor.cs
   - Assets/Scripts/Game/Simulation/Commands.cs
   - Assets/UI/Scripts/Gameplay/CommandEligibility.cs
-verified: ce939fac
+verified: 401b706d
 ---
 
 # Commands

@@ -3,43 +3,33 @@ using System.Collections.Generic;
 
 namespace NodeWar.Input
 {
-    /// <summary>
-    /// Heuristic bot. Reads SimulationState each tick, issues commands via InputBuffer.
-    /// Priority-based evaluation with per-villager command cooldowns to prevent oscillation.
-    /// 
-    /// Priority order:
-    /// 0. Core emergency (enemies ON core -- everyone responds)
-    /// 1. Core intercept (enemies heading toward core -- soldiers intercept)
-    /// 2. Respawn dead villagers
-    /// 3. Node defense (enemies ON owned farm/mine/barracks)
-    /// 4. Expansion (village -> farm -> mine -> barracks -> second village)
-    /// 5. Military (equip at barracks, attack in wolfpacks of 3)
-    /// 6. Economy management (fill/reduce workers based on resource levels)
-    /// </summary>
+    /// <summary>Priority bot; command cooldowns prevent oscillation and earlier priorities reserve villagers.</summary>
     public class BotPlayer
     {
-        private SimulationState state;
-        private InputBuffer inputBuffer;
-        private int playerID;
-        private int enemyID;
+        private readonly SimulationState state;
+        private readonly InputBuffer inputBuffer;
+        private readonly int playerID;
+        private readonly int enemyID;
 
-        // Per-villager command cooldown (tick when they can next be commanded)
         private int[] commandCooldownUntil;
 
-        // Per-tick scratch
         private bool[] claimedThisTick;
         private int[] pathCostFrom;   // path cost from node i to the current sort target
         private int[] pathCostStamp;  // target that cost was computed for (-1 = none)
 
-        // Balance references (read once, used for cooldown calculation)
-        private int defaultLinkWeight;
+        private readonly int defaultLinkWeight;
         private readonly GameBalanceData balance;
+        private readonly List<int> candidateScratch = new List<int>();
+        private readonly List<int> soldierScratch = new List<int>();
+        private readonly List<int> nonSoldierScratch = new List<int>();
+        private readonly System.Comparison<int> pathCostComparison;
 
         public BotPlayer(SimulationState state, InputBuffer buffer, int playerID, int defaultLinkWeight)
             : this(state, buffer, playerID, defaultLinkWeight, GameBalanceData.Default()) { }
 
         public BotPlayer(SimulationState state, InputBuffer buffer, int playerID, int defaultLinkWeight, GameBalanceData balance)
         {
+            pathCostComparison = ComparePathCost;
             this.balance = balance;
             this.state = state;
             this.inputBuffer = buffer;
@@ -52,7 +42,6 @@ namespace NodeWar.Input
         {
             if (state.gameOver) return;
 
-            // Resize arrays if villager count grew
             if (claimedThisTick == null || claimedThisTick.Length < state.villagers.Length)
                 claimedThisTick = new bool[state.villagers.Length];
             if (commandCooldownUntil == null || commandCooldownUntil.Length < state.villagers.Length)
@@ -86,7 +75,6 @@ namespace NodeWar.Input
             EconomyManagement();
         }
 
-        // ===== PRIORITY 0: CORE EMERGENCY (enemies ON core) =====
 
         private void CoreEmergency()
         {
@@ -112,16 +100,13 @@ namespace NodeWar.Input
                 int vid = candidates[i];
                 VillagerData v = state.villagers[vid];
 
-                // Already on core
                 if (v.currentNodeID == myCoreNode && v.state != VillagerState.Moving) continue;
-                // Already heading there
                 if (v.targetNodeID == myCoreNode) continue;
 
                 IssueMoveForce(vid, myCoreNode); // Force = ignores cooldown
             }
         }
 
-        // ===== PRIORITY 1: CORE INTERCEPT (enemies heading toward core) =====
 
         private void CoreIntercept()
         {
@@ -141,7 +126,6 @@ namespace NodeWar.Input
                     continue;
                 }
 
-                // Check if within 3 edges of core
                 int dist = PathLength(v.currentNodeID, myCoreNode);
                 if (dist >= 0 && dist <= 3)
                     incomingThreats++;
@@ -149,16 +133,13 @@ namespace NodeWar.Input
 
             if (incomingThreats == 0) return;
 
-            // Send soldiers to core to intercept (prefer soldiers)
             int toSend = incomingThreats + 1;
             List<int> soldiers = GetAvailableSoldiers();
             List<int> others = GetAvailableNonSoldiers(false);
 
-            // Sort both by distance to core
             SortByPathCostTo(soldiers, myCoreNode);
             SortByPathCostTo(others, myCoreNode);
 
-            // Send soldiers first
             for (int i = 0; i < soldiers.Count && toSend > 0; i++)
             {
                 int vid = soldiers[i];
@@ -170,7 +151,6 @@ namespace NodeWar.Input
                 toSend--;
             }
 
-            // Then non-soldiers if still needed
             for (int i = 0; i < others.Count && toSend > 0; i++)
             {
                 int vid = others[i];
@@ -183,7 +163,6 @@ namespace NodeWar.Input
             }
         }
 
-        // ===== PRIORITY 2: RESPAWN =====
 
         private void RespawnDead()
         {
@@ -213,7 +192,6 @@ namespace NodeWar.Input
             }
         }
 
-        // ===== PRIORITY 3: NODE DEFENSE (enemies ON owned farm/mine/barracks) =====
 
         private void NodeDefense()
         {
@@ -223,7 +201,6 @@ namespace NodeWar.Input
                 if (node.ownerID != playerID) continue;
                 if (node.districtType == DistrictType.Core) continue; // handled above
 
-                // Only defend production and military nodes
                 if (node.districtType != DistrictType.Farm &&
                     node.districtType != DistrictType.Mine &&
                     node.districtType != DistrictType.Barracks)
@@ -234,7 +211,6 @@ namespace NodeWar.Input
 
                 int toSend = enemyCount + 1;
 
-                // Prefer soldiers
                 List<int> soldiers = GetAvailableSoldiers();
                 SortByPathCostTo(soldiers, n);
 
@@ -247,7 +223,6 @@ namespace NodeWar.Input
                     toSend--;
                 }
 
-                // Then non-soldiers
                 if (toSend > 0)
                 {
                     List<int> others = GetAvailableNonSoldiers(false);
@@ -265,14 +240,11 @@ namespace NodeWar.Input
             }
         }
 
-        // ===== PRIORITY 4: EXPANSION =====
 
         private void Expansion()
         {
             int maxClaimers = 4; // matches simulation MAX_CLAIMERS_PER_NODE
 
-            // Order: Village -> Farm -> Mine -> Barracks -> second Village
-            // For each type: if we don't own enough, send max claimers to the closest unowned
 
             int ownedVillages = CountOwnedOfType(DistrictType.Village);
             int ownedFarms = CountOwnedOfType(DistrictType.Farm);
@@ -303,21 +275,18 @@ namespace NodeWar.Input
                 return;
             }
 
-            // Second village
             if (ownedVillages < 2)
             {
                 SendClaimersToClosestUnowned(DistrictType.Village, maxClaimers);
                 return;
             }
 
-            // Second farm
             if (ownedFarms < 2)
             {
                 SendClaimersToClosestUnowned(DistrictType.Farm, maxClaimers);
                 return;
             }
 
-            // Second mine
             if (ownedMines < 2)
             {
                 SendClaimersToClosestUnowned(DistrictType.Mine, maxClaimers);
@@ -325,16 +294,13 @@ namespace NodeWar.Input
             }
         }
 
-        // ===== PRIORITY 5: MILITARY =====
 
         private void Military()
         {
             if (!OwnsNodeOfType(DistrictType.Barracks)) return;
 
-            // Equip idle villagers on owned barracks
             EquipAtBarracks();
 
-            // Wolfpack: attack enemy core when we have 3+ soldiers with no pending commands
             AttackWithWolfpack(3);
         }
 
@@ -373,8 +339,8 @@ namespace NodeWar.Input
         {
             int enemyCore = state.players[enemyID].coreNodeID;
 
-            // Count available soldiers (idle or on cooldown but not heading somewhere critical)
-            List<int> readySoldiers = new List<int>();
+            List<int> readySoldiers = candidateScratch;
+            readySoldiers.Clear();
             for (int i = 0; i < state.villagers.Length; i++)
             {
                 VillagerData v = state.villagers[i];
@@ -390,21 +356,18 @@ namespace NodeWar.Input
                 if (v.state == VillagerState.Fighting) continue;
                 if (claimedThisTick[i]) continue;
 
-                // Already heading to enemy core counts toward the pack
                 if (v.targetNodeID == enemyCore)
                 {
                     readySoldiers.Add(i);
                     continue;
                 }
 
-                // Idle or available soldiers
                 if (v.state == VillagerState.Idle || IsOffCooldown(i))
                     readySoldiers.Add(i);
             }
 
             if (readySoldiers.Count < packSize) return;
 
-            // Send all ready soldiers to enemy core
             for (int i = 0; i < readySoldiers.Count; i++)
             {
                 int vid = readySoldiers[i];
@@ -414,7 +377,6 @@ namespace NodeWar.Input
             }
         }
 
-        // ===== PRIORITY 6: ECONOMY MANAGEMENT =====
 
         private void EconomyManagement()
         {
@@ -422,10 +384,6 @@ namespace NodeWar.Input
             ManageProduction(DistrictType.Mine, state.players[playerID].materials, false);
         }
 
-        /// <summary>
-        /// Manages worker count on all owned nodes of a type based on resource level.
-        /// alwaysKeepOne: if true, never pull the last worker (farms).
-        /// </summary>
         private void ManageProduction(DistrictType type, int currentResource, bool alwaysKeepOne)
         {
             for (int n = 0; n < state.nodes.Length; n++)
@@ -436,7 +394,6 @@ namespace NodeWar.Input
 
                 int workers = CountFriendlyWorkersOnNode(n);
 
-                // Determine desired worker count
                 int desiredWorkers;
                 if (currentResource >= 20)
                     desiredWorkers = alwaysKeepOne ? 1 : 0;
@@ -450,7 +407,6 @@ namespace NodeWar.Input
 
                 if (workers > desiredWorkers)
                 {
-                    // Pull excess workers -- send to barracks if owned, else core
                     int toRemove = workers - desiredWorkers;
                     for (int i = 0; i < state.villagers.Length && toRemove > 0; i++)
                     {
@@ -485,40 +441,15 @@ namespace NodeWar.Input
             }
         }
 
-        // ===== COMMAND ISSUANCE =====
 
-        /// <summary>
-        /// Issues a move command respecting cooldown. Does nothing if on cooldown.
-        /// </summary>
         private void IssueMove(int villagerID, int targetNode)
         {
             if (claimedThisTick[villagerID]) return;
             if (!IsOffCooldown(villagerID)) return;
 
-            VillagerData v = state.villagers[villagerID];
-            if (v.state == VillagerState.Breaching) return;
-            if (v.currentNodeID == targetNode && v.state != VillagerState.Moving) return;
-            if (v.targetNodeID == targetNode) return;
-
-            GameCommand cmd = new GameCommand
-            {
-                type = CommandType.Move,
-                playerID = playerID,
-                villagerID = villagerID,
-                targetNodeID = targetNode,
-                issuedOnTick = state.tickCount
-            };
-            inputBuffer.EnqueueCommand(cmd);
-            claimedThisTick[villagerID] = true;
-
-            // Set cooldown: 1 tick more than crossing one edge
-            int cooldownTicks = defaultLinkWeight * v.moveSpeedTicks + 1;
-            commandCooldownUntil[villagerID] = state.tickCount + cooldownTicks;
+            IssueMoveForce(villagerID, targetNode);
         }
 
-        /// <summary>
-        /// Issues a move command IGNORING cooldown. Used for core emergency only.
-        /// </summary>
         private void IssueMoveForce(int villagerID, int targetNode)
         {
             if (claimedThisTick[villagerID]) return;
@@ -549,7 +480,6 @@ namespace NodeWar.Input
             return state.tickCount >= commandCooldownUntil[villagerID];
         }
 
-        // ===== EXPANSION HELPERS =====
 
         private void SendClaimersToClosestUnowned(DistrictType type, int maxToSend)
         {
@@ -557,7 +487,6 @@ namespace NodeWar.Input
             int targetNode = FindClosestUnownedNodeOfType(type, coreNode);
             if (targetNode < 0) return;
 
-            // Don't send villagers already heading there
             int alreadyHeading = CountVillagersHeadingTo(targetNode);
             int toSend = maxToSend - alreadyHeading;
             if (toSend <= 0) return;
@@ -570,11 +499,11 @@ namespace NodeWar.Input
             }
         }
 
-        // ===== QUERY HELPERS =====
 
         private List<int> GetAllLivingVillagers()
         {
-            List<int> result = new List<int>();
+            List<int> result = candidateScratch;
+            result.Clear();
             for (int i = 0; i < state.villagers.Length; i++)
             {
                 VillagerData v = state.villagers[i];
@@ -589,7 +518,8 @@ namespace NodeWar.Input
 
         private List<int> GetAvailableSoldiers()
         {
-            List<int> result = new List<int>();
+            List<int> result = soldierScratch;
+            result.Clear();
             for (int i = 0; i < state.villagers.Length; i++)
             {
                 VillagerData v = state.villagers[i];
@@ -606,7 +536,8 @@ namespace NodeWar.Input
 
         private List<int> GetAvailableNonSoldiers(bool includeWorking)
         {
-            List<int> result = new List<int>();
+            List<int> result = nonSoldierScratch;
+            result.Clear();
             for (int i = 0; i < state.villagers.Length; i++)
             {
                 VillagerData v = state.villagers[i];
@@ -623,9 +554,6 @@ namespace NodeWar.Input
             return result;
         }
 
-        /// <summary>
-        /// Closest idle non-soldier villager to a target. -1 if none.
-        /// </summary>
         private int GetClosestFreeNonSoldierTo(int targetNode)
         {
             int bestID = -1;
@@ -767,10 +695,7 @@ namespace NodeWar.Input
             return cost;
         }
 
-        /// <summary>
-        /// Sorts villager IDs by path cost to a target, nearest first, ID as tiebreak.
-        /// Costs are computed once per source node and cached for this tick.
-        /// </summary>
+        // Cache per-source costs for this tick; ID breaks equal-cost ties.
         private void SortByPathCostTo(List<int> villagerIDs, int targetNode)
         {
             for (int i = 0; i < villagerIDs.Count; i++)
@@ -781,12 +706,14 @@ namespace NodeWar.Input
                 pathCostStamp[from] = targetNode;
             }
 
-            villagerIDs.Sort((a, b) =>
-            {
-                int byCost = pathCostFrom[state.villagers[a].currentNodeID]
-                    .CompareTo(pathCostFrom[state.villagers[b].currentNodeID]);
-                return byCost != 0 ? byCost : a.CompareTo(b);
-            });
+            villagerIDs.Sort(pathCostComparison);
+        }
+
+        private int ComparePathCost(int a, int b)
+        {
+            int byCost = pathCostFrom[state.villagers[a].currentNodeID]
+                .CompareTo(pathCostFrom[state.villagers[b].currentNodeID]);
+            return byCost != 0 ? byCost : a.CompareTo(b);
         }
 
         private int PathLength(int fromNode, int toNode)

@@ -16,33 +16,14 @@ namespace NodeWar.MatchLog
         public int winner = -1;
         public int finalHash;
 
-        /// <summary>
-        /// How many times each player's Core was breached when the replay
-        /// stopped, by player. A match both players left is decided on it.
-        /// </summary>
+        /// <summary>Breaches per defending player, used when both players left.</summary>
         public int[] breaches;
     }
 
-    /// <summary>
-    /// Replays a match log headlessly and checks it against itself: the board
-    /// it describes, driven by the commands it records, must pass through every
-    /// hash it records and end where its result says.
-    ///
-    /// This is the referee's core and the start of every other headless use of
-    /// a log. It proves a log is internally consistent, not that it is honest:
-    /// a client that fabricates commands and recomputes the hashes produces a
-    /// consistent log. Signed commands (Stage 7) close that.
-    ///
-    /// Runs through <see cref="MatchFactory"/>, so it sets the simulation's
-    /// statics: never run two replays at once in one process.
-    /// </summary>
+    /// <summary>Checks log consistency, not command authorship; process statics prohibit concurrent replays.</summary>
     public static class MatchReplay
     {
-        /// <summary>
-        /// About five and a half hours at 10 ticks a second. A limit on what a
-        /// log may ask the replay to run, so a hostile end tick cannot keep a
-        /// server busy.
-        /// </summary>
+        /// <summary>Caps replay work so an untrusted end tick cannot monopolize the server.</summary>
         public const int MaxTicks = 200000;
 
         public static ReplayOutcome Run(MatchLog log, GameBalanceData balance)
@@ -126,11 +107,7 @@ namespace NodeWar.MatchLog
             return outcome;
         }
 
-        /// <summary>
-        /// Ticks and hash checkpoints strictly increasing and inside the match.
-        /// Checked before anything runs, so the replay loop can walk both lists
-        /// with one index each and never skip an entry.
-        /// </summary>
+        // Validate increasing ticks and checkpoints before replay so a single pass cannot skip entries.
         private static string CheckOrder(MatchLog log, int endTick)
         {
             int last = -1;

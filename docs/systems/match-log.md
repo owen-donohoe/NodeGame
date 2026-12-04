@@ -6,7 +6,7 @@ sources:
   - Assets/Scripts/Backend/LocalMatchLogStore.cs
   - dotnet/NodeWar.MatchLog/
   - dotnet/NodeWar.MatchLog.Tests/
-verified: 01aebc96
+verified: 401b706d
 ---
 
 # Match log

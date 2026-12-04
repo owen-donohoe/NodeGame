@@ -9,11 +9,7 @@ namespace NodeWar.Config
     {
         [SerializeField] private string mapId = PremadeMaps.Hourglass01Id;
 
-        /// <summary>
-        /// The pre-terrain board the asset was saved with. Kept so the asset still loads and
-        /// the Editor migration can read it; the running game builds the map named by
-        /// <see cref="mapId"/>, never this.
-        /// </summary>
+        // Retained for Unity deserialization and Editor migration; runtime uses mapId.
         [SerializeField] private SerializedBoard data;
 
         public string MapId => mapId;
@@ -49,13 +45,7 @@ namespace NodeWar.Config
         [Tooltip("Additional nodes added to the bot player's draft pool beyond the base draft nodes.")]
         [FormerlySerializedAs("botLoadoutNodes")] public DraftDistrictEntry[] botLoadoutDistricts;
 
-        /// <summary>
-        /// What Unity stores under <c>data:</c> in the asset. Simulation owns
-        /// <see cref="BoardConfigData"/> and cannot carry a Unity attribute, so
-        /// the serialized names live here: a field renamed on the simulation
-        /// side keeps reading the key the asset was saved with, and the asset
-        /// is only rewritten when the Editor next saves it.
-        /// </summary>
+        /// <summary>Keeps Unity serialization names outside the pure simulation assembly.</summary>
         [System.Serializable]
         public struct SerializedBoard
         {

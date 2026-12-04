@@ -1,7 +1,6 @@
 namespace NodeWar.Simulation
 {
     public enum CollectState { Empty, Neutral, Locked, StorageFull, Waiting, Collecting }
-    /// <summary>Shared bank eligibility, lock, production and worker definitions.</summary>
     public static class BankRules
     {
         public static long Total(NodeData node) => (long)node.bankFood + node.bankMaterials + node.bankMetal;
@@ -97,7 +96,7 @@ namespace NodeWar.Simulation
             node.districtType == DistrictType.Storehouse && node.ownerID >= 0 && DistrictHealth.Healthy(state, node) &&
             balance.BankTuningValid() && ProductionTicks(node, balance) > 0 && Total(node) < balance.bankCapacity;
 
-        // Ordinary human workers retain the existing capacity; banks consume no slot.
+        // Banks consume no ordinary worker slot.
         public static bool HasWorkerSlot(SimulationState state, int index, GameBalanceData balance)
         {
             VillagerData candidate = state.villagers[index];

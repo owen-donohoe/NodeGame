@@ -1,50 +1,11 @@
 namespace NodeWar.Settings
 {
-    /// <summary>
-    /// The player's settings, as the Settings page presents them.
-    ///
-    /// Free of UnityEngine on purpose, like the loadout schema and for
-    /// the same reason: it can then be linked into NodeWar.Lobby.Tests and
-    /// have its clamping and migration actually tested, rather than trusted.
-    ///
-    /// Persisted inside PlayerProfileData through the one save path
-    /// PlayerProfile already owns. It does not cross the wire — none of these
-    /// values may reach the simulation, because a setting that changed a
-    /// simulation result would desync the match the moment two players chose
-    /// differently. They are presentation and input preferences only.
-    ///
-    /// Because it is a struct, `new GameSettingsData()` is all zeroes — which
-    /// is indistinguishable from a player who turned every volume down and
-    /// every switch off. <see cref="Version"/> is what separates the two, so
-    /// read nothing without going through <see cref="Normalized"/> first.
-    /// </summary>
+    /// <summary>Local input and presentation preferences; normalize zero-version instances before reading.</summary>
     [System.Serializable]
     public struct GameSettingsData
     {
-        /// <summary>
-        /// Bumped when the meaning of a field changes in a way an older save
-        /// cannot be read as. A save written before settings existed has 0
-        /// here, which is how <see cref="Normalized"/> tells "absent" from
-        /// "deliberately silent".
-        /// </summary>
-        /// <remarks>
-        /// 1 - the lobby Settings page's ten values.
-        /// 2 - adds <see cref="opponentRoutes"/>, whose default is true. A
-        ///     version 1 save has the field as false simply because that is
-        ///     what a bool deserialises to, which is why 1 cannot just be read
-        ///     as 2 and why <see cref="Normalized"/> migrates rather than
-        ///     resetting: resetting would throw away settings the player set.
-        /// 3 - adds <see cref="opponentEmotes"/>, default true. Earlier saves
-        ///     enable emotes while keeping all existing preferences.
-        /// 4 - adds <see cref="frameCap"/>, an index into <see cref="FrameCapRates"/>.
-        ///     Its zero is a real choice (30 fps), so an older save's stored 0
-        ///     is not read as that: <see cref="Normalized"/> gives it
-        ///     <see cref="DefaultFrameCap"/>.
-        /// 5 - adds input bindings and the controls preferences.
-        /// 6 - appends enabled node double/triple-tap bindings; existing entries are kept.
-        /// 7 - adds graphicsQuality.
-        /// 8 - current settings schema.
-        /// </remarks>
+        // Preferences must never affect simulation results: different local choices would desync peers.
+        /// <summary>Schema version distinguishes absent settings from deliberate zero values; migrate rather than reset.</summary>
         public const int CurrentVersion = 9;
 
         public const int NotificationTypeMask = (1 << 6) - 1;
@@ -72,82 +33,55 @@ namespace NodeWar.Settings
         /// <summary>The middle entry, and what an unset profile opens on.</summary>
         public const int DefaultInterfaceSize = 1;
 
-        /// <summary>
-        /// The frame caps a player can pick, as Application.targetFrameRate
-        /// values: 30, 60, 120, and -1 for uncapped. The setting stores an index
-        /// rather than the rate, so a hand-edited or corrupt save can only land
-        /// on one of these. A cap only applies while vSync is off; with vSync
-        /// on, as it usually is on a phone, the display rate takes over.
-        /// </summary>
+        /// <summary>Allowed target rates; stored by index and effective only with vSync off.</summary>
         public static readonly int[] FrameCapRates = { 30, 60, 120, -1 };
 
         private static readonly string[] FrameCapNames = { "30", "60", "120", "Uncapped" };
 
         public const int FrameCapCount = 4;
 
-        /// <summary>60, what the build capped to before this was a setting.</summary>
         public const int DefaultFrameCap = 1;
 
         public int version;
 
-        // ---- Audio. Nothing consumes these yet: the project has no
-        // AudioMixer, AudioSource or AudioListener anywhere. They are saved so
-        // the page is honest about remembering them, and so the audio pass
-        // inherits a stored value instead of inventing a second one.
         public float masterVolume;
         public float musicVolume;
         public float effectsVolume;
 
-        // ---- Accessibility.
         public bool colourblindMarks;
         public bool reducedMotion;
         public int interfaceSize;
 
-        // ---- Display.
-        /// <summary>Index into <see cref="FrameCapRates"/>. Presentation only; added in version 4.</summary>
+        /// <summary>Index into <see cref="FrameCapRates"/>.</summary>
         public int frameCap;
-        /// <summary>Low or High. Presentation only; added in version 7.</summary>
+        /// <summary>Low or High.</summary>
         public int graphicsQuality;
 
-        // ---- Gameplay.
         public float cameraSpeed;
         public bool confirmEachCommand;
 
-        /// <summary>
-        /// Draw opponent movement routes. Backs the in-match panel's routes
-        /// toggle and feeds OpponentRouteSettings.show, which is a real
-        /// information gate rather than a cosmetic one - see that class for
-        /// what it does and does not reveal. Added in version 2.
-        /// </summary>
+        /// <summary>Controls opponent route visibility through the in-match information gate.</summary>
         public bool opponentRoutes;
 
-        /// <summary>Allow incoming and outgoing emotes. Presentation only; added in version 3.</summary>
         public bool opponentEmotes;
 
-        // ---- Mobile.
         public bool haptics;
         public bool batterySaver;
 
-        // ---- Controls. PlayerProfile is a local JSON file under
-        // persistentDataPath, not synced across devices; no per-device key needed.
+        // Local profile settings are device-specific; no separate device key is needed.
         public InputBinding[] inputBindings;
         public float holdTime;
         public bool showCameraButton;
         public bool cameraButtonZoom;
         public int controlsSide; // 0 Right, 1 Left.
-        public bool showSelectionBar; // The selection counter button; the field kept its first name.
+        public bool showSelectionBar; // The selection counter button.
 
-        /// <summary>Hints such as "Tap a node to move". Added to version 5 before it shipped.</summary>
         public bool tooltips;
 
-        /// <summary>What the camera button's click recentres on: 0 Core, 1 Board. Added to version 5 before it shipped.</summary>
+        /// <summary>Camera recenter target: 0 Core, 1 Board.</summary>
         public int cameraButtonTarget;
 
-        /// <summary>
-        /// The values the Settings page is authored with in SettingsPage.uxml.
-        /// They are duplicated there as the controls' initial state so the page
-        /// looks right before a profile exists; if either side moves, move both.
-        /// </summary>
+        /// <summary>Keep defaults aligned with SettingsPage.uxml to avoid a flash before profile loading.</summary>
         public static GameSettingsData CreateDefault()
         {
             return new GameSettingsData
@@ -188,26 +122,9 @@ namespace NodeWar.Settings
             };
         }
 
-        /// <summary>
-        /// A copy safe to read: every slider inside 0..1 and the interface size
-        /// inside its range.
-        ///
-        /// A struct carrying version 0 is a save written before settings
-        /// existed — JsonUtility leaves the whole block zeroed rather than
-        /// failing — so it becomes the defaults wholesale. That is the only
-        /// case where stored values are discarded.
-        ///
-        /// Every later version is migrated rather than reset: the fields it
-        /// did have are carried across, and fields added since take their
-        /// default. Resetting instead would be a silent wipe of settings the
-        /// player chose, which is the failure this whole version scheme exists
-        /// to avoid. A new version adds a step here, not another save path.
-        ///
-        /// Call this at every boundary rather than trusting the fields.
-        /// </summary>
+        /// <summary>Clamps saved preferences and migrates missing fields without discarding existing choices.</summary>
         public static GameSettingsData Normalized(GameSettingsData source)
         {
-            // Written before settings existed: nothing to carry.
             if (source.version <= 0) return CreateDefault();
 
             // 1 -> 2. The field did not exist, so its stored false means
@@ -274,10 +191,6 @@ namespace NodeWar.Settings
             };
         }
 
-        /// <summary>
-        /// True when the two differ in any field a player can set. Used to skip
-        /// a disk write when a control was touched and left where it was.
-        /// </summary>
         public static bool Differ(GameSettingsData a, GameSettingsData b)
         {
             return a.notificationsEnabled != b.notificationsEnabled
@@ -308,17 +221,11 @@ namespace NodeWar.Settings
                 || a.cameraButtonTarget != b.cameraButtonTarget;
         }
 
-        /// <summary>
-        /// Wraps forward through the interface sizes, which is what the row
-        /// does when tapped. Written here rather than in the page so the wrap
-        /// is covered by the same tests as the clamp.
-        /// </summary>
         public static int NextInterfaceSize(int current)
         {
             return (ClampInterfaceSize(current) + 1) % InterfaceSizeCount;
         }
 
-        /// <summary>Wraps forward through the caps, as the row does when tapped.</summary>
         public static int NextFrameCap(int current)
         {
             return (ClampFrameCap(current) + 1) % FrameCapCount;
@@ -377,8 +284,6 @@ namespace NodeWar.Settings
             return value;
         }
 
-        // No Mathf here: this file must stay free of UnityEngine so the test
-        // project can compile it.
         private static float ClampHoldTime(float value)
         {
             if (float.IsNaN(value)) return DefaultHoldTime;

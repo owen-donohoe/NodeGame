@@ -30,7 +30,6 @@ namespace NodeWar.Simulation
                 hash = hash * 31 + state.defaultLinkWeight;
                 hash = hash * 31 + state.boardHash;
 
-                // Players
                 for (int i = 0; i < state.players.Length; i++)
                 {
                     hash = hash * 31 + state.players[i].playerID;
@@ -157,7 +156,6 @@ namespace NodeWar.Simulation
                     hash = hash * 31 + v.productionTicksRemaining;
                     hash = hash * 31 + v.productionTicksMax;
 
-                    // movePath contents
                     if (v.movePath != null)
                     {
                         hash = hash * 31 + v.movePath.Length;
@@ -176,14 +174,7 @@ namespace NodeWar.Simulation
             }
         }
 
-        /// <summary>
-        /// Era fields are hashed only where they are not 0. Every era-0 match
-        /// then hashes exactly as it did before eras existed, so the pinned
-        /// baselines and older match logs still verify, while any era a peer
-        /// disagrees on still changes the hash. Index and value both go in, so
-        /// the same era on a different type hashes differently; the table offset
-        /// keeps a suit era apart from a district era at the same index.
-        /// </summary>
+        // Neutral era entries preserve baseline hashes; index and table tags distinguish nonzero entries.
         private static int HashEras(int hash, int[] eras, int tableOffset)
         {
             unchecked

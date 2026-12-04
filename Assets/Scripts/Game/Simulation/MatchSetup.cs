@@ -2,26 +2,14 @@ using System;
 
 namespace NodeWar.Simulation
 {
-    /// <summary>
-    /// The set of maps a build vouches for. The shipped one is
-    /// <see cref="PremadeMaps.Catalog"/>; the server checks logs against its own
-    /// copy, never against a board or hash a client supplies.
-    /// </summary>
+    /// <summary>Trusted map catalog; servers verify against their own boards.</summary>
     public interface IBoardCatalog
     {
         /// <summary>A fresh copy of the board for a map ID, or false for an unknown ID.</summary>
         bool TryGet(string mapId, out BoardConfigData board);
     }
 
-    /// <summary>
-    /// What two peers, a match log and the server compare to agree on the map
-    /// and the rules before anything else happens: which map, the fingerprint of
-    /// its board, the simulation version and the balance content hash.
-    ///
-    /// Immutable, with an explicit constructor and getters so it stays C# 9 and
-    /// needs no record support. It identifies the match's map from outside
-    /// <see cref="SimulationState"/>; the state carries only the board hash.
-    /// </summary>
+    /// <summary>Immutable map and rules identity agreed before drafting, outside mutable match state.</summary>
     public sealed class MatchSetup : IEquatable<MatchSetup>
     {
         public string MapId { get; }
@@ -37,11 +25,7 @@ namespace NodeWar.Simulation
             BalanceHash = balanceHash;
         }
 
-        /// <summary>
-        /// The setup for a shipped map under this build's simulation version and the
-        /// given balance. Throws <see cref="ArgumentException"/> for a map the
-        /// catalog does not have.
-        /// </summary>
+        /// <summary>Creates setup for a catalog map; unknown IDs throw ArgumentException.</summary>
         public static MatchSetup ForShippedMap(string mapId, int balanceHash)
         {
             if (mapId == null || !PremadeMaps.Catalog.TryGet(mapId, out BoardConfigData board))
@@ -49,12 +33,7 @@ namespace NodeWar.Simulation
             return new MatchSetup(mapId, BoardHasher.Hash(board), (ushort)Simulation.SimulationVersion.Current, balanceHash);
         }
 
-        /// <summary>
-        /// Does <paramref name="received"/> describe a map this catalog vouches for,
-        /// under this build's rules? The board is checked against the catalog's own
-        /// board for that map, so a peer cannot pair a real map ID with a board of
-        /// its own.
-        /// </summary>
+        /// <summary>Checks the catalog board so a real map ID cannot authenticate a substituted board.</summary>
         public static bool Verify(MatchSetup received, IBoardCatalog catalog, ushort localSimulationVersion,
             int localBalanceHash, out string error)
         {

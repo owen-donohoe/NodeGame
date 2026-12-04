@@ -7,7 +7,7 @@ sources:
   - Assets/Scripts/Game/Simulation/GameBalanceData.cs
   - Assets/Scripts/Game/Simulation/NodeActionRules.cs
   - Assets/Scripts/Game/Simulation/PierGate.cs
-verified: 01aebc96
+verified: 401b706d
 ---
 
 # Economy

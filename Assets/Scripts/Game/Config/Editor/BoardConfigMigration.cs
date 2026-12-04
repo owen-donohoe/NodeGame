@@ -6,23 +6,7 @@ using NodeWar.Simulation;
 
 namespace NodeWar.EditorTools
 {
-    /// <summary>
-    /// Re-saves every <see cref="BoardConfig"/> asset as a reference to a shipped map by
-    /// ID, and clears what the asset held from before maps: the serialized 4x7 grid
-    /// (<c>data</c>) and the two base draft lists. The game no longer reads any of it -
-    /// the board and the pools come from <see cref="PremadeMaps"/> - so this is the
-    /// asset catching up with the code, not a behaviour change.
-    ///
-    /// Through Unity's own serialisation rather than by hand, for the reason
-    /// DistrictVisualSetup gives: a ScriptableObject asset is Unity-serialised, and
-    /// hand-written YAML is how a project gets quietly corrupted. The asset keeps its
-    /// GUID; only values change. Presentation fields (node scale, camera bounds, draft
-    /// timing) and the bot loadout are untouched. Safe to run again: a migrated asset
-    /// reports "already migrated" and nothing moves.
-    ///
-    /// <see cref="Migrate"/> returns its report as text and raises no dialog, so it can be
-    /// run by remote evaluation as well as from the menu.
-    /// </summary>
+    /// <summary>Migrates BoardConfig assets to catalog map IDs through Unity serialization.</summary>
     public static class BoardConfigMigration
     {
         public const string MenuPath = "Tools/Node War/Migrate BoardConfig To Map ID";
@@ -84,7 +68,6 @@ namespace NodeWar.EditorTools
             return report.ToString();
         }
 
-        /// <summary>Zeroes the old serialized grid: its numbers and its fixed placements.</summary>
         private static bool ClearLegacyBoard(SerializedProperty data)
         {
             if (data == null) return false;
