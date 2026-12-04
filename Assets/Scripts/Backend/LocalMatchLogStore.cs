@@ -4,13 +4,6 @@ using UnityEngine;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Where finished match logs go until the server takes them (Stage 7 of
-    /// BACKEND-PLAN uploads each one for the referee). One file per match,
-    /// named by match ID, and only the newest are kept: a log is only useful
-    /// here as a replay or as training data, and neither needs every match a
-    /// device has ever played.
-    /// </summary>
     public static class LocalMatchLogStore
     {
         public const string Extension = ".nwml";
@@ -18,11 +11,7 @@ namespace NodeWar.Backend
 
         public static string Folder => Path.Combine(Application.persistentDataPath, "MatchLogs");
 
-        /// <summary>
-        /// Writes the log and prunes the folder. Returns the path, or null when
-        /// the write failed: a lost log costs a replay, never the match, so this
-        /// logs the failure rather than throwing into the end-of-match flow.
-        /// </summary>
+        /// <summary>Returns the saved path, or null on I/O failure so a lost replay cannot end the match.</summary>
         public static string Save(string matchId, byte[] bytes)
         {
             try

@@ -6,11 +6,6 @@ using Unity.Services.CloudCode;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Uploads a match log to the NodeWarCloud Cloud Code module
-    /// (dotnet/NodeWarCloud), which is the referee: it replays the log,
-    /// decides the result and settles both players' state.
-    /// </summary>
     public sealed class UgsMatchReportService : IMatchReportService
     {
         public async Task<MatchReportingResult> ReportAsync(string matchId, byte[] log)
