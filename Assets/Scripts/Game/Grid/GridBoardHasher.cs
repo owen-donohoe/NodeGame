@@ -27,8 +27,8 @@ namespace NodeWar.Grid
                 h = GridMapHasher.Mix(h, l.A); h = GridMapHasher.Mix(h, l.B);
                 h = GridMapHasher.Mix(h, l.DoorA); h = GridMapHasher.Mix(h, l.DoorB);
                 h = GridMapHasher.Mix(h, l.Cost); h = GridMapHasher.Mix(h, l.Tiles);
-                h = GridMapHasher.Mix(h, l.Route == null ? -1 : l.Route.Length);
-                if (l.Route != null) for (int j = 0; j < l.Route.Length; j++) h = GridMapHasher.Mix(h, l.Route[j]);
+                h = GridMapHasher.Mix(h, l.RouteLength);
+                for (int j = 0; j < l.RouteLength; j++) h = GridMapHasher.Mix(h, l.RouteTile(j));
             }
             return h;
         }

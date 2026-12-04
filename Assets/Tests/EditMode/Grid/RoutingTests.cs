@@ -13,7 +13,7 @@ namespace NodeWar.Grid.Tests
         [Test] public void TouchingBodiesHaveNoWalkingTiles()
         {
             var b = GridBoard.Create(Pair(2, 1), Fixtures.Rules()); Link l = b.Graph.GetLink(0);
-            Assert.That(l.Tiles, Is.Zero); Assert.That(l.Route, Is.Empty); Assert.That(l.Cost, Is.EqualTo(10));
+            Assert.That(l.Tiles, Is.Zero); Assert.That(l.RouteLength, Is.Zero); Assert.That(l.Cost, Is.EqualTo(10));
         }
         [Test] public void DiagonalCostsFourteen()
         {
@@ -69,7 +69,7 @@ namespace NodeWar.Grid.Tests
             map.Neutrals = new[] { new NeutralDistrict { TypeId = 1, X = 5, Z = 1 } };
             var b = GridBoard.Create(map, Fixtures.Rules()); Link l = b.Graph.GetLink(0);
             Assert.That(l.DoorB, Is.EqualTo(13)); Assert.That(l.DoorA, Is.EqualTo(10));
-            Assert.That(l.Route, Is.EqualTo(new[] { 11, 12 }));
+            Assert.That(l.RouteLength, Is.EqualTo(2)); Assert.That(l.RouteTile(0), Is.EqualTo(11)); Assert.That(l.RouteTile(1), Is.EqualTo(12));
         }
         [Test] public void NeighboursAscendAndPairLookupIsSymmetric()
         {

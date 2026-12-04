@@ -59,7 +59,7 @@ namespace NodeWar.Grid
                 heap.Clear();
                 for (int tile = 0; tile < size; tile++)
                 { distance[tile] = int.MaxValue; previous[tile] = -1; source[tile] = -1; settled[tile] = false; }
-                for (int b = 0; b < count; b++) best[b] = new Link { Cost = int.MaxValue };
+                for (int b = 0; b < count; b++) best[b] = new Link(0, 0, 0, 0, int.MaxValue, null);
                 for (int tile = 0; tile < size; tile++)
                     if (board.OpenDoor(tile, a)) { distance[tile] = 0; source[tile] = tile; heap.Push(tile, 0); }
                 while (heap.Count > 0)
@@ -86,7 +86,7 @@ namespace NodeWar.Grid
                             for (int p = tile; previous[p] >= 0; p = previous[p]) length++;
                             var route = new int[length]; int cursor = tile;
                             for (int i = length - 1; i >= 0; i--) { route[i] = cursor; cursor = previous[cursor]; }
-                            best[target] = new Link { A = a, B = target, DoorA = source[tile], DoorB = next, Cost = cost, Tiles = length, Route = route };
+                            best[target] = new Link(a, target, source[tile], next, cost, route);
                         }
                         else if (cost < distance[next])
                         {

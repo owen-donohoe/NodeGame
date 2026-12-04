@@ -17,7 +17,19 @@ namespace NodeWar.Grid
         public NeighbourGraph Graph { get; private set; }
         private GridBoard(GridMap map, GridRules rules)
         {
-            Map = map; Rules = rules;
+            Map = new GridMap
+            {
+                Version = map.Version,
+                Id = map.Id,
+                Width = map.Width,
+                Height = map.Height,
+                Terrain = (int[])map.Terrain.Clone(),
+                MaxLinkTiles = map.MaxLinkTiles,
+                DraftPlacementsPerSeat = map.DraftPlacementsPerSeat,
+                Homes = (Home[])map.Homes.Clone(),
+                Neutrals = map.Neutrals == null ? null : (NeutralDistrict[])map.Neutrals.Clone()
+            };
+            Rules = rules;
             heights = (int[])map.Terrain.Clone(); districtLayer = new int[heights.Length];
             for (int i = 0; i < districtLayer.Length; i++) districtLayer[i] = -1;
         }
