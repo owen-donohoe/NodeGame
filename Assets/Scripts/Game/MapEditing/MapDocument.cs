@@ -3,7 +3,7 @@ using NodeWar.Grid;
 
 namespace NodeWar.MapEditing
 {
-    public sealed class MapDocument
+    public sealed class MapDocument : IGridTerrain
     {
         private readonly int[] levels;
 

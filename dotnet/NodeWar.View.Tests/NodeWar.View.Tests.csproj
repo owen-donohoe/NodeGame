@@ -25,6 +25,8 @@
 
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/Game/View/Water/WaterFeatures.cs" Link="View/Water/WaterFeatures.cs" />
+    <Compile Include="GridRayWalkTests.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/Grid/GridRayWalk.cs" Link="View/Grid/GridRayWalk.cs" />
     <Compile Include="MatchStartupSequenceTests.cs" />
     <Compile Include="../../Assets/Scripts/Game/Core/MatchStartupSequence.cs" Link="Core/MatchStartupSequence.cs" />
     <Compile Include="../../Assets/Tests/EditMode/Tests/BoardFixtures.cs" Link="Fixtures/BoardFixtures.cs" />
