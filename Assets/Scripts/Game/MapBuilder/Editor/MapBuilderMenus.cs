@@ -24,6 +24,10 @@ namespace NodeWar.MapBuilder.Editor
                 return;
             }
 
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            // A Single-mode NewScene unloads unreferenced assets, so load them afterwards.
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             PanelSettings panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
             VisualTreeAsset layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(LayoutPath);
             if (panel == null || layout == null)
@@ -31,10 +35,6 @@ namespace NodeWar.MapBuilder.Editor
                 Debug.LogError($"Map Builder requires the imported assets {PanelPath} and {LayoutPath}.");
                 return;
             }
-
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("Map Builder Bootstrap");
             root.SetActive(false);
             var bootstrap = new SerializedObject(root.AddComponent<MapBuilderBootstrap>());
