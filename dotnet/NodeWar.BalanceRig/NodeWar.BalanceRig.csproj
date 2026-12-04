@@ -19,8 +19,8 @@
 
   <ItemGroup>
     <Compile Include="*.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Input/BotPlayer.cs" Link="Input/BotPlayer.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Input/BotSuitChoice.cs" Link="Input/BotSuitChoice.cs" />
+    <Compile Include="../../Assets/Scripts/Game/Bots/BotPlayer.cs" Link="Bots/BotPlayer.cs" />
+    <Compile Include="../../Assets/Scripts/Game/Bots/BotSuitChoice.cs" Link="Bots/BotSuitChoice.cs" />
   </ItemGroup>
 
   <ItemGroup>
