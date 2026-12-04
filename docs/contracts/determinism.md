@@ -2,7 +2,7 @@
 summary: Rules that preserve identical match state from identical setup and ordered commands across peers and replay.
 sources:
   - Assets/Scripts/Game/Simulation/
-verified: d0fa993c
+verified: d120d226
 ---
 
 # Determinism contract

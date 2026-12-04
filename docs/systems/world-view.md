@@ -10,7 +10,7 @@ sources:
   - Assets/Resources/Board/NodeWarPlinth.shader
   - Assets/Art/Board/Plinth.fbx
   - tools/blender/make_plinth.py
-verified: ce939fac
+verified: d120d226
 ---
 
 # World view
