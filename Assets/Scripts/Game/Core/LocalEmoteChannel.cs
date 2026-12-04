@@ -1,7 +1,7 @@
 using NodeWar.Contracts;
 namespace NodeWar.Core
 {
-    public class LocalEmoteChannel : IEmoteChannel
+    internal sealed class LocalEmoteChannel : IEmoteChannel
     {
         public void Send(EmoteType emote) { }
 

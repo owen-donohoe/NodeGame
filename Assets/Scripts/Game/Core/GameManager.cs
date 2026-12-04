@@ -127,7 +127,6 @@ namespace NodeWar.Core
                 draftUIPrefab = draftUIPrefab,
                 useUIToolkitDraft = useUIToolkitDraft,
                 uiToolkitDraftRoot = uiToolkitDraftRoot,
-                placementPreviewPrefab = placementPreviewPrefab,
                 gridCellMarkerPrefab = gridCellMarkerPrefab
             });
             state = session.State;

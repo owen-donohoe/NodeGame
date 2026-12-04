@@ -26,8 +26,8 @@ namespace NodeWar.Core
             if (!waitsForCompletion) CompleteTransition();
         }
 
-        // Testing mode is Playing during initialization, as in GameManager's original
-        // path, but its driver stays paused until the board and startup wave are ready.
+        // Testing mode enters Playing before its driver is unpaused, so the board
+        // and startup wave are ready first.
         // The wave is animation only; no completion event is expected.
         public void SkipDraftAndInitialize(Action initializeAndPlayWave)
         {
