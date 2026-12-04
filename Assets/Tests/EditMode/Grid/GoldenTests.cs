@@ -8,6 +8,7 @@ namespace NodeWar.Grid.Tests
             var map = Fixtures.Map(16, 16); map.Id = "grid-golden"; map.DraftPlacementsPerSeat = 2;
             for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) map.Terrain[z * 16 + x] = 1 + (x * 3 + z * 5) % 4;
             for (int z = 6; z <= 8; z++) for (int x = 0; x < 16; x++) map.Terrain[z * 16 + x] = 0;
+            for (int z = 6; z <= 8; z++) map.Terrain[z * 16 + 9] = 1;
             map.Homes = new[] { new Home { Seat = 1, Team = 1, TypeId = 1, X = 12, Z = 12 },
                 new Home { Seat = 0, Team = 0, TypeId = 1, X = 1, Z = 1 } };
             map.Neutrals = new[] { new NeutralDistrict { TypeId = 0, X = 7, Z = 4 }, new NeutralDistrict { TypeId = 0, X = 7, Z = 10 } };
@@ -24,7 +25,7 @@ namespace NodeWar.Grid.Tests
         {
             GridBoard board = Build();
             Assert.That(board.DistrictCount, Is.EqualTo(8));
-            Assert.That(GridBoardHasher.Hash(board), Is.EqualTo(-1875157293));
+            Assert.That(GridBoardHasher.Hash(board), Is.EqualTo(-1707689906));
         }
         [Test] public void RebuildAndOrderedReplayHaveTheSameHash()
         {
@@ -45,4 +46,3 @@ namespace NodeWar.Grid.Tests
         }
     }
 }
-

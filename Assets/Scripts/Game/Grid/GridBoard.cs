@@ -54,6 +54,16 @@ namespace NodeWar.Grid
             for (int i = 0; i < board.DistrictCount; i++)
                 if (!board.HasOpenDoor(i)) throw new InvalidOperationException(PlacementRefusal.NoOpenDoor.ToString());
             board.Graph = NeighbourGraph.Build(board);
+            if (board.DistrictCount >= 2)
+            {
+                for (int id = 0; id < board.DistrictCount; id++)
+                    if (board.Graph.NeighbourCount(id) == 0)
+                        throw new InvalidOperationException($"{PlacementRefusal.NoLink}: district {id}.");
+                bool[] reachable = board.Graph.Reachable(0);
+                for (int seat = 1; seat < homes.Length; seat++)
+                    if (!reachable[seat])
+                        throw new InvalidOperationException($"{PlacementRefusal.CutsHome}: seats 0 and {seat}.");
+            }
             return board;
         }
         private void AddInitial(int seat, int typeId, int x, int z)

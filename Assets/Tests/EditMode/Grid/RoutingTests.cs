@@ -24,9 +24,10 @@ namespace NodeWar.Grid.Tests
         public void CapCountsWalkingTiles(int cap, bool linked)
         {
             var map = Pair(5, 1); map.MaxLinkTiles = cap;
+            map.Neutrals = new NeutralDistrict[0];
             var b = GridBoard.Create(map, Fixtures.Rules());
-            Assert.That(b.Graph.LinkIndex(0, 1) >= 0, Is.EqualTo(linked));
-            if (linked) Assert.That(b.Graph.GetLink(0).Tiles, Is.EqualTo(3));
+            Assert.That(b.Check(-1, 0, 5, 1), Is.EqualTo(linked ? PlacementRefusal.None : PlacementRefusal.NoLink));
+            if (linked) { b.Place(-1, 0, 5, 1); Assert.That(b.Graph.GetLink(0).Tiles, Is.EqualTo(3)); }
         }
         [Test] public void WaterBlocksDiagonalCorner()
         {
@@ -45,12 +46,13 @@ namespace NodeWar.Grid.Tests
             var map = Fixtures.Map(5, 7);
             for (int x = 0; x < 5; x++) for (int z = 2; z <= 4; z++) map.Terrain[z * 5 + x] = 0;
             map.Homes[0].X = 2; map.Homes[0].Z = 1;
-            map.Neutrals = new[] { new NeutralDistrict { X = 2, Z = 5 } };
-            var b = GridBoard.Create(map, Fixtures.Rules()); Assert.That(b.Graph.LinkCount, Is.Zero);
+            var b = GridBoard.Create(map, Fixtures.Rules());
+            Assert.That(b.Check(-1, 0, 2, 5), Is.EqualTo(PlacementRefusal.NoLink));
             int bridge = b.Place(-1, 2, 2, 2);
-            Assert.That(b.Graph.LinkCount, Is.EqualTo(2)); Assert.That(b.Graph.LinkIndex(0, 1), Is.EqualTo(-1));
+            int south = b.Place(-1, 0, 2, 5);
+            Assert.That(b.Graph.LinkCount, Is.EqualTo(2)); Assert.That(b.Graph.LinkIndex(0, south), Is.EqualTo(-1));
             Assert.That(b.Graph.GetLink(b.Graph.LinkIndex(0, bridge)).DoorB, Is.EqualTo(12));
-            Assert.That(b.Graph.GetLink(b.Graph.LinkIndex(1, bridge)).DoorB, Is.EqualTo(22));
+            Assert.That(b.Graph.GetLink(b.Graph.LinkIndex(bridge, south)).DoorA, Is.EqualTo(22));
         }
         [Test] public void IntermediateDistrictSplitsCorridorLink()
         {
