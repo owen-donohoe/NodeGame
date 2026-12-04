@@ -3,7 +3,9 @@ system: netcode
 summary: Exchanges tick commands and state hashes between two peers, agrees match setup, hides link disruption and carries emotes.
 sources:
   - Assets/Scripts/Game/Network/
-  - Assets/Scripts/Game/Core/MatchConnection.cs
+  - Assets/Scripts/Contracts/BuildIdentity.cs
+  - Assets/Scripts/Contracts/ITickProvider.cs
+  - Assets/Scripts/Contracts/INetworkServices.cs
   - dotnet/NodeWar.Network.Tests/
 verified: 01aebc96
 ---
@@ -14,8 +16,8 @@ verified: 01aebc96
 Deterministic lockstep between two peers: the wire carries commands and state hashes, never state. Without it there is no networked match, setup agreement or ranked connection.
 
 ## Owns
-- `Assets/Scripts/Game/Network/` and `dotnet/NodeWar.Network.Tests/`. Assembly-CSharp until stream A; target `NodeWar.Net` (pure) and `NodeWar.Net.Unity`.
-- `Core/MatchConnection`, until the foundation moves it into `Game/Network/Unity/`.
+- `Game/Network/` (`NodeWar.Net`, pure), its `Unity/` adapters (`NodeWar.Net.Unity`), and `dotnet/NodeWar.Network.Tests/`.
+- `Unity/MatchConnection.cs` carries cross-scene launch data; `BuildIdentity` belongs to Contracts.
 
 ## Inputs
 - `SimulationState`, `SimulateTick`, `SimulationStateHasher`, `SimulationState.CopyFrom` from `simulation`: state is already built; copy and hash cover every replicated field.
@@ -23,10 +25,11 @@ Deterministic lockstep between two peers: the wire carries commands and state ha
 - `GameBalance` (content hash), `IBoardCatalog` and `SimulationVersion.Current` from `board` and `simulation`: identify what this build plays.
 - `time`, `realTime`, delta times and `Unpause` from `match-flow`: monotonic seconds; the core reads no Unity clock.
 - Start requests (LAN address or Relay join code) from `lobby-ui`.
+- `INetworkServices` from composition through `NetworkManager.UseServices`: required before transport startup; Backend supplies the adapter without a Net-to-Backend dependency.
 - `LoadoutData` and draft placements from `draft` and `lobby-ui`: serialized for the peer.
 
 ## Outputs
-- `LockstepCore` (`ITickProvider`, `IEmoteChannel`, `TickAlpha`) to `match-flow`: P0 commands apply before P1, with ownership stamped from the sender slot.
+- `ITickDriver : ITickProvider` to `match-flow`: `Advance`, `Unpause`, tick interpolation and events; `LocalTickDriver` runs local commands/bot evaluation, `LockstepCore` runs network ticks and `IEmoteChannel`. P0 commands apply before P1.
 - `CommandsApplied(preTick, batch)` and `HashComputed(postTick, hash)` to `match-log` via `match-flow`: confirmed ticks only.
 - `TickSimulated(TickEventLog)` to `world-view` and `match-ui`: once per displayed tick; replay of a speculative span repeats no cues. The log is reused, so copy what is kept.
 - `RolledBack(confirmedVillagerCount)`, `SpeculationChanged`, `HoldStarted`, `HoldEnded`, `OnDesync(tick)` to `match-flow`.
@@ -38,13 +41,14 @@ Deterministic lockstep between two peers: the wire carries commands and state ha
 
 ## Files
 - `LockstepCore.cs`: delay, redundancy, speculation, holds, desync check, emotes; also `ILockstepTransport`.
-- `InputSerializer.cs`: little-endian packets, `PacketType`, `BuildIdentity`, `TickInput`.
+- `InputSerializer.cs`: little-endian packets, `PacketType`, `TickInput`; identity schema is `Contracts/BuildIdentity.cs`.
+- `ITickDriver.cs`, `LocalTickDriver.cs`; provider contract is `Contracts/ITickProvider.cs`.
 - `DraftSerializer.cs`: setup, ready, loadout and placement packets.
 - `SetupAgreement.cs`: host/guest map and rules agreement.
-- `NetworkManager.cs`: DirectUDP and Unity Relay (DTLS) sockets, draft delivery acknowledgement.
-- `LocalBuildIdentity.cs`: this build's protocol, sim version and balance hash.
-- `Core/MatchConnection.cs`: cross-scene launch data.
-- Internal: `NetworkManagerTransport.cs`, `InputDelayController.cs`, `AttemptGate.cs`.
+- `Unity/NetworkManager.cs`: DirectUDP and Unity Relay (DTLS), draft delivery acknowledgement.
+- `Unity/LocalBuildIdentity.cs`, `Unity/LocalBuildIdentitySource.cs`: build identity and its injected provider.
+- `Unity/MatchConnection.cs`: cross-scene launch data.
+- `Unity/NetworkManagerTransport.cs`: internal transport/log adapters. `InputDelayController.cs` and `AttemptGate.cs` stay pure.
 
 ## Invariants
 - Apply all P0 commands before P1; never trust ownership claimed on the wire.
@@ -58,7 +62,8 @@ Deterministic lockstep between two peers: the wire carries commands and state ha
 
 ## Status
 - Done: lockstep, setup agreement, Relay and LAN, emotes; foundation contracts and tick drivers; pure `NodeWar.Net` plus `NodeWar.Net.Unity` with Unity adapters under `Game/Network/Unity/`. `NetworkManager` requires `INetworkServices` through `UseServices`.
-- Expected: stream C wires service injection; wave 3 bumps the protocol for grid commands.
+- Done: Lobby injects network services; Session alone accesses internal Unity transport/log adapters.
+- Expected: wave 3 bumps the protocol for grid commands.
 
 ## Pressure points
 - Inputs are unsigned; checkpoint packets omit the checkpoint tick.

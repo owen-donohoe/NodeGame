@@ -98,7 +98,7 @@ Provide account-scoped async services and ranked orchestration to Unity callers,
 
 ## Status
 - Done: UGS adapters, account-safe cache, local fakes, ranked controllers and pending-report retries exist.
-- Done: stream C consumes I/L, provides network-services port R, and creates Backend runtime/Editor assemblies. Runtime Backend references neither Lobby, Net nor Config; Lobby binds the sources/adapters.
+- Done: Backend runtime/Editor assemblies consume identity/loadout ports and provide network services. Runtime Backend references neither Lobby, Net nor Config; Lobby binds the sources/adapters.
 
 ## Pressure points
 Platform calls lack a universal timeout/retry policy; failed pending uploads can accumulate.

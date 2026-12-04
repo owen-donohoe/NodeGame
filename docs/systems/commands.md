@@ -2,8 +2,11 @@
 system: commands
 summary: The command vocabulary, InputBuffer, validating CommandProcessor and eligibility from player intent to state change.
 sources:
+  - Assets/Scripts/Game/Input/NodeWar.Input.asmdef
+  - Assets/Scripts/Game/UI/NodeWar.MatchUI.asmdef
   - Assets/Scripts/Game/Input/CommandSystem.cs
-  - Assets/Scripts/Game/Input/InputBuffer.cs
+  - Assets/Scripts/Game/Simulation/InputBuffer.cs
+  - Assets/Scripts/Game/Simulation/ICommandSink.cs
   - Assets/Scripts/Game/Simulation/CommandProcessor.cs
   - Assets/Scripts/Game/Simulation/Commands.cs
   - Assets/UI/Scripts/Gameplay/CommandEligibility.cs
@@ -17,7 +20,8 @@ Represent player actions identically for local play, peers, bots and replay. Val
 
 ## Owns
 - `Commands.cs` and `CommandProcessor.cs` in `Game/Simulation/` (`NodeWar.Simulation`).
-- `Game/Input/InputBuffer.cs` and `CommandSystem.cs`, and `Assets/UI/Scripts/Gameplay/CommandEligibility.cs`; Assembly-CSharp, `InputBuffer` bound for `NodeWar.Contracts`.
+- `Game/Simulation/InputBuffer.cs` and `ICommandSink.cs` (`NodeWar.Simulation`).
+- `Game/Input/CommandSystem.cs` (`NodeWar.Input`) and `Assets/UI/Scripts/Gameplay/CommandEligibility.cs` (`NodeWar.MatchUI`).
 
 ## Inputs
 - Selection and pointer gestures from `input`: `CommandSystem.Initialize(state, buffer, selection, playerID)` binds the human seat.
@@ -59,7 +63,8 @@ Represent player actions identically for local play, peers, bots and replay. Val
 
 ## Status
 - Done: nine command types plus `None`; shared eligibility for node actions through `economy`.
-- Expected: foundation moves `InputBuffer` and new `ICommandSink` into `NodeWar.Contracts`; streams B and D own `CommandSystem` and `CommandEligibility`; wave 3 adds a grid command carrying destinations.
+- Done: the buffer and sink compile in Simulation, human command production in Input, and eligibility presentation in MatchUI.
+- Expected: wave 3 adds a grid command carrying destinations.
 
 ## Pressure points
 - `value` is overloaded per type.

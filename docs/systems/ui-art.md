@@ -36,7 +36,7 @@ One theme, icon set and component kit for lobby, draft and match UI. Missing art
 ## Owns
 - `Assets/UI/Styles/` shared and lobby sheets (match sheets belong to `match-ui`), `Fonts/`, the runtime theme, `UIArtTheme.asset`, the theme drawer.
 - `Assets/UI/Scripts/Art/` holds shared theme, icons, district art, motion, safe-area and toggle helpers. Lobby component wrappers remain top-level; paper stage art stays in `Lobby/Stage/`.
-- `NodeWar.UIArt` references only Simulation, Contracts and Settings; Lobby wrappers remain in Assembly-CSharp.
+- `NodeWar.UIArt` references only Simulation, Contracts and Settings; Lobby wrappers compile in `NodeWar.Lobby`.
 
 ## Inputs
 - Simulation/Contracts district identity and Settings schemas: read-only presentation vocabulary; district art definitions/table/fallback belong to UIArt.
@@ -68,7 +68,7 @@ One theme, icon set and component kit for lobby, draft and match UI. Missing art
 
 ## Status
 - Done: theme lookup, icon set, component kit, settings controls, paper fallbacks. Theme icon entries are empty; gauge skins and Addressables are absent.
-- Done: foundation moves shared types to `Art/`; stream C creates `NodeWar.UIArt`. Page identity/direction mapping stays internal to Lobby; shared motion has no Lobby page dependency.
+- Done: shared types compile in `NodeWar.UIArt`; Lobby page identity/direction mapping stays internal to Lobby. Shared motion has no Lobby dependency.
 
 ## Pressure points
 Generated paper textures cap at 512px; unknown IDs are uncached.

@@ -2,8 +2,7 @@
 system: bots
 summary: The scripted local opponent and the headless balance rig that runs it against itself on shipped maps.
 sources:
-  - Assets/Scripts/Game/Input/BotPlayer.cs
-  - Assets/Scripts/Game/Input/BotSuitChoice.cs
+  - Assets/Scripts/Game/Bots/
   - dotnet/NodeWar.BalanceRig/
   - dotnet/NodeWar.BalanceRig.Tests/
 verified: e4776c89
@@ -15,7 +14,7 @@ verified: e4776c89
 A local opponent that plays through the same command path as a person, and a rig that runs it for repeatable balance diagnostics. Rig numbers describe this policy, not optimal or enjoyable play.
 
 ## Owns
-- `Game/Input/BotPlayer.cs` and `BotSuitChoice.cs` (Assembly-CSharp until integration; target `NodeWar.Bots`, pure).
+- `Game/Bots/` (`NodeWar.Bots`, pure; references Simulation and Contracts).
 - `dotnet/NodeWar.BalanceRig/` and `dotnet/NodeWar.BalanceRig.Tests/`.
 
 ## Inputs
@@ -45,7 +44,8 @@ A local opponent that plays through the same command path as a person, and a rig
 
 ## Status
 - Done: the bot plays bot matches, including the unranked queue fallback; the rig runs paired seeds on shipped maps with timeline output.
-- Expected: stream D holds this card but leaves the bot files in place; integration moves them to `Game/Bots/` with `NodeWar.Bots` and updates the linking csprojs; wave 5 adds a Grid bot and rig.
+- Done: bot sources and metadata live in `Game/Bots/`; the rig and network tests glob the same pure sources.
+- Expected: wave 5 adds a Grid bot and rig.
 
 ## Pressure points
 - The bot issues only Move, Equip and Respawn: no Recruit, auto-recruit, Fortress upgrade, minion forging or remote Collect, so new-district rig runs prove repeatability only.

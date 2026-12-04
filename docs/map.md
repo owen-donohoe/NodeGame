@@ -36,22 +36,22 @@ carries commands and hashes, never state.
 |---|---|---|---|
 | `simulation` | `NodeWar.Simulation` | assembly exists | Match state, tick loop, movement, combat, claiming, win, state hash |
 | `economy` | `NodeWar.Simulation` | assembly exists | Resources, production, district behaviours, banks, recruiting, minions |
-| `commands` | `NodeWar.Simulation` | foundation | Command vocabulary, `InputBuffer`, `CommandProcessor`, eligibility |
-| `board` | `NodeWar.Simulation`, `NodeWar.Config` | foundation | Terrain, tick-0 construction, balance assets, content hash |
-| `draft` | `NodeWar.Simulation`, `NodeWar.Session` | stream D | Placement rules and turn orchestration |
-| `match-flow` | `NodeWar.Session` | stream D | Composition root, lifecycle, local ticking wiring |
-| `netcode` | `NodeWar.Net`, `NodeWar.Net.Unity` | stream A | Lockstep, transports, setup agreement, speculation, emotes |
-| `input` | `NodeWar.Input` | stream B | Gestures, selection, camera input, command production |
-| `world-view` | `NodeWar.View`, `NodeWar.View.Water` | stream B | World art, units, paths, outlines, water |
-| `match-ui` | `NodeWar.MatchUI` | stream D | HUD, node sheet, draft screen, end card |
-| `bots` | `NodeWar.Bots` | integration | Scripted opponent; balance rig |
+| `commands` | `NodeWar.Simulation` | assembly exists | Command vocabulary, `InputBuffer`, `CommandProcessor`, eligibility |
+| `board` | `NodeWar.Simulation`, `NodeWar.Config` | assembly exists | Terrain, tick-0 construction, balance assets, content hash |
+| `draft` | `NodeWar.Simulation`, `NodeWar.Session` | assembly exists | Placement rules and turn orchestration |
+| `match-flow` | `NodeWar.Session` | assembly exists | Composition root, lifecycle, local ticking wiring |
+| `netcode` | `NodeWar.Net`, `NodeWar.Net.Unity` | assembly exists | Lockstep, transports, setup agreement, speculation, emotes |
+| `input` | `NodeWar.Input` | assembly exists | Gestures, selection, camera input, command production |
+| `world-view` | `NodeWar.View`, `NodeWar.View.Water` | assembly exists | World art, units, paths, outlines, water |
+| `match-ui` | `NodeWar.MatchUI` | assembly exists | HUD, node sheet, draft screen, end card |
+| `bots` | `NodeWar.Bots` | assembly exists | Scripted opponent; balance rig |
 | `match-log` | `NodeWar.MatchLog` | assembly exists | Log format, recorder, replay, consistency check |
-| `backend-client` | `NodeWar.Backend`, `NodeWar.Backend.Shared` | stream C | Service ports, UGS implementations, fakes |
-| `cloud` | `dotnet/NodeWarCloud` | unchanged | Cloud Code, settlement, matchmaking; the referee runs `match-log` |
-| `progression` | `dotnet/NodeWar.Progression`, `NodeWar.Backend.Shared` | unchanged | Rating, settlement rules, catalog, inventory policies |
-| `lobby-ui` | `NodeWar.Lobby` | stream C | Lobby pages, launch and account flows, local profile |
-| `ui-art` | `NodeWar.UIArt` | stream C | Theme, icons, art lookup |
-| `tooling` | `dotnet/`, `scripts/`, CI | unchanged | Test projects, guards, compile check, doc scripts |
+| `backend-client` | `NodeWar.Backend`, `NodeWar.Backend.Shared` | assembly exists | Service ports, UGS implementations, fakes |
+| `cloud` | `dotnet/NodeWarCloud` | assembly exists | Cloud Code, settlement, matchmaking; the referee runs `match-log` |
+| `progression` | `dotnet/NodeWar.Progression`, `NodeWar.Backend.Shared` | assembly exists | Rating, settlement rules, catalog, inventory policies |
+| `lobby-ui` | `NodeWar.Lobby` | assembly exists | Lobby pages, launch and account flows, local profile |
+| `ui-art` | `NodeWar.UIArt` | assembly exists | Theme, icons, art lookup |
+| `tooling` | `dotnet/`, `scripts/`, CI | available | Test projects, guards, compile check, doc scripts |
 
 Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 
@@ -86,8 +86,9 @@ Never allowed:
 - Net reaching Backend or Session.
 - Simulation reaching anything.
 
-Code not yet under an asmdef compiles into Assembly-CSharp, which can see every
-assembly. The compiler enforces only the edges of assemblies that exist.
+Unity package/plugin references are omitted from the table. Presentation shares
+unchanged vendor tween extensions through `DOTween.Modules`. Editor tools have
+Editor-only assemblies; remaining predefined code can see auto-referenced assemblies.
 
 ## Flow 1: a match starts
 

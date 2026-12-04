@@ -2,6 +2,8 @@
 system: match-ui
 summary: In-match HUD, node sheet and panels, draft screen and end card in UI Toolkit, with legacy uGUI fallbacks and tap arbitration.
 sources:
+  - Assets/Scripts/Game/UI/NodeWar.MatchUI.asmdef
+  - Assets/UI/Scripts/Gameplay/NodeWar.MatchUI.asmref
   - Assets/Scripts/Game/UI/CountdownUI.cs
   - Assets/Scripts/Game/UI/DraftConfirmPresenter.cs
   - Assets/Scripts/Game/UI/DraftPickUI.cs
@@ -57,9 +59,9 @@ verified: e4776c89
 Lets players read the match and draft, inspect districts and issue node actions without UI writing simulation state.
 
 ## Owns
-- `Game/UI/` except `Selection/` and `Worldspace/` (`world-view`).
+- `Game/UI/` (`NodeWar.MatchUI`); selection/worldspace presentation belongs to `world-view`.
 - `Assets/UI/Scripts/Gameplay/` except `CommandEligibility` (`commands`); the HUD, node sheet and draft layouts and styles.
-- Assembly-CSharp until integration makes `NodeWar.MatchUI`.
+- Gameplay scripts join MatchUI through an asmref; shared tween extensions come from `DOTween.Modules`.
 
 ## Inputs
 - `SimulationState`, `GameBalanceData` from `simulation`: read only; resources, production and bank state from `economy`.
@@ -99,7 +101,7 @@ Lets players read the match and draft, inspect districts and issue node actions 
 ## Status
 - Done: HUD, node sheets, draft screen, emotes, in-match settings and surrender, end and ranked cards. Magic is display only; Town has no actions.
 - Done: frozen draft/player/settings interfaces replace Session, DebugTools and Lobby dependencies; Backend presentation enters as values. `NodePanelManager` implements `INodeInspector` and `INodeInspectionSource`.
-- Expected: integration adds `NodeWar.MatchUI`.
+- Done: `NodeWar.MatchUI` enforces the allowed presentation references across both source folders.
 
 ## Pressure points
 Three UI trees and two scene toggles multiply verification.

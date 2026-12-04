@@ -20,7 +20,7 @@ Renders match state as a readable board without changing results, with movement,
 
 ## Owns
 - `Game/View/`, including `Selection/`, `Worldspace/`, camera and hit feedback; water, plinth and paint shaders and art; the `BoardVisualsBench` files in `Game/Debug/`.
-- `NodeWar.View.Outline` and `NodeWar.View.Water`. The remaining View sources compile in Assembly-CSharp pending UIArt integration.
+- `NodeWar.View`, `NodeWar.View.Outline`, `NodeWar.View.Water` and Editor-only `NodeWar.View.Editor`; benches compile in `NodeWar.DebugTools`.
 
 ## Inputs
 - `SimulationState`, `TickEventLog` from `simulation`: read only; arrays may shrink or be restored; the log is reused, so copy retained events.
@@ -60,7 +60,8 @@ Renders match state as a readable board without changing results, with movement,
 
 ## Status
 - Done: presentation adapters, inspection contract, settings injection, selection/worldspace moves and the Water assembly; Water has no outer View or Lobby dependency.
-- Expected: integration creates the View assembly after UIArt. Wave 4 adds tile views; wave 6 deletes node and villager views.
+- Done: View references only the permitted lower modules, UIArt and shared tween extensions.
+- Expected: wave 4 adds tile views; wave 6 deletes node and villager views.
 
 ## Pressure points
 Per-tick state diffs miss damage cancelled by healing.

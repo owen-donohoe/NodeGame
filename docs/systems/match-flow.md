@@ -4,6 +4,7 @@ summary: Composes one match: lifecycle, tick driver choice, presentation wiring,
 sources:
   - Assets/Scripts/Game/Core/
   - Assets/Scripts/Game/Debug/
+  - Assets/Scripts/Settings/DefaultSettingsStore.cs
 verified: a80ea982
 ---
 
@@ -13,7 +14,7 @@ verified: a80ea982
 The composition root of the Gameplay scene: it turns a launch into a running match and tears it down. It is the only module that knows all the others.
 
 ## Owns
-- `Game/Core/` and `Game/Debug/`; debug benches remain DebugTools. Assembly-CSharp until integration; targets `NodeWar.Session` and `NodeWar.DebugTools`.
+- `Game/Core/` (`NodeWar.Session`), `Game/Debug/` (`NodeWar.DebugTools`) and the in-memory `Settings/DefaultSettingsStore.cs` fallback (`NodeWar.Settings`).
 
 ## Inputs
 - `MatchConnection` from `netcode`: absent, or neither bot nor networked, means testing mode with no draft or recording.
@@ -32,11 +33,13 @@ The composition root of the Gameplay scene: it turns a launch into a running mat
 - `MatchLogHeader`, setup, loadouts, draft, `RecordTick`, `RecordHash`, `RecordDesync` and `Finish` to `match-log`: only confirmed ticks, one finish per match.
 - Finished log bytes and ranked match ID to `backend-client`: only server-created matches report.
 - Rollback view cleanup and rebinding to `world-view` and `input`.
-- `MatchPresentationData` supplies hold title/line/action, ranked headline/detail/gain and refreshed local arena to `match-ui`; its settings adapter implements `IGameSettingsStore` with defaults before a profile exists.
+- `MatchPresentationData` supplies hold title/line/action, ranked headline/detail/gain and refreshed local arena to `match-ui`.
+- One `IGameSettingsStore` is chosen at composition: the existing profile or `DefaultSettingsStore`, whose writes remain in memory. One `WorldPicking` instance serves gestures and selection.
 
 ## Files
-- `GameManager.cs`: composition, phases, view spawning, recording, holds, endings.
-- `MatchPresentationData.cs`: Backend DTO projections, local arena refresh and profile settings adapter.
+- `GameManager.cs`: serialized scene references and Unity callback forwarding.
+- `MatchSession.cs`: plain C# composition, phases, view spawning, recording, holds, endings and teardown.
+- `MatchPresentationData.cs`: Backend DTO projections and local arena refresh.
 - `MatchStartupSequence.cs`: engine-free startup phases and unpause decisions.
 - `MatchTransitionController.cs`: reveal, board waves and countdown handoff.
 - `LocalEmoteChannel.cs`: local emote sink.
@@ -55,10 +58,11 @@ The composition root of the Gameplay scene: it turns a launch into a running mat
 ## Status
 - Done: draft, bot, networked and testing entry paths; recording; holds; surrender and ranked result tracking; both UI stacks selected by scene toggles.
 - Done: Match UI consumes frozen interfaces and Session supplies Backend presentation data; runtime player-switch helpers live in Core.
-- Expected: integration extracts `MatchSession` from `GameManager` and adds Session/DebugTools asmdefs; wave 6 moves Session onto Grid.
+- Done: `MatchSession` owns composition and lifecycle; Session and DebugTools assembly boundaries exist.
+- Expected: wave 6 moves Session onto Grid.
 
 ## Pressure points
-- `GameManager` mixes lifecycle, view spawning, recording and backend endings in one very large class.
+- `MatchSession` combines lifecycle, view spawning, recording and backend endings in one large class.
 - Three UI trees coexist and hold behaviour differs: the uGUI path has no hold overlay.
 - Teardown depends on MonoBehaviour and tween lifetimes.
 

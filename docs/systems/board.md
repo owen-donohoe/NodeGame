@@ -23,7 +23,7 @@ Make live peers, replay, referee and rig start from the same legal board. Withou
 
 ## Owns
 - The `Game/Simulation/` files below (`NodeWar.Simulation`).
-- `Game/Config/` (`NodeWar.Config`; Assembly-CSharp until the foundation).
+- `Game/Config/` (`NodeWar.Config`), with asset migration in Editor-only `NodeWar.Config.Editor`.
 
 ## Inputs
 - `DraftPlacement[]` from `draft`: legal under `PlacementLegality`; `RequireBuildable` throws `ArgumentException` before mutating otherwise.
@@ -60,7 +60,8 @@ Make live peers, replay, referee and rig start from the same legal board. Withou
 
 ## Status
 - Done: terrain maps with one shipped map, deterministic filler, validated builder, identity hashes.
-- Expected: foundation adds the `NodeWar.Config` asmdef; waves 1 and 2 bring a grid map format and map builder; wave 6 moves referee and session to Grid.
+- Done: Config and its Editor tools have assembly boundaries.
+- Expected: waves 1 and 2 bring a grid map format and builder; wave 6 moves referee and session to Grid.
 
 ## Pressure points
 - Statics from `Configure` forbid concurrent matches; the referee serialises replay.

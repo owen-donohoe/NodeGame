@@ -2,6 +2,8 @@
 system: lobby-ui
 summary: Presents account, loadout and ranked entry flows while keeping local preferences separate from server progression.
 sources:
+  - Assets/Scripts/Lobby/NodeWar.Lobby.asmdef
+  - Assets/UI/Scripts/NodeWar.Lobby.asmref
   - Assets/Legacy/
   - Assets/Scripts/Contracts/LoadoutData.cs
   - Assets/Scripts/Lobby/Data/LoadoutMatchSetup.cs
@@ -132,7 +134,7 @@ Present account, loadout and match entry while separating local preferences from
 
 ## Owns
 - `Assets/Scripts/Lobby/`, `Assets/Legacy/Lobby/`, lobby scripts in `Assets/UI/Scripts/` excluding `Art/` and `Gameplay/`, lobby layouts/resources and settings widgets.
-- Runtime code uses Assembly-CSharp; target `NodeWar.Lobby` (including Legacy via asmref).
+- Runtime code compiles in `NodeWar.Lobby`; UI and Legacy folders join through asmrefs. Stage preview tools compile in `NodeWar.Lobby.Editor`.
 
 ## Inputs
 - `PlayerState`, `AccountInfo`, `PublicProfileView` and async service results from `backend-client`: accepted records belong to the requesting account; operations may refuse or throw.
@@ -172,7 +174,7 @@ Present account, loadout and match entry while separating local preferences from
 ## Status
 - Done: Toolkit lobby and legacy fallback, local profile, loadout editor, ranked queue/rendezvous, private/LAN 1v1 launch and local bot fallback exist.
 - Done: shared types/art are extracted; profile ports S/L, Backend adapters, build identity and Lobby water settings are wired. Standalone stage water receives always-ready shore readiness.
-- Expected: integration creates the Lobby asmdef and Legacy asmref after the remaining streams merge.
+- Done: Lobby and its Editor tools have assembly boundaries; Legacy and top-level UI scripts share Lobby through asmrefs.
 
 ## Pressure points
 Social/guild and invitation delivery include local placeholders.

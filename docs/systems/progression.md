@@ -2,6 +2,8 @@
 system: progression
 summary: Defines hidden rating, visible arena rank, catalog identity, inventory eligibility and deterministic settlement rules.
 sources:
+  - Assets/Scripts/Contracts/NodeWar.Contracts.asmdef
+  - Assets/Scripts/Backend/Shared/NodeWar.Backend.Shared.asmdef
   - dotnet/NodeWar.Progression/
   - Assets/Scripts/Backend/Catalog/
   - Assets/Scripts/Contracts/CatalogIds.cs
@@ -24,7 +26,7 @@ Share rating, visible rank, catalog identity and inventory eligibility between s
 ## Owns
 - `dotnet/NodeWar.Progression/`: pure netstandard rating, rank, catalog and settlement library.
 - `Assets/Scripts/Backend/Catalog/` Editor authoring/export and Shared catalog/rank/tree/capacity/clamp/migration policies.
-- Targets: `dotnet/NodeWar.Progression`, `NodeWar.Backend.Shared` and the shared shape/ID contracts. Catalog tools compile in `NodeWar.Backend.Catalog.Editor`; the authored catalog asset stays in runtime Backend.
+- Assemblies: `dotnet/NodeWar.Progression`, `NodeWar.Backend.Shared` and `NodeWar.Contracts` for shared shape/ID contracts. Catalog tools compile in `NodeWar.Backend.Catalog.Editor`; the authored catalog asset stays in runtime Backend.
 
 ## Inputs
 - `SettlementInput` from `cloud`: exactly two trusted pre-match player snapshots, winner 0/1 and server-supplied Unix time; voids never call settlement.
@@ -67,7 +69,7 @@ Share rating, visible rank, catalog identity and inventory eligibility between s
 
 ## Status
 - Done: pure Glicko-2/RR/settlement, catalog checks, shared tree/capacity/clamp/migration and discipline rules exist.
-- Done: foundation extracts shared loadout shape/ID contracts; stream C isolates catalog exports behind an Editor-only assembly. Progression behavior is unchanged in wave 0.
+- Done: shared shape/ID contracts compile in Contracts, policies in Backend.Shared and catalog exports in an Editor-only assembly.
 
 ## Pressure points
 Catalog generation uses six generic eras while tree suits use branch variants.

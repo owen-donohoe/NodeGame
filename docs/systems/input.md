@@ -12,8 +12,8 @@ verified: 9e11f882
 Resolves each pointer trace once into selection, camera or order intent. Without it nothing a player does reaches a command, and mouse and touch disagree.
 
 ## Owns
-- `Game/Input/` except `BotPlayer` and `BotSuitChoice` (`bots`); command construction is described by `commands`.
-- `NodeWar.Input`, referencing Simulation, Contracts and Settings plus Unity input and UI assemblies. Bots remain in this assembly until integration moves them.
+- `Game/Input/`; command construction is described by `commands`, and bots live in `Game/Bots/`.
+- `NodeWar.Input`, referencing Simulation, Contracts and Settings plus Unity input and UI assemblies. Bots compile separately in `NodeWar.Bots`.
 
 ## Inputs
 - Pointer devices and UI hit tests from Unity: any event may be cancelled mid-trace.
@@ -48,7 +48,8 @@ Resolves each pointer trace once into selection, camera or order intent. Without
 
 ## Status
 - Done: classifier, selection, paint, tap routing and presentation contracts; `NodeWar.Input` has no View, Session or MatchUI dependency. Settings live in `NodeWar.Settings`; camera and hit feedback live under View; `InputBuffer` remains Simulation.
-- Expected: integration moves bots into their own assembly. Wave 4 adds desktop and touch intent sources and a resolver.
+- Done: bots have a separate pure assembly.
+- Expected: wave 4 adds desktop and touch intent sources and a resolver.
 
 ## Pressure points
 Deferred tap identity and binding migration are fragile; cross-device persistence is unverified.

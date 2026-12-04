@@ -34,7 +34,7 @@ Separate evidence about rules, compilation and Unity wiring, so a passing check 
 
 ## Outputs
 - `dotnet test dotnet/NodeWar.sln` to every module: Editor-free pass or fail.
-- `scripts/compile-check.ps1` to Unity-facing modules: type errors against real Unity assemblies; blind to scene and prefab wiring.
+- `scripts/compile-check.ps1` to Unity-facing modules: compiles asmdefs and asmref source roots with declared references, excluding stale project/predefined DLLs; blind to scene and prefab wiring.
 - `scripts/sim-guard.ps1 [-Path]` to `simulation`, `economy`, `commands`, `board`, `draft`: exit 1 on mechanical determinism violations only.
 - Determinism receipt and `docs/attesters/hash_baseline.ps1` verdict to `simulation`: both pinned cases ran and passed on a fresh receipt.
 - `scripts/doc-budget.ps1 [-Only]`: card frontmatter, headings, word budgets, no history.
@@ -61,11 +61,12 @@ Separate evidence about rules, compilation and Unity wiring, so a passing check 
 
 ## Status
 - Done: dotnet suites, two-OS determinism gate, doc budget in CI, compile check, Unity runners, freshness dashboard.
-- Expected: wave 0 streams edit only the csproj link lines for files they move; integration switches `dotnet/` projects to folder globs; wave 5 adds the Grid rig.
+- Done: pure module sources use folder globs; mixed Unity folders keep explicit helper links. Compile-check resolves asmrefs and checks declared assembly edges.
+- Expected: wave 5 adds the Grid rig.
 
 ## Pressure points
-- Regex guards cannot prove sort totality, tick order, hasher registration or assembly boundaries.
-- Several csprojs list files one by one, so a new file may be silently untested.
+- Regex guards cannot prove sort totality, tick order or hasher registration.
+- Test files and helpers in mixed Unity folders still require explicit project links.
 - Live Editor runs can test stale assemblies; the attester skips, rather than fails, freshness it cannot read.
 
 ## Tests

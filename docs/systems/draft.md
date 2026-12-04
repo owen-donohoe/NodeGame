@@ -18,7 +18,7 @@ Let both players place districts on the shared map before ticks begin, with iden
 
 ## Owns
 - `Game/Simulation/DraftState.cs` (`NodeWar.Simulation`).
-- `Game/Core/DraftManager.cs` (`NodeWar.Session`; Assembly-CSharp until integration); the presenter contract belongs to `match-ui`.
+- `Game/Core/DraftManager.cs` (`NodeWar.Session`); the presenter contract belongs to `match-ui`.
 
 ## Inputs
 - `BoardConfig` and `PlacementLegality` from `board`: map agreement (`MatchSetup`) has passed before any draft packet is honoured.
@@ -53,7 +53,7 @@ Let both players place districts on the shared map before ticks begin, with iden
 ## Status
 - Done: networked, local and bot drafts with both presenters; repeated timeouts disconnect.
 - Done: `DraftManager` implements `IDraftInteraction`; both presenters consume it, and required draft collaborators fail during initialization.
-- Expected: integration adds the Session/MatchUI asmdefs; `DraftSerializer` remains stream A-owned.
+- Done: orchestration compiles in Session, presenters in MatchUI and draft packets in Net.
 
 ## Pressure points
 - `DraftManager` mixes retries, clocks, bot choice and world objects.
