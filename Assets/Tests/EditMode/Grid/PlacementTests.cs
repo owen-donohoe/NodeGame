@@ -56,7 +56,8 @@ namespace NodeWar.Grid.Tests
             for (int i = 0; i < map.Terrain.Length; i++) map.Terrain[i] = 0;
             for (int x = 0; x < 7; x++) map.Terrain[2 * 7 + x] = 1;
             map.Terrain[1 * 7 + 3] = map.Terrain[3 * 7 + 3] = 1;
-            map.Terrain[0 * 7 + 3] = 1;
+            for (int x = 0; x <= 3; x++) map.Terrain[x] = 1;
+            map.Terrain[7] = 1;
             map.Homes[0].Z = 2;
             map.Neutrals = new[] { new NeutralDistrict { TypeId = 0, X = 6, Z = 2 } };
             var rules = new GridRules(new[] { DistrictLayout.Standard(0, 1, 1),
@@ -77,3 +78,4 @@ namespace NodeWar.Grid.Tests
         }
     }
 }
+
