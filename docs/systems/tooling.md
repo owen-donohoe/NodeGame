@@ -14,7 +14,7 @@ sources:
   - dotnet/NodeWar.sln
   - dotnet/Directory.Build.props
   - scripts/
-verified: 70aae005
+verified: d1d9d473
 ---
 
 # Tooling
