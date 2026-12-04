@@ -53,7 +53,7 @@ Produce identical results from identical tick-0 state and ordered commands, for 
 
 ## Status
 - Done: assembly exists; node-graph model with sticky orders, round-robin combat, signed claim bars, breach channel, tempo and sudden death.
-- Expected: none in wave 0. `NodeWar.Grid` is built beside it in waves 1 and 3; wave 6 deletes the node model.
+- Expected: W1 delivered `NodeWar.Grid` beside this module; W3 adds its match model, units and commands; W6 deletes the node model.
 
 ## Pressure points
 - Balance and path costs are process statics: no concurrent differently configured matches.

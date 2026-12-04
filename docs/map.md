@@ -2,15 +2,14 @@
 summary: Every Node War module, its assembly and allowed references, the three flows, versions, trust boundaries and the top pressure points.
 sources:
   - docs/systems/
-verified: ee28f0b4
+verified: 7138a532
 ---
 
 # Module map
 
-The orchestrator's view: what exists, where it sits, what it may depend on, and
-how data moves, all without opening the code. Each module has a card in
-`docs/systems/`. Planned work is under **Planned waves** below;
-the Notion Roadmap tracks its progress.
+Modules, assemblies, dependencies and data flows. Module cards
+live in `docs/systems/`. **Planned waves** describes work; the Notion
+Roadmap tracks progress.
 
 ## The shape
 
@@ -34,6 +33,7 @@ carries commands and hashes, never state.
 
 | Card | Assembly (target) | Status | Role |
 |---|---|---|---|
+| `grid` | `NodeWar.Grid` | assembly exists | Tile maps, district footprints, placement and deterministic neighbour routes |
 | `simulation` | `NodeWar.Simulation` | assembly exists | Match state, tick loop, movement, combat, claiming, win, state hash |
 | `economy` | `NodeWar.Simulation` | assembly exists | Resources, production, district behaviours, banks, recruiting, minions |
 | `commands` | `NodeWar.Simulation` | assembly exists | Command vocabulary, `InputBuffer`, `CommandProcessor`, eligibility |
@@ -61,6 +61,7 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 
 | Assembly | Folder | Pure | May reference |
 |---|---|---|---|
+| `NodeWar.Grid` | `Game/Grid/` | yes | nothing |
 | `NodeWar.Simulation` | `Game/Simulation/` | yes | nothing |
 | `NodeWar.Contracts` | `Contracts/` | yes | Simulation |
 | `NodeWar.Settings` | `Settings/` | yes | nothing |
@@ -84,7 +85,7 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 Never allowed:
 - View, MatchUI or Input reaching Net, Backend or Session.
 - Net reaching Backend or Session.
-- Simulation reaching anything.
+- Simulation or Grid reaching anything.
 
 Unity package/plugin references are omitted from the table. Presentation shares
 unchanged vendor tween extensions through `DOTween.Modules`. Editor tools have
@@ -159,12 +160,13 @@ Roadmap tracks progress.
 
 | Wave | Work |
 |---|---|
-| 1 | `NodeWar.Grid` beside `NodeWar.Simulation`: tiles, map format, footprints, neighbour graph, link routes. Seat-count agnostic; configuration is an instance, never a static. |
+| 1 | `NodeWar.Grid` beside `NodeWar.Simulation`: tiles, map format, footprints, neighbour graph, link routes. Border tiles are doors; blocking types declare gates. N seats with teams; configuration is an instance, never a static. |
 | 2 | Map builder on the map format |
-| 3 | Units, capacity and combat. The grid `GameCommand` carries destinations, never paths. Protocol bump; new log chunk. |
-| 4 | Intent sources (desktop, touch), the resolver and the tile view, which reads state by ID. Match UI is feel-first: a feel spec (immediate, confirmed and refused feedback per interaction, plus tunables) before code; interaction logic in plain C# presenters; greybox visuals with art layered later through UIArt; UI Toolkit only. |
+| 3 | Units, capacity and combat, plus the `IMatchModel` interface. The grid `GameCommand` carries destinations, never paths. Team rules, per-seat commands, no overkill. Protocol bump; new log chunk; emotes logged as a cosmetic chunk. |
+| 4 | Intent sources (desktop, touch), the resolver and the tile view, which reads state by ID. Match UI is feel-first: a feel spec (immediate, confirmed and refused feedback per interaction, plus tunables) before code; interaction logic in plain C# presenters; greybox visuals with art layered later through UIArt; UI Toolkit only. A sandbox scene live-edits `GridRules` crowding knobs against the bot. |
 | 5 | Grid bot and the balance rig |
 | 6 | Cutover: Session and the referee run on Grid; the node model and villager views are deleted. The RL training environment follows. |
+| Later | Log player (replay viewer), then live spectating by command chunks, then TV over a CDN, then 2v2 and free-for-all. |
 
 ## Top pressure points
 
