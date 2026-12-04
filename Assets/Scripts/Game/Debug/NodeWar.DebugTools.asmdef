@@ -6,6 +6,7 @@
         "NodeWar.Config",
         "NodeWar.View",
         "NodeWar.UIArt",
-        "NodeWar.View.Water"
+        "NodeWar.View.Water",
+        "Unity.InputSystem"
     ]
 }

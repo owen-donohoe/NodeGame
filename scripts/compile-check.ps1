@@ -21,6 +21,14 @@ $ErrorActionPreference = 'Stop'
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
 $AssetsDir = Join-Path $RepoRoot 'Assets'
+
+# Unity defines these from Player Settings > Active Input Handling (0 legacy, 1 new, 2 both).
+$inputHandler = 1
+$projectSettings = Join-Path $RepoRoot "ProjectSettings/ProjectSettings.asset"
+if ((Get-Content -LiteralPath $projectSettings -Raw) -match 'activeInputHandler: (\d)') { $inputHandler = [int]$Matches[1] }
+$inputDefines = @()
+if ($inputHandler -ne 0) { $inputDefines += "ENABLE_INPUT_SYSTEM" }
+if ($inputHandler -ne 1) { $inputDefines += "ENABLE_LEGACY_INPUT_MANAGER" }
 Write-Host '=============================='
 Write-Host ' Unity compile check'
 Write-Host '=============================='
@@ -57,6 +65,7 @@ function Build-Assembly {
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
     $escapedName = [System.Security.SecurityElement]::Escape($name)
     $defines = 'UNITY_6000_0_OR_NEWER'
+    foreach ($d in $inputDefines) { $defines += ";$d" }
     if ($Assembly.Editor) { $defines += ';UNITY_EDITOR' }
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.AppendLine(@"
