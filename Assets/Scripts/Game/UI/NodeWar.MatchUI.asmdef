@@ -1,0 +1,20 @@
+{
+    "name": "NodeWar.MatchUI",
+    "references": [
+        "NodeWar.Simulation",
+        "NodeWar.Contracts",
+        "NodeWar.Config",
+        "NodeWar.Settings",
+        "NodeWar.Input",
+        "NodeWar.View",
+        "NodeWar.UIArt",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "DOTween.Modules"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "DOTween.dll"
+    ]
+}

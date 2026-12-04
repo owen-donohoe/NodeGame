@@ -1,0 +1,11 @@
+{
+    "name": "NodeWar.DebugTools",
+    "references": [
+        "NodeWar.Session",
+        "NodeWar.Simulation",
+        "NodeWar.Config",
+        "NodeWar.View",
+        "NodeWar.UIArt",
+        "NodeWar.View.Water"
+    ]
+}

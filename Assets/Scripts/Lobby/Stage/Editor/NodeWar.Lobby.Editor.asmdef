@@ -1,0 +1,9 @@
+{
+    "name": "NodeWar.Lobby.Editor",
+    "references": [
+        "NodeWar.Lobby"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

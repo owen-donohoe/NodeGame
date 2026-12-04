@@ -1,0 +1,25 @@
+{
+    "name": "NodeWar.Lobby",
+    "references": [
+        "NodeWar.Simulation",
+        "NodeWar.Contracts",
+        "NodeWar.Settings",
+        "NodeWar.Config",
+        "NodeWar.Input",
+        "NodeWar.View",
+        "NodeWar.View.Water",
+        "NodeWar.UIArt",
+        "NodeWar.Net",
+        "NodeWar.Net.Unity",
+        "NodeWar.Backend.Shared",
+        "NodeWar.Backend",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "DOTween.Modules"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "DOTween.dll"
+    ]
+}

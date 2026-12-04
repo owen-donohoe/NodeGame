@@ -1,0 +1,10 @@
+{
+    "name": "NodeWar.View.Editor",
+    "references": [
+        "NodeWar.Simulation",
+        "NodeWar.UIArt"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

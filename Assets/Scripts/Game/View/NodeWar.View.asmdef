@@ -1,0 +1,20 @@
+{
+    "name": "NodeWar.View",
+    "references": [
+        "NodeWar.Simulation",
+        "NodeWar.Contracts",
+        "NodeWar.Settings",
+        "NodeWar.Config",
+        "NodeWar.Input",
+        "NodeWar.View.Water",
+        "NodeWar.View.Outline",
+        "NodeWar.UIArt",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "DOTween.Modules"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "DOTween.dll"
+    ]
+}
