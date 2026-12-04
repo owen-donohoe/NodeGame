@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MapBuilder.uss" />
+    <ui:VisualElement name="builder-layout" class="builder-layout" picking-mode="Ignore">
+        <ui:VisualElement class="builder-top" picking-mode="Ignore">
+            <ui:VisualElement class="builder-panel builder-row">
+                <ui:Button name="back" text="Back" class="builder-button" />
+                <ui:Button name="undo" text="Undo" class="builder-button" />
+                <ui:Button name="redo" text="Redo" class="builder-button builder-button-last" />
+            </ui:VisualElement>
+            <ui:Label name="hotkey-hint" class="builder-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="builder-workspace" picking-mode="Ignore">
+            <ui:ScrollView class="builder-panel builder-terrain" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto">
+                <ui:Label text="Terrain" class="builder-heading" />
+                <ui:VisualElement class="builder-row builder-tool-row">
+                    <ui:Button name="raise" text="+ Raise" class="builder-button" />
+                    <ui:Button name="lower" text="&#8722; Lower" class="builder-button builder-button-last" />
+                </ui:VisualElement>
+                <ui:VisualElement class="builder-row builder-tool-row">
+                    <ui:Button name="lake" text="Lake" class="builder-button" />
+                    <ui:Button name="ocean" text="Ocean" class="builder-button builder-button-last" />
+                </ui:VisualElement>
+                <ui:Label text="Brush" class="builder-heading" />
+                <ui:VisualElement class="builder-row builder-tool-row">
+                    <ui:Button name="single" text="Single" class="builder-button" />
+                    <ui:Button name="rectangle" text="Rectangle" class="builder-button builder-button-last" />
+                </ui:VisualElement>
+                <ui:Label text="Symmetry" class="builder-heading" />
+                <ui:VisualElement class="builder-row builder-tool-row">
+                    <ui:Button name="symmetry-none" text="None" class="builder-button" />
+                    <ui:Button name="mirror-h" text="Mirror H" class="builder-button" />
+                    <ui:Button name="mirror-v" text="Mirror V" class="builder-button builder-button-last" />
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement class="builder-panel builder-row builder-display">
+                <ui:Button name="grid-lines" text="Grid lines" class="builder-button" />
+                <ui:Button name="heights" text="Heights" class="builder-button builder-button-last" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

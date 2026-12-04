@@ -1,0 +1,4 @@
+{
+    "name": "NodeWar.MapBuilder",
+    "references": ["NodeWar.MapEditing", "NodeWar.Grid", "NodeWar.View.Grid", "NodeWar.View.Water", "NodeWar.Settings", "NodeWar.UIArt", "Unity.InputSystem"]
+}
