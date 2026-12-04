@@ -21,17 +21,13 @@ namespace NodeWar.Cloud
         public string error;
     }
 
-    /// <summary>
-    /// The one map every ranked match is allocated to. The server assigns it from its own
-    /// catalog; neither player proposes or votes. Map rotation is a later decision.
-    /// </summary>
+    /// <summary>The server assigns every ranked match's map; neither player proposes or votes.</summary>
     public static class RankedMap
     {
         public static string MapId => PremadeMaps.Hourglass01Id;
         public static int BoardHash => BoardHasher.Hash(PremadeMaps.Hourglass01());
     }
 
-    /// <summary>Match creation rules, with server storage and time supplied by the caller.</summary>
     public sealed class MatchAllocation
     {
         private readonly Func<string, Task<PlayerState>> readPlayer;

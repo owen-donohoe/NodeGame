@@ -11,17 +11,12 @@ using Unity.Services.CloudCode.Core;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>Who may call admin functions.</summary>
     public interface IAdminDirectory
     {
         Task<bool> IsAdminAsync(string playerId);
     }
 
-    /// <summary>
-    /// Admins are the player IDs in Admin/admins.json, embedded in the module. Adding
-    /// one is a commit plus a deploy, so the list is reviewed and versioned. Player
-    /// IDs are not secrets; the server still checks the authenticated caller.
-    /// </summary>
+    /// <summary>Embedded in the module so changes to the admin list are reviewed, versioned and deployed.</summary>
     public sealed class EmbeddedAdminDirectory : IAdminDirectory
     {
         private static readonly Lazy<HashSet<string>> players = new Lazy<HashSet<string>>(Load);
@@ -45,7 +40,6 @@ namespace NodeWar.Cloud
         }
     }
 
-    /// <summary>Admin rules with no Cloud Save I/O, so they are testable.</summary>
     public sealed class AdminService
     {
         private readonly IAdminDirectory admins;
@@ -122,11 +116,7 @@ namespace NodeWar.Cloud
         }
     }
 
-    /// <summary>
-    /// Functions for the operator, refused for everyone not in the admin
-    /// directory. The dashboard's Player Management stays the raw editor; these
-    /// exist so changes go through the same rules and leave a transaction.
-    /// </summary>
+    /// <summary>Operator changes go through the ledger and inventory rules, unlike raw dashboard edits.</summary>
     public class AdminModule
     {
         private readonly IGameApiClient api;

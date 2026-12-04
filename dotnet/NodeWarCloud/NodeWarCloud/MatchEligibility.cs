@@ -58,11 +58,7 @@ namespace NodeWar.Cloud
             return null;
         }
 
-        /// <summary>
-        /// The log's setup must be the record's map and rules. A record stored before maps
-        /// has none and is only checked as far as it ever was, but a current-version record
-        /// without a map is never admitted: the server always writes one.
-        /// </summary>
+        // Pre-map records stay readable, but sim 3 onward always has a server-written map.
         private static string CheckMap(MatchRecord record, Log log)
         {
             if (record.mapId == null)
