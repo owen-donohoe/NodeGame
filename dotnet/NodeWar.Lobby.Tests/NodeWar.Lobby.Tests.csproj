@@ -1,32 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!--
-    Round-trip tests for the loadout wire format.
-
-    Why this project exists at all: DraftSerializer and LoadoutData compile into
-    Unity's predefined Assembly-CSharp, and an .asmdef test assembly cannot
-    reference a predefined assembly. So Assets/Tests/EditMode/ physically cannot
-    reach this code, and NodeWar.Simulation.Tests only references
-    NodeWar.Simulation. Without this project the wire format has no coverage at
-    all - which is a poor state for a lockstep game, where a serializer bug is a
-    desync rather than a visible error.
-
-    Why the test source lives here rather than under Assets/: the Simulation
-    tests live in Assets/ so that Unity's Test Runner and `dotnet test` execute
-    the same files. That reason does not apply here, because Unity can never run
-    these. Putting them under Assets/ would only give Unity a file it must
-    compile and cannot use.
-
-    IN NodeWar.sln, BUT NEVER IN THE RECEIPT. CI runs the whole solution for
-    pass/fail with no logger, then produces TestResults/results.xml from
-    NodeWar.Simulation.Tests alone, because docs/attesters/hash_baseline.ps1
-    reads that file to confirm the sanctioned determinism cases ran. Two
-    projects writing one LogFilePath overwrite each other, so do not point a
-    logger at this project's results there.
-
-    Run it directly:
-      dotnet test dotnet/NodeWar.Lobby.Tests
-  -->
+  <!-- Links pure module sources and selected engine-free presentation helpers.
+       The determinism receipt belongs to NodeWar.Simulation.Tests alone. -->
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -36,7 +11,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="../../Assets/Scripts/Backend/Shared/RememberGuard.cs" Link="Backend/RememberGuard.cs" />
+    <Compile Include="../../Assets/Scripts/Backend/Shared/**/*.cs"
+             Link="Shared/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="LoadoutPresetBrowseTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/LoadoutPresets.cs" Link="Lobby/LoadoutPresets.cs" />
     <Compile Include="../../Assets/UI/Scripts/LoadoutBrowse.cs" Link="Lobby/LoadoutBrowse.cs" />
@@ -47,8 +23,6 @@
     <Compile Include="PaperMathTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/Art/PaperMath.cs" Link="Lobby/PaperMath.cs" />
     <Compile Include="GuildTests.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/GuildService.cs" Link="Backend/GuildService.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/GuildPolicies.cs" Link="Backend/GuildPolicies.cs" />
     <Compile Include="QueueSearchPolicyTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/QueueSearchPolicy.cs" Link="Lobby/QueueSearchPolicy.cs" />
     <Compile Include="TeammateInviteTests.cs" />
@@ -57,15 +31,10 @@
     <Compile Include="PlayerPanelPolicyTests.cs" />
     <Compile Include="../../Assets/UI/Scripts/PlayerPanelPolicy.cs" Link="Lobby/PlayerPanelPolicy.cs" />
     <Compile Include="PlayerStatsRulesTests.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/PlayerStatsRules.cs" Link="Backend/PlayerStatsRules.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/SocialService.cs" Link="Backend/SocialService.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/ProfileService.cs" Link="Backend/ProfileService.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/MatchHistoryService.cs" Link="Backend/MatchHistoryService.cs" />
     <Compile Include="../../Assets/UI/Scripts/ProfileStatsFormat.cs" Link="Lobby/ProfileStatsFormat.cs" />
     <Compile Include="../../Assets/UI/Scripts/FriendPresenceOrder.cs" Link="Lobby/FriendPresenceOrder.cs" />
     <Compile Include="CrateOpeningSequenceTests.cs" />
     <Compile Include="OverlayBackHandlerTests.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/CrateInventory.cs" Link="Backend/CrateInventory.cs" />
     <Compile Include="ShopModelsTests.cs" />
     <Compile Include="ShopWalkTests.cs" />
     <Compile Include="LobbyWaterGridTests.cs" />
@@ -99,7 +68,8 @@
     <Compile Include="../../Assets/UI/Scripts/LanRoomState.cs" Link="Lobby/LanRoomState.cs" />
     <Compile Include="PrivateLobbyTests.cs" />
     <Compile Include="AttemptGateTests.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Network/AttemptGate.cs" Link="Network/AttemptGate.cs" />
+    <Compile Include="../../Assets/Scripts/Game/Network/**/*.cs" Exclude="../../Assets/Scripts/Game/Network/Unity/**/*.cs"
+             Link="Network/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Assets/UI/Scripts/PrivateLobbyModel.cs" Link="Lobby/PrivateLobbyModel.cs" />
     <Compile Include="PartyWaitModelTests.cs" />
     <Compile Include="WorkshopStageTests.cs" />
@@ -141,7 +111,6 @@
     <Compile Include="../../Assets/Scripts/Game/View/StructurePresentation.cs" Link="View/StructurePresentation.cs" />
     <Compile Include="../../Assets/Scripts/Game/View/ViewSide.cs" Link="View/ViewSide.cs" />
     <Compile Include="../../Assets/UI/Scripts/Gameplay/BankActionModel.cs" Link="Gameplay/BankActionModel.cs" />
-    <!-- The tests themselves. -->
     <Compile Include="HandleDisplayTests.cs" />
     <Compile Include="LoadoutWireTests.cs" />
     <Compile Include="LoadoutRulesTests.cs" />
@@ -149,7 +118,6 @@
     <Compile Include="LoadoutCapacityTests.cs" />
     <Compile Include="LoadoutMatchSetupTests.cs" />
     <Compile Include="../../Assets/Scripts/Lobby/Data/LoadoutMatchSetup.cs" Link="Lobby/LoadoutMatchSetup.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/LoadoutCapacityPolicy.cs" Link="Backend/LoadoutCapacityPolicy.cs" />
     <Compile Include="NodeCommandWireTests.cs" />
     <Compile Include="LoadoutEraTests.cs" />
     <Compile Include="DraftLoadoutPacketTests.cs" />
@@ -192,26 +160,10 @@
     <Compile Include="PresenceHeartbeatTests.cs" />
     <Compile Include="LoadoutCompatibilityTests.cs" />
     <Compile Include="DistrictMigrationTests.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/InventoryService.cs" Link="Backend/InventoryService.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/InventoryClamp.cs" Link="Backend/InventoryClamp.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/ContentTable.cs" Link="Backend/ContentTable.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/DistrictMigration.cs" Link="Backend/DistrictMigration.cs" />
     <Compile Include="MatchSetupPacketTests.cs" />
-    <Compile Include="../../Assets/Scripts/Contracts/EmoteType.cs"
-             Link="Core/EmoteType.cs" />
+    <Compile Include="../../Assets/Scripts/Contracts/**/*.cs"
+             Link="Contracts/%(RecursiveDir)%(Filename)%(Extension)" />
 
-    <!--
-      The real sources, linked not copied - the same arrangement the other two
-      projects use. All three are free of UnityEngine references, which is what
-      makes compiling them outside Unity possible.
-      InputSerializer is here only for PacketType, which DraftSerializer writes
-      as its first byte.
-    -->
-    <Compile Include="../../Assets/Scripts/Contracts/BuildIdentity.cs" Link="Contracts/BuildIdentity.cs" />
-    <Compile Include="../../Assets/Scripts/Contracts/LoadoutShapePolicy.cs" Link="Contracts/LoadoutShapePolicy.cs" />
-    <Compile Include="../../Assets/Scripts/Contracts/LoadoutIds.cs" Link="Contracts/LoadoutIds.cs" />
-    <Compile Include="../../Assets/Scripts/Contracts/LoadoutData.cs"
-             Link="Lobby/LoadoutData.cs" />
     <Compile Include="../../Assets/Scripts/Lobby/Data/PlayerProfileData.cs"
              Link="Lobby/PlayerProfileData.cs" />
     <Compile Include="../../Assets/Scripts/Lobby/Data/LoadoutRecord.cs"
@@ -219,88 +171,29 @@
     <Compile Include="../../Assets/Scripts/Lobby/Data/LoadoutTypes.cs"
              Link="Lobby/LoadoutTypes.cs" />
 
-    <!-- The trophy bar's sliding window, independent of its Unity display. -->
     <Compile Include="../../Assets/Scripts/Lobby/TrophyBarLogic.cs"
              Link="Lobby/TrophyBarLogic.cs" />
 
-    <!--
-      The Settings page's values. PlayerProfile itself is a MonoBehaviour and
-      cannot come here, so the defaults, clamping and the version boundary
-      that separates "absent" from "turned everything off" live in their own
-      UnityEngine-free struct - which is the part worth testing anyway.
-    -->
-    <Compile Include="../../Assets/Scripts/Settings/GameSettingsData.cs"
-             Link="Lobby/GameSettingsData.cs" />
-    <Compile Include="../../Assets/Scripts/Settings/InputBindings.cs"
-             Link="Lobby/InputBindings.cs" />
-    <Compile Include="../../Assets/Scripts/Settings/ControlsViewModel.cs"
-             Link="Lobby/ControlsViewModel.cs" />
+    <Compile Include="../../Assets/Scripts/Settings/**/*.cs"
+             Link="Settings/%(RecursiveDir)%(Filename)%(Extension)" />
 
-    <!--
-      The Workshop's UnityEngine-free pieces. Everything else under
-      Assets/UI/Scripts touches UIElements and cannot come here; these were
-      written without it precisely so they could.
-    -->
     <Compile Include="../../Assets/UI/Scripts/LoadoutEditor.cs"
              Link="Lobby/LoadoutEditor.cs" />
     <Compile Include="../../Assets/UI/Scripts/LoadoutRules.cs"
              Link="Lobby/LoadoutRules.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/SuitTree.cs"
-             Link="Backend/SuitTree.cs" />
     <Compile Include="../../Assets/UI/Scripts/EraChips.cs"
              Link="Lobby/EraChips.cs" />
     <Compile Include="../../Assets/UI/Scripts/RankDisplay.cs"
              Link="Lobby/RankDisplay.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/RankTable.cs"
-             Link="Backend/RankTable.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/MatchReportTypes.cs"
-             Link="Backend/MatchReportTypes.cs" />
-    <Compile Include="../../Assets/Scripts/Contracts/CatalogIds.cs"
-             Link="Backend/CatalogIds.cs" />
-    <Compile Include="../../Assets/Scripts/Contracts/CatalogKeys.cs"
-             Link="Backend/CatalogKeys.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/PlayerState.cs"
-             Link="Backend/PlayerState.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/PlayerStateService.cs"
-             Link="Backend/PlayerStateService.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/PlayerStateLogic.cs"
-             Link="Backend/PlayerStateLogic.cs" />
-    <Compile Include="../../Assets/Scripts/Contracts/ProtocolVersion.cs"
-             Link="Backend/ProtocolVersion.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/RankedQueueService.cs"
-             Link="Backend/RankedQueueService.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/RankedQueuePresenter.cs"
-             Link="Backend/RankedQueuePresenter.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/RankedMatchTypes.cs"
-             Link="Backend/RankedMatchTypes.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/RankedRendezvous.cs"
-             Link="Backend/RankedRendezvous.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/RankedResultTracker.cs"
-             Link="Backend/RankedResultTracker.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/DisconnectHold.cs"
-             Link="Backend/DisconnectHold.cs" />
-    <Compile Include="../../Assets/Scripts/Backend/Shared/PresenceHeartbeat.cs"
-             Link="Backend/PresenceHeartbeat.cs" />
     <Compile Include="../../Assets/UI/Scripts/Art/ItemTint.cs"
              Link="Lobby/ItemTint.cs" />
     <Compile Include="../../Assets/UI/Scripts/ItemFamily.cs"
              Link="Lobby/ItemFamily.cs" />
-    <!--
-      The in-match sheet's command checks. UnityEngine-free, and tested
-      against CommandProcessor itself, which NodeWar.Simulation brings in.
-    -->
     <Compile Include="../../Assets/UI/Scripts/Gameplay/CommandEligibility.cs"
              Link="Gameplay/CommandEligibility.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Network/DraftSerializer.cs"
-             Link="Network/DraftSerializer.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Network/InputSerializer.cs"
-             Link="Network/InputSerializer.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Network/SetupAgreement.cs"
-             Link="Network/SetupAgreement.cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Same NUnit 3.x pin as NodeWar.Simulation.Tests, for the same reason. -->
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
@@ -308,7 +201,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- InputSerializer.cs uses GameCommand from the simulation layer. -->
     <ProjectReference Include="../NodeWar.Simulation/NodeWar.Simulation.csproj" />
   </ItemGroup>
 

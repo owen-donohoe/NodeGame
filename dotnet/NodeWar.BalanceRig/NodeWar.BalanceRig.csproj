@@ -19,8 +19,8 @@
 
   <ItemGroup>
     <Compile Include="*.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Bots/BotPlayer.cs" Link="Bots/BotPlayer.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Bots/BotSuitChoice.cs" Link="Bots/BotSuitChoice.cs" />
+    <Compile Include="../../Assets/Scripts/Game/Bots/**/*.cs"
+             Link="Bots/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
