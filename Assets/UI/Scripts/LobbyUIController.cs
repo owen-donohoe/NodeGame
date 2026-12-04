@@ -6,27 +6,7 @@ using NodeWar.Settings;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Root of the UI Toolkit lobby. Attached alongside a UIDocument.
-    ///
-    /// This is the counterpart to LobbyManager, and during the migration both
-    /// exist. LobbyManager still owns match launching, PlayerProfile creation
-    /// and the uGUI panels; this owns only the new shell. Which one is live is
-    /// decided by LobbyManager.useUIToolkitLobby, so the old lobby is one
-    /// checkbox away for as long as the migration runs.
-    ///
-    /// What it builds, in the layer order of LobbyRoot.uxml:
-    ///   - the persistent chrome (LobbyChrome) and the tab track
-    ///     (NavigationController) with Shop, Loadout, Home, Social and Guild;
-    ///   - the overlays above the chrome: Profile, which expands from the
-    ///     trophy strip, and the push pages, Settings and Match history;
-    ///   - the shared machinery every page is handed rather than builds for
-    ///     itself: one sheet, one context menu, one toast.
-    ///
-    /// It reads no simulation state and writes none - the lobby runs in its own
-    /// scene before any SimulationState exists. The view/UI boundary in
-    /// .claude/rules/view-ui.md has nothing to bite on here.
-    /// </summary>
+    /// <summary>Composes the UI Toolkit lobby alongside its UIDocument.</summary>
     [RequireComponent(typeof(UIDocument))]
     public class LobbyUIController : MonoBehaviour
     {
@@ -56,16 +36,8 @@ namespace NodeWar.Lobby
         [SerializeField] private VisualTreeAsset settingsPageLayout;
         [SerializeField] private SupportLinks supportLinks = new SupportLinks();
 
-
         [Header("Draftable items")]
 
-        // The Workshop's catalogue. GroupSelectionPanel holds the same assets in
-        // its own [SerializeField] arrays, wired in Lobby.unity; the new stack
-        // gets its own copy rather than reading the old panel, so neither
-        // depends on the other surviving. The project uses no Resources folder
-        // and Assets/Data is not one, so a serialized reference is the only way
-        // to reach a ScriptableObject at runtime here - the setup menu item
-        // fills both arrays from Assets/Data/Lobby.
         [Tooltip("All SuitDefinitions. Filled by Tools > Node War > Set Up UI Toolkit Lobby.")]
         [SerializeField] private SuitDefinition[] allSuits;
 
@@ -120,27 +92,21 @@ namespace NodeWar.Lobby
         private VisualElement safeAreaRoot;
         private VisualElement pillDock;
         private LobbyMouseDrag mouseDrag;
+        private static readonly string[] PageNames = System.Enum.GetNames(typeof(LobbyPageID));
+        // Resolve on use because Unity does not order this OnEnable after profile bootstrap.
+        private readonly System.Func<PlayerProfile> profileSource = () => PlayerProfile.Instance;
         public NodeWar.Backend.ICrateInventory Crates => crateInventory;
 
         public LobbyRouteStack Routes => router?.Stack;
         public ClaimPanel Claims => claimPanel;
         public BadgeBoard Badges { get; private set; }
 
-        /// <summary>
-        /// Page switching, for pages to navigate between themselves. Null until
-        /// OnEnable has run.
-        /// </summary>
+        /// <summary>Null until the shell is enabled.</summary>
         public NavigationController Navigation
         {
             get { return navigation; }
         }
 
-        /// <summary>
-        /// Fetched once per lobby visit so the next match launches with the
-        /// eras the server has equipped (BackendServices.LastKnownState), even
-        /// if the player never opens the Workshop. Offline is not an error
-        /// here: the match then plays era 0.
-        /// </summary>
         private static async System.Threading.Tasks.Task RefreshPlayerStateAsync()
         {
             try
@@ -271,8 +237,6 @@ namespace NodeWar.Lobby
 
         private void Update()
         {
-            // Cheap: each returns immediately unless the safe area, the screen
-            // or the panel size actually changed.
             if (safeArea != null) safeArea.Update();
             // The absolute dock needs the full safe area's inset in its anchor.
             if (pillDock != null && safeAreaRoot != null)
@@ -286,7 +250,6 @@ namespace NodeWar.Lobby
             if (settingsPage != null) settingsPage.Update();
             if (modePicker != null) modePicker.Update();
 
-            // Pumps the connection state machine while the battle sheet is open.
             if (playPopup != null) playPopup.Update();
             playFlow?.Update();
             privateLobbyPanel?.Update();
@@ -312,17 +275,24 @@ namespace NodeWar.Lobby
                 return;
             }
 
+            CreateShell(root, safeAreaElement, pageHost);
+            BindShell(root, overlayHost);
+            StartShell();
+        }
+
+        private void CreateShell(VisualElement root, VisualElement safeAreaElement, VisualElement pageHost)
+        {
             safeArea = new SafeAreaBinder(safeAreaElement);
             safeAreaRoot = safeAreaElement;
             pillDock = root.Q<VisualElement>("tabbar-dock");
             router = new LobbyOverlayRouter();
             Badges = new BadgeBoard();
             crateInventory = new LocalCrateInventory(
-                () => PlayerProfile.Instance != null ? PlayerProfile.Instance.BoxesAvailable : 0,
-                () => PlayerProfile.Instance != null ? PlayerProfile.Instance.BoxProgress : 0f,
+                () => profileSource() != null ? profileSource().BoxesAvailable : 0,
+                () => profileSource() != null ? profileSource().BoxProgress : 0f,
                 count =>
                 {
-                    var profile = PlayerProfile.Instance;
+                    var profile = profileSource();
                     if (profile == null) return;
                     profile.data.boxesAvailable = count;
                     profile.Save();
@@ -335,13 +305,16 @@ namespace NodeWar.Lobby
             // Shared machinery, built before any page so every page gets the same.
             // The catalog is the one answer to what the loadout may hold and what
             // the player owns - Workshop, Home and the battle sheet all ask it.
-            catalog = new LoadoutCatalog(allSuits, allDistricts);
+            catalog = new LoadoutCatalog(allSuits, allDistricts, profileSource);
             BuildStage(root);
             toast = new LobbyToast(root.Q<Label>("toast"));
             sheet = new LobbySheet(root);
             accountFlow = new AccountFlow(sheet);
             menu = new LobbyContextMenu(root);
+        }
 
+        private void BindShell(VisualElement root, VisualElement overlayHost)
+        {
             BuildOverlays(overlayHost);
             BuildChrome(root);
             BindLobbySettings(root);
@@ -369,7 +342,10 @@ namespace NodeWar.Lobby
             LobbyScrollbars.Hide(root);
             mouseDrag = new LobbyMouseDrag();
             root.AddManipulator(mouseDrag);
+        }
 
+        private void StartShell()
+        {
             navigation.Show(LobbyPageID.Home);
             Application.deepLinkActivated += HandleDeepLink;
             HandleDeepLink(Application.absoluteURL);
@@ -392,7 +368,7 @@ namespace NodeWar.Lobby
             }
             // The chrome is outside every page, so it is bound once, and it
             // refreshes whenever a page shows or the player is renamed.
-            chrome = new LobbyChrome(root.Q<VisualElement>("lobby-chrome") ?? root, toast, Badges);
+            chrome = new LobbyChrome(root.Q<VisualElement>("lobby-chrome") ?? root, toast, profileSource, Badges);
             chrome.CurrencyRequested += HandleDeepLink;
             navigation.PageShown += id => chrome.Refresh();
 
@@ -424,12 +400,12 @@ namespace NodeWar.Lobby
                 if (LobbyMotion.Reduced && !moving && pageWasMoving && !firstPagePose)
                 {
                     // A snapped page change gets a short camera pan rather than an instant cut.
-                    stage.ShowShot(StageShots.ForPage(to.ToString()));
+                    stage.ShowShot(ShotForPage(to));
                     pageWasMoving = false;
                     return;
                 }
                 if (moving || pageWasMoving || firstPagePose)
-                    stage.ApplyPageMotion(StageShots.ForPage(from.ToString()), StageShots.ForPage(to.ToString()), progress, moving);
+                    stage.ApplyPageMotion(ShotForPage(from), ShotForPage(to), progress, moving);
                 pageWasMoving = moving; firstPagePose = false;
             };
             navigation.PageShown += _ => RefreshStageLoadout();
@@ -441,7 +417,7 @@ namespace NodeWar.Lobby
         private void WatchStageLoadout()
         {
             if (stage == null) return;
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = profileSource();
             string[] districts = profile != null ? profile.data.loadout.nodeIDs : null;
             string[] suits = profile != null ? profile.data.loadout.suitIDs : null;
             if (!StageLoadoutTypes.Same(districts, stageDistrictIds) || !StageLoadoutTypes.Same(suits, stageSuitIds))
@@ -466,7 +442,7 @@ namespace NodeWar.Lobby
                 stageDistrictTypes = districtKey;
                 stageSuitTypes = suits;
             }
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = profileSource();
             stageDistrictIds = profile?.data.loadout.nodeIDs == null ? null : (string[])profile.data.loadout.nodeIDs.Clone();
             stageSuitIds = profile?.data.loadout.suitIDs == null ? null : (string[])profile.data.loadout.suitIDs.Clone();
         }
@@ -478,16 +454,6 @@ namespace NodeWar.Lobby
             if (navigation?.CurrentPageID == LobbyPageID.Workshop) workshopStage?.RefreshInspection();
         }
 
-        /// <summary>
-        /// The settings the lobby itself can act on. Reduced motion is the
-        /// only one today - it is a class on #lobby-root, so the stylesheet
-        /// decides what "reduced" means rather than this file doing it one
-        /// animation at a time. The rest of the page's values are stored for
-        /// systems that do not exist yet; see SettingsPage.
-        ///
-        /// Applied once from the saved profile, because the page raises
-        /// Changed while loading and nothing is subscribed that early.
-        /// </summary>
         private void BindLobbySettings(VisualElement root)
         {
             lobbyRoot = root.Q<VisualElement>("lobby-root");
@@ -515,12 +481,6 @@ namespace NodeWar.Lobby
             lobbyRoot.EnableInClassList("lb-reduced-motion", settings.reducedMotion);
         }
 
-        /// <summary>
-        /// Profile first, then the push pages, so a push page opened from
-        /// anywhere draws over Profile. The sheet, menu and toast layers come
-        /// after #overlay-host in LobbyRoot.uxml, so Rename's sheet draws over
-        /// Profile too.
-        /// </summary>
         private void BuildOverlays(VisualElement overlayHost)
         {
             var socialService = NodeWar.Backend.BackendServices.Social;
@@ -532,7 +492,7 @@ namespace NodeWar.Lobby
                 (overlayHost.panel?.visualTree.Q("page-social")?.userData as SocialPage)?.Bind(
                     socialService, profileService, NodeWar.Backend.BackendServices.MatchHistory, profilePage.OpenFor, sheet));
 
-            settingsPage = new SettingsPage(settingsPageLayout, accountFlow, sheet, router, toast, supportLinks);
+            settingsPage = new SettingsPage(settingsPageLayout, accountFlow, sheet, router, toast, supportLinks, profileSource);
             overlayHost.Add(settingsPage.Root);
         }
 
@@ -559,7 +519,7 @@ namespace NodeWar.Lobby
 
         private void BuildModePicker()
         {
-            selectedMode = LobbyModeSelection.FromProfile(PlayerProfile.Instance != null ? PlayerProfile.Instance.data : default);
+            selectedMode = LobbyModeSelection.FromProfile(profileSource() != null ? profileSource().data : default);
             modePicker = new LobbyModePicker(lobbyRoot, router);
             // Keep Home out of the page's slide/fade, including its exposed edges.
             modePicker.Opened += () => { if (homePage != null) homePage.Root.style.visibility = Visibility.Hidden; };
@@ -568,16 +528,12 @@ namespace NodeWar.Lobby
             {
                 if (selection.Mode != selectedMode.Mode || selection.Private != selectedMode.Private) teammateInviteSheet?.Reset();
                 selectedMode = selection;
-                var profile = PlayerProfile.Instance;
+                var profile = profileSource();
                 if (profile != null) { selection.Store(ref profile.data); profile.Save(); }
                 homePage?.SetMode(selection);
             };
         }
 
-        /// <summary>
-        /// The tab pages, registered in track order - left to right is the
-        /// order the tab bar shows them.
-        /// </summary>
         private void RegisterPages()
         {
             navigation.Register(new ShopPage(shopPageLayout, sheet, toast, menu));
@@ -605,7 +561,6 @@ namespace NodeWar.Lobby
             }
 
             navigation.Register(new SocialPage(socialPageLayout));
-            // Guild-specific binding stays here so the shared chrome can replace it at merge.
             guildPage = new GuildPage(NodeWar.Backend.BackendServices.Guild, NodeWar.Backend.BackendServices.GuildBrowse,
                 router, lobbyRoot, sheet, playerId => profilePage.OpenFor(playerId));
             System.Action guildChrome = () =>
@@ -746,17 +701,6 @@ namespace NodeWar.Lobby
             navigation.PageShown += id => RefreshChromeVisibility(root);
         }
 
-        private void WirePushPage(LobbyPushPage page, string id, System.Action<VisualElement> promote)
-        {
-            page.Opened += () =>
-            {
-                page.Root.BringToFront();
-                promote(page.Root.parent);
-                router.Open(new LobbyOverlay(id, OverlayKind.Fullscreen, true, true), page.Close);
-            };
-            page.Closed += () => router.Closed(id);
-        }
-
         private void WirePanel(LobbyOverlayPanel panel, string id, System.Action<VisualElement> promote)
         {
             panel.Opened += () =>
@@ -838,6 +782,8 @@ namespace NodeWar.Lobby
             if (header != null) header.style.display = (top != null && top.HidesHeader) ? DisplayStyle.None : DisplayStyle.Flex;
             if (currencies != null) currencies.style.display = (top != null && top.HidesHeader) ? DisplayStyle.None : DisplayStyle.Flex;
         }
+
+        private static StageShot ShotForPage(LobbyPageID page) => StageShots.ForPage(PageNames[(int)page]);
 
         private void HandleBack()
         {

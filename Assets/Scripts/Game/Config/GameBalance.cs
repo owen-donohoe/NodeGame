@@ -6,12 +6,7 @@ namespace NodeWar.Config
     [CreateAssetMenu(fileName = "GameBalance", menuName = "NodeWar/Game Balance")]
     public class GameBalance : ScriptableObject
     {
-        /// <summary>
-        /// The asset's name under a Resources folder
-        /// (Assets/Data/Game/Balance/Resources/). It lives there so the lobby can
-        /// hash it for the handshake before the Gameplay scene, where GameManager
-        /// references the same asset, is loaded.
-        /// </summary>
+        /// <summary>Resources asset name, allowing the lobby to hash balance before Gameplay loads.</summary>
         public const string SharedResourceName = "DefaultGameBalance";
 
         [SerializeField] private GameBalanceData data = GameBalanceData.Default();

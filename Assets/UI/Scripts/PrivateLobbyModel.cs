@@ -102,7 +102,7 @@ namespace NodeWar.Lobby
         }
     }
 
-    /// <summary>Lobby-only envelope; never sent to draft/gameplay. No backend or simulation protocol changes.</summary>
+    // This envelope is lobby-only; draft and gameplay never receive it.
     internal sealed class PrivateLobbyPacket
     {
         internal const byte Marker = 240;

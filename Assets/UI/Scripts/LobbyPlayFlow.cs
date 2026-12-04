@@ -29,7 +29,7 @@ namespace NodeWar.Lobby
             LoadoutCatalog catalog, LobbyToast toast, IMatchHistoryService history)
         {
             this.router = router; this.legacy = legacy; this.toast = toast; this.history = history;
-            local = new MatchLauncher(catalog);
+            local = new MatchLauncher(catalog, NodeWar.UI.SceneTransition.Load);
             invite = Panel(shell, "Invite to 1v1", "private-invite");
             search = Panel(shell, "Search players", "invite-search");
             starting = Panel(shell, "Starting a Bot match", "bot-starting");

@@ -49,11 +49,7 @@ namespace NodeWar.Backend
         }
     }
 
-    /// <summary>
-    /// Offline inventory over the same record store as LocalPlayerStateService.
-    /// The caller supplies known bases; Shared never references simulation enums.
-    /// Only generated variants and default skins exist in this fake catalog.
-    /// </summary>
+    /// <summary>Local catalog supports generated variants and default skins over a shared record store.</summary>
     public sealed class LocalInventoryService : IInventoryService
     {
         private readonly IPlayerRecordStore store;

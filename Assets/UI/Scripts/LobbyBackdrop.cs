@@ -3,20 +3,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The scenery behind the lobby: a warm sky and a ground band.
-    ///
-    /// It stands in for a 3D lobby scene that does not exist, exactly as the
-    /// prototype's CSS does. USS has no gradients, so both are drawn as meshes
-    /// with per-vertex colour - the sky as the prototype's radial gradient
-    /// (120% x 70% at 50% 8%, three stops), the ground as its vertical one.
-    ///
-    /// Colours come from Lobby.uss custom properties (--backdrop-sky-*, --backdrop-ground-*),
-    /// so the stylesheet stays the single place a colour is decided. The ground
-    /// edge line and the props are ordinary child elements, styled there too.
-    ///
-    /// TODO(scene): replace with the real lobby scene and a transparent root.
-    /// </summary>
+    /// <summary>Draws sky and ground gradients from USS custom properties.</summary>
     [UxmlElement]
     public partial class LobbyBackdrop : VisualElement
     {

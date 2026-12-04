@@ -1,20 +1,7 @@
 using NodeWar.Contracts;
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The Workshop's working copy of a loadout, and every rule about what may
-    /// go in it.
-    ///
-    /// Separated from WorkshopPage because this part has no UI in it at all:
-    /// which slot an equip lands in, what happens when the slots are full, and
-    /// whether an ID is already spent are decisions, not layout. Keeping them
-    /// UnityEngine-free means dotnet/NodeWar.Lobby.Tests can link this file and
-    /// pin the behaviour, which matters more than usual here - GroupSelectionPanel
-    /// expresses the same rules across five [SerializeField] slot displays and a
-    /// visibility pass, where they cannot be tested at all.
-    ///
-    /// Every era uses three suit/five district slots; the arena selects its fixed items.
-    /// </summary>
+    /// <summary>Edits detached chosen slots while preserving type-indexed equipment and skins.</summary>
     public class LoadoutEditor
     {
         /// <summary>Returned by the Equip methods when nothing was equipped.</summary>
@@ -30,9 +17,7 @@ namespace NodeWar.Lobby
         private readonly int[] districtEras;
         private readonly string[] skinIDs;
 
-        /// <summary>
-        /// Starts from an existing loadout at the offline arena fallback.
-        /// </summary>
+        /// <summary>Uses the offline arena fallback.</summary>
         public LoadoutEditor(LoadoutData source) : this(source, 1) { }
 
         public LoadoutEditor(LoadoutData source, int arena, bool restoreLocks = true)
@@ -87,17 +72,7 @@ namespace NodeWar.Lobby
             return FirstEmpty(districtIDs);
         }
 
-        /// <summary>
-        /// Puts a suit in the first empty slot. Returns the slot it went into,
-        /// or NoSlot if it was refused - because the ID is blank, because it is
-        /// already equipped, or because every slot is taken.
-        ///
-        /// Refusing a duplicate rather than allowing it is deliberate: two slots
-        /// spent on one suit is indistinguishable in the draft from one, so it
-        /// is a slot silently thrown away. The list hides equipped items anyway,
-        /// but the rule belongs with the data rather than with the view that
-        /// currently happens to enforce it.
-        /// </summary>
+        /// <summary>Returns the first empty slot or NoSlot; duplicates are refused because draft collapses them.</summary>
         public int EquipSuit(string suitID)
         {
             return Equip(suitIDs, suitID);
@@ -146,10 +121,7 @@ namespace NodeWar.Lobby
                 districtIDs[i] = i < lockedDistricts.Length ? lockedDistricts[i] : "";
         }
 
-        /// <summary>
-        /// Drops unavailable editable choices, preserving the era's locked items.
-        /// Returns the cleared count so persistence can avoid redundant writes.
-        /// </summary>
+        /// <summary>Preserves locked items and returns the cleared count to avoid redundant persistence.</summary>
         public int DropUnavailable(System.Func<string, bool> suitOffered,
                                    System.Func<string, bool> districtOffered)
         {
@@ -161,10 +133,7 @@ namespace NodeWar.Lobby
             return cleared;
         }
 
-        /// <summary>
-        /// A LoadoutData carrying the current selection. Fresh arrays, so the
-        /// caller cannot reach back into this editor's state through them.
-        /// </summary>
+        /// <summary>Returns fresh arrays so callers cannot mutate this editor through the result.</summary>
         public LoadoutData ToLoadout()
         {
             return LoadoutData.Normalized(new LoadoutData
@@ -176,8 +145,6 @@ namespace NodeWar.Lobby
                 skinIDs = (string[])skinIDs.Clone()
             });
         }
-
-        // ===== SHARED =====
 
         private static int Equip(string[] slots, string id)
         {

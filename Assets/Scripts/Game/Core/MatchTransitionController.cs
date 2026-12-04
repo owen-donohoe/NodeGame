@@ -47,8 +47,6 @@ namespace NodeWar.Core
         [Tooltip("Prefab with CountdownUI component. Screen-space overlay canvas.")]
         [SerializeField] private GameObject countdownPrefab;
 
-        // Set by GameManager when the UI Toolkit HUD is on, so the countdown is
-        // drawn by whichever stack is live rather than by both.
         private ICountdownPresenter countdownPresenter;
         public void SetCountdownPresenter(ICountdownPresenter presenter)
         {
@@ -153,8 +151,6 @@ namespace NodeWar.Core
 
                 Vector3 baseScale = t.localScale;
 
-                // Squash, then launch. The position tween starts only after the
-                // squash, and nothing in either leg moves downward.
                 Sequence seq = DOTween.Sequence();
 
                 seq.AppendInterval(delay);

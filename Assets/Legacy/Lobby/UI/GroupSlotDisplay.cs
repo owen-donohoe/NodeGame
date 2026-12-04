@@ -4,10 +4,6 @@ using TMPro;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Single equipped slot in the loadout. Shows icon + name when filled,
-    /// "empty" placeholder when not. Click to unequip.
-    /// </summary>
     public class GroupSlotDisplay : MonoBehaviour
     {
         [Header("References")]

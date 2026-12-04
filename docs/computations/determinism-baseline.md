@@ -15,7 +15,7 @@ attester:
 generated: { by: claude-opus-5, at: 2026-08-31T00:00:00Z }
 verified:
   - { by: claude-sonnet-5-5, at: 2026-12-03T00:00:00Z }
-verified_at_commit: 01aebc96
+verified_at_commit: d120d226
 status: stable
 sources:
   - id: tests

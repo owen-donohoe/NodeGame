@@ -11,6 +11,7 @@ namespace NodeWar.Lobby
         private readonly MkPanel confirm = new MkPanel { name = "lan-kick-confirm" };
         private readonly LanRoomState state = new LanRoomState();
         private readonly MatchLauncher launcher;
+        private readonly LoadoutCatalog catalog;
         private readonly RoomView room;
         private readonly LobbyContextMenu menu;
         private readonly LobbyToast toast;
@@ -21,11 +22,12 @@ namespace NodeWar.Lobby
         private readonly SegmentedSwitch modes;
         private string localId, address = "127.0.0.1";
         private bool disposed;
-        public LanRoomSheet(VisualElement shell, LobbyOverlayRouter router, LoadoutCatalog catalog,
+        internal LanRoomSheet(VisualElement shell, LobbyOverlayRouter router, LoadoutCatalog catalog,
             LobbyContextMenu menu, LobbyToast toast, Action<string> profile)
         {
+            this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.menu = menu; this.toast = toast; this.profile = profile;
-            launcher = new MatchLauncher(catalog); launcher.Changed += Refresh;
+            launcher = new MatchLauncher(catalog, NodeWar.UI.SceneTransition.Load); launcher.Changed += Refresh;
             sheet.styleSheets.Add(Resources.Load<StyleSheet>("Lobby/PrivateLobby"));
             sheet.styleSheets.Add(Resources.Load<StyleSheet>("Lobby/LanRoom"));
             sheet.SetScrollable(true); sheet.BindRouter(router, "lan-room"); shell.Add(sheet);
@@ -50,7 +52,7 @@ namespace NodeWar.Lobby
             ReturnToChoice(); sheet.Open(true);
         }
         private string LocalName() => HandleDisplay.Display(BackendServices.LastKnownState?.Profile,
-            PlayerProfile.Instance != null ? PlayerProfile.Instance.Username : "Player");
+            catalog.Profile != null ? catalog.Profile.Username : "Player");
         private void ReturnToChoice(string error = null, bool kicked = false)
         {
             if (kicked) state.Kicked(); else state.Leave();

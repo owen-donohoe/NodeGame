@@ -1,21 +1,6 @@
 namespace NodeWar.Contracts
 {
-    /// <summary>
-    /// A player's pre-match selection: which suits and which districts they
-    /// bring into the draft.
-    ///
-    /// Arrays always contain three suits and five districts, including fixed
-    /// items and blank choices. Legacy 2/2 saves gain the starter items once.
-    ///
-    /// This struct crosses the wire (DraftSerializer) and persists to disk
-    /// (PlayerProfile, via JsonUtility). Both encode the arrays with an
-    /// explicit count. Remote data preserves its choices; local arena-aware
-    /// operations restore any missing locks.
-    ///
-    /// Because it is a struct, `new LoadoutData()` leaves both arrays null.
-    /// Anything that reads the arrays should go through
-    /// <see cref="Normalized"/> first.
-    /// </summary>
+    /// <summary>Persisted pre-match choices; normalize default instances before reading their null arrays.</summary>
     [System.Serializable]
     public struct LoadoutData
     {
@@ -34,24 +19,14 @@ namespace NodeWar.Contracts
         /// <summary>Length of <see cref="districtEras"/>: one entry per DistrictType value.</summary>
         public const int DistrictEraSlots = (int)NodeWar.Simulation.DistrictType.Workshop + 1;
 
-        /// <summary>
-        /// The era of every suit and district this player fields, indexed by
-        /// (int)SuitType and (int)DistrictType. The server owns what is
-        /// equipped; these are filled from it when a match launches
-        /// (LoadoutEquipment) and then travel to the opponent with the loadout.
-        /// </summary>
+        /// <summary>Server-equipped eras indexed by simulation type, sent to the opponent at launch.</summary>
         public int[] suitEras;
         public int[] districtEras;
 
-        /// <summary>
-        /// Catalog skin IDs the player has equipped. Cosmetic only: shown to
-        /// the opponent and recorded for replays, never read by the simulation.
-        /// </summary>
+        /// <summary>Cosmetic catalog IDs; never read by simulation rules.</summary>
         public string[] skinIDs;
 
-        /// <summary>
-        /// A fresh loadout containing Warrior and Farm/Mine/Town, with blank choices.
-        /// </summary>
+        /// <summary>Includes fixed starter items and blank choices.</summary>
         public static LoadoutData CreateEmpty()
         {
             return CreateEmpty(1);
@@ -62,11 +37,7 @@ namespace NodeWar.Contracts
             return Normalized(default, arena);
         }
 
-        /// <summary>
-        /// A detached 3/5 copy. Legacy short saves gain defaults and retain up
-        /// to two choices per side. Canonical blanks stay blank. Wire readers
-        /// validate counts first so migration cannot mask malformed packets.
-        /// </summary>
+        /// <summary>Migrates short saves to a detached 3/5 copy; wire readers must validate counts first.</summary>
         public static LoadoutData Normalized(LoadoutData source)
         {
             bool high = source.suitIDs != null && source.suitIDs.Length >= SuitSlots &&
@@ -128,11 +99,6 @@ namespace NodeWar.Contracts
             };
         }
 
-        /// <summary>
-        /// Exactly <paramref name="count"/> long; missing entries and eras
-        /// outside 0..EraCount-1 are era 0, so a peer can never field an era
-        /// this build has no numbers for.
-        /// </summary>
         private static int[] NormalizeEras(int[] source, int count)
         {
             int[] result = new int[count];

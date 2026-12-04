@@ -5,10 +5,7 @@ using NodeWar.Settings;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Persistent player data singleton. Survives scene transitions.
-    /// Local JSON persistence now, server-swappable later.
-    /// </summary>
+    /// <summary>Persists local preferences and loadouts across scene transitions.</summary>
     public class PlayerProfile : MonoBehaviour, NodeWar.Settings.IGameSettingsStore, NodeWar.Contracts.ILocalLoadoutSource
     {
         private static PlayerProfile instance;
@@ -39,7 +36,6 @@ namespace NodeWar.Lobby
             Load();
         }
 
-        // ===== PUBLIC API =====
 
         public string Username => data.username;
         public string UUID => data.uuid;
@@ -60,12 +56,6 @@ namespace NodeWar.Lobby
             Save();
         }
 
-        /// <summary>
-        /// Which Workshop tab to open on. Saved so it survives a scene reload
-        /// and a relaunch - the Lobby scene is rebuilt every time you come back
-        /// from a match, so anything remembered only in the page would reset
-        /// constantly and never actually be remembered.
-        /// </summary>
         public int WorkshopTabIndex
         {
             get => data.workshopTabIndex;
@@ -77,15 +67,8 @@ namespace NodeWar.Lobby
             }
         }
 
-        /// <summary>
-        /// Boxes the player has waiting. Nothing writes this yet - the box
-        /// system is unplanned and blocked on unlocks existing at all - so the
-        /// Shop displays it as the unwired figure it is rather than dressing it
-        /// up as a balance.
-        /// </summary>
         public int BoxesAvailable => data.boxesAvailable;
 
-        /// <summary>Progress toward the next box, 0 to 1. Also written by nothing yet.</summary>
         public float BoxProgress => data.boxProgress;
 
         public void SetUsername(string newName)
@@ -108,17 +91,8 @@ namespace NodeWar.Lobby
             Save();
         }
 
-        /// <summary>
-        /// The Settings page's values, always normalised - sliders inside 0..1
-        /// and the interface size inside its range, whatever the file held.
-        /// </summary>
         public GameSettingsData Settings => data.settings;
 
-        /// <summary>
-        /// Writes the settings back, skipping the disk entirely when nothing
-        /// actually moved. The Settings page commits on close rather than on
-        /// every slider frame, so this runs once per visit, not once per pixel.
-        /// </summary>
         public void SetSettings(GameSettingsData settings)
         {
             GameSettingsData normalized = GameSettingsData.Normalized(settings);
@@ -129,7 +103,6 @@ namespace NodeWar.Lobby
             Save();
         }
 
-        // ===== VALIDATION =====
 
         public static bool ValidateUsername(string name)
         {
@@ -145,7 +118,6 @@ namespace NodeWar.Lobby
             return true;
         }
 
-        // ===== PERSISTENCE =====
 
         public void Save()
         {
@@ -201,7 +173,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        // ===== LEGACY SAVE MIGRATION =====
 
         [System.Serializable]
         private struct LegacyLoadout
@@ -219,20 +190,7 @@ namespace NodeWar.Lobby
             public LegacyLoadout loadout;
         }
 
-        /// <summary>
-        /// Saves written before LoadoutData became array-backed carry
-        /// loadout.suitID0..nodeID1. JsonUtility does not error on those — it
-        /// simply leaves suitIDs/nodeIDs null, which would silently wipe the
-        /// player's selection on first launch after the change. So read the old
-        /// field names back and convert.
-        ///
-        /// The legacy shape was always 3 suits and 2 nodes; that is hardcoded
-        /// here on purpose, because it describes a file format that is now
-        /// fixed forever. Normalized() reconciles it with the current counts.
-        ///
-        /// Returns true when a migration actually happened, so the caller can
-        /// rewrite the file and make it a one-time cost.
-        /// </summary>
+        // JsonUtility ignores scalar legacy keys; recover the fixed three-suit/two-district format first.
         private static bool TryMigrateLegacyLoadout(string json, ref LoadoutRecord loadout)
         {
             bool alreadyMigrated =
@@ -282,7 +240,7 @@ namespace NodeWar.Lobby
             };
         }
 
-        private string GenerateUUID()
+        private static string GenerateUUID()
         {
             const string chars = "0123456789abcdefghijklmnopqrstuvwxyz";
             char[] result = new char[8];

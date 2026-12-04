@@ -20,7 +20,7 @@ namespace NodeWar.Debugging
         private bool showMetal, showMagic;
 #endif
 
-        public void ConfigurePlaytestDebug(System.Func<bool> allowed, System.Action suddenDeath)
+        internal void ConfigurePlaytestDebug(System.Func<bool> allowed, System.Action suddenDeath)
         {
             NodeWar.UI.ResourceVisibility.SetDebugOverrides(false, false, false);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -32,12 +32,12 @@ namespace NodeWar.Debugging
 
         public System.Action<int> OnPlayerSwitched;
 
-        public void Initialize(SelectionSystem selection, CommandSystem command)
+        internal void Initialize(SelectionSystem selection, CommandSystem command)
         {
             selectionSystem = selection ?? throw new System.ArgumentNullException(nameof(selection));
             commandSystem = command ?? throw new System.ArgumentNullException(nameof(command));
         }
-        public void LockToPlayer(int playerID)
+        internal void LockToPlayer(int playerID)
         {
             currentPlayerID = playerID;
             isLocked = true;
@@ -111,18 +111,17 @@ namespace NodeWar.Debugging
             if (currentPlayerID == 0)
             {
                 labelStyle.normal.textColor = new Color(0.3f, 0.5f, 1f);
-                text = isLocked ? "P0 (Blue) [ONLINE]" : "P0 (Blue)";
+                text = "P0 (Blue)";
             }
             else
             {
                 labelStyle.normal.textColor = new Color(1f, 0.3f, 0.3f);
-                text = isLocked ? "P1 (Red) [ONLINE]" : "P1 (Red)";
+                text = "P1 (Red)";
             }
 
             GUI.Label(new Rect(Screen.width - 210, 10, 200, 25), text, labelStyle);
 
-            if (!isLocked)
-                GUI.Label(new Rect(Screen.width - 210, 30, 200, 20), "[Tab] switch", labelStyle);
+            GUI.Label(new Rect(Screen.width - 210, 30, 200, 20), "[Tab] switch", labelStyle);
         }
 
         private void OnDisable()

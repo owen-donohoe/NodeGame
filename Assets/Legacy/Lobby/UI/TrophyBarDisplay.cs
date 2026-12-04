@@ -35,7 +35,7 @@ namespace NodeWar.Lobby
 
         public void Setup(int currentTrophies)
         {
-            displayedMax = maxDisplayRange; // always use full range
+            displayedMax = maxDisplayRange;
 
             float contentHeight = (displayedMax * pixelsPerTrophy) + bottomPadding;
             content.sizeDelta = new Vector2(content.sizeDelta.x, contentHeight);
@@ -135,25 +135,5 @@ namespace NodeWar.Lobby
             }
         }
 
-        private void ScrollToValue(int trophies, float contentHeight)
-        {
-            if (scrollRect == null) return;
-
-            float viewportHeight = scrollRect.viewport.rect.height;
-
-            if (contentHeight <= viewportHeight)
-            {
-                scrollRect.verticalNormalizedPosition = 0f;
-                return;
-            }
-
-            float ratio = (float)trophies / displayedMax;
-            float scrollable = contentHeight - viewportHeight;
-            float targetOffset = (ratio * contentHeight) - (viewportHeight * 0.5f);
-            targetOffset = Mathf.Clamp(targetOffset, 0f, scrollable);
-            float normalized = targetOffset / scrollable;
-
-            scrollRect.verticalNormalizedPosition = normalized;
-        }
     }
 }

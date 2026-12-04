@@ -7,12 +7,7 @@ using Unity.Services.CloudCode.Core;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>
-    /// Player-facing ranked calls: rendezvous, leaving, presence, hold
-    /// resolution and results. Unlike MatchmakerAllocatorModule, which
-    /// refuses a call WITH a player identity, these refuse a call WITHOUT
-    /// one: a service call has no caller to look up in the roster.
-    /// </summary>
+    /// <summary>Refuses calls without a player identity: a service call has no place in the roster.</summary>
     public sealed class RankedMatchModule
     {
         private readonly IGameApiClient api;

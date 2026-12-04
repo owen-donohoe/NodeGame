@@ -7,12 +7,7 @@ using Unity.Services.Authentication;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// The one place Unity Gaming Services are initialised and the player is
-    /// signed in. Relay, Cloud Code and Cloud Save all refuse calls until both
-    /// have happened, so every caller awaits EnsureReadyAsync first rather than
-    /// repeating the pair.
-    /// </summary>
+    /// <summary>Shares UGS initialization and authentication across service callers.</summary>
     public static class GameServices
     {
         public const string DevelopmentEnvironment = "development";
@@ -28,12 +23,7 @@ namespace NodeWar.Backend
             ready = null;
         }
 
-        /// <summary>
-        /// The environment a build talks to, or null in the Editor. The Editor
-        /// leaves it unset so Project Settings > Services > Environments decides;
-        /// a build has no such panel, so the build type decides instead. A
-        /// development build must never write player data into production.
-        /// </summary>
+        /// <summary>Null lets Editor settings decide; development builds stay out of production.</summary>
         public static string BuildEnvironment
         {
             get
@@ -48,11 +38,7 @@ namespace NodeWar.Backend
             }
         }
 
-        /// <summary>
-        /// Safe to call from anywhere, any number of times. Concurrent callers
-        /// share one attempt; a failed attempt is retried by the next caller,
-        /// and so is a finished one after the player has signed out.
-        /// </summary>
+        /// <summary>Shares an attempt, retrying after failure or sign-out.</summary>
         public static Task EnsureReadyAsync()
         {
             bool signedOutSince = ready != null && ready.Status == TaskStatus.RanToCompletion
@@ -62,10 +48,7 @@ namespace NodeWar.Backend
             return ready;
         }
 
-        /// <summary>
-        /// Initialises UGS without signing anyone in. For the one caller that must
-        /// not create a guest: signing in to an existing account.
-        /// </summary>
+        /// <summary>Initializes UGS without creating a guest during existing-account sign-in.</summary>
         public static async Task InitializeAsync()
         {
             if (UnityServices.State != ServicesInitializationState.Initialized)

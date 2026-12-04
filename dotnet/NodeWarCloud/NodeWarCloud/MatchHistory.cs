@@ -6,12 +6,7 @@ using NodeWar.Backend;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>
-    /// Read-only history for the caller's own matches. Never accepts another
-    /// player's ID: the ID this reads by is always the one the history record
-    /// itself belongs to, and every match returned must list that ID as a
-    /// participant or it is skipped rather than trusted.
-    /// </summary>
+    /// <summary>Skips any listed match that does not name the player as a participant.</summary>
     public static class MatchHistory
     {
         public static async Task<List<MatchHistoryEntry>> ForPlayer(string playerId,

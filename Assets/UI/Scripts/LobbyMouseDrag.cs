@@ -3,7 +3,6 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>One pointer motion owner covers mouse and touch on current and dynamically added lobby lists.</summary>
     internal sealed class LobbyMouseDrag : Manipulator
     {
         private const string SuppressClick = "lb-suppress-drag-click";

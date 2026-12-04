@@ -109,7 +109,6 @@ namespace NodeWar.Lobby
             stageCamera.allowHDR = false;
             stageCamera.allowMSAA = false;
             stageCamera.transparencySortMode = TransparencySortMode.Perspective;
-            // TODO: add the URP Volume depth-of-field hook during the visual pass.
 
             var slots = StageSlots.Layout(0);
             for (int i = 0; i < slots.Length; i++)
@@ -143,7 +142,6 @@ namespace NodeWar.Lobby
             CacheClusterEnvelope();
             RebuildWater();
 
-            // The market (about 15 textures) builds on first Shop visit; see EnsureMarket.
             var reserved = new GameObject("Reserved ground - Social and Guild");
             reserved.transform.SetParent(transform, false);
             reserved.transform.localPosition = new Vector3(10f, 0f, 0f);
@@ -155,7 +153,6 @@ namespace NodeWar.Lobby
 
         private bool marketBuilt;
 
-        /// <summary>Builds stalls, canopies and marketmen on the first Shop visit or scroll.</summary>
         private void EnsureMarket()
         {
             if (marketBuilt) return;
@@ -656,7 +653,6 @@ namespace NodeWar.Lobby
         private static Color TypeTint(int type, bool suit)
             => StagePaperArt.Tints[ItemTint.IndexFor(StageArt.Identity(type, suit))];
 
-        // All stage materials are created here; the future dither shader has one entry point.
         private Material MaterialFor(Color colour) => MaterialFor(null, colour);
 
         private Material MaterialFor(Texture2D texture, Color colour)
@@ -715,7 +711,7 @@ namespace NodeWar.Lobby
             {
                 collider.enabled = false;
                 Destroy(collider);
-                // Keep picking on the same transform as the old district/suit.
+                // Picking resolves the figure by its transform.
                 var box = obj.AddComponent<BoxCollider>();
                 box.size = objectName == "Unclaimed ground" ? new Vector3(1f, 1f, 0.02f)
                     : new Vector3(0.86f, 0.9f, 0.06f);
@@ -778,7 +774,6 @@ namespace NodeWar.Lobby
 
         private const float ShotWaterReach = 45f;
 
-        /// <summary>Water each camera shot can see, so the Social/Guild ocean view gets detailed water.</summary>
         private LobbyLandBounds[] ShotWaterViews()
         {
             var views = new List<LobbyLandBounds>();

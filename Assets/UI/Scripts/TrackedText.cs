@@ -2,12 +2,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Sizes a label to its own text when letter-spacing is set. UI Toolkit's
-    /// text measurement leaves letter-spacing out, so a label sized to its
-    /// content is a few pixels too narrow and elides its last glyphs ("Bu…"
-    /// for "Build"). Labels that grow into spare room do not need this.
-    /// </summary>
+    /// <summary>Compensates for UI Toolkit text measurement omitting letter spacing.</summary>
     public static class TrackedText
     {
         /// <summary>Refit whenever the label's font or layout settles, not only when its text is set.</summary>

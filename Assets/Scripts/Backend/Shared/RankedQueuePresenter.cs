@@ -3,12 +3,6 @@ using System.Threading.Tasks;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// UnityEngine-free view contract for the ranked queue. Swap the concrete
-    /// implementation to restyle the queue without touching
-    /// <see cref="RankedQueuePresenter"/>, <see cref="IRankedQueueService"/> or
-    /// <see cref="IRankedMatchService"/>.
-    /// </summary>
     public interface IRankedQueueView
     {
         void ShowIdle();
@@ -32,10 +26,6 @@ namespace NodeWar.Backend
         /// <summary>Offered after a long search: play a bot instead of continuing to wait.</summary>
         void ShowBotOffer();
 
-        /// <summary>
-        /// The player is blocked from ranked for leaving matches (8.2d). Called
-        /// about once a second with the time left; the queue does not start.
-        /// </summary>
         void ShowBlocked(int secondsLeft);
 
         /// <summary>Raised when the player asks to stop searching, or declines a forfeit prompt.</summary>
@@ -48,18 +38,7 @@ namespace NodeWar.Backend
         event Action BotAccepted;
     }
 
-    /// <summary>
-    /// Drives one whole ranked-queue attempt: preflight (does the player already
-    /// hold an active match?), enqueue and poll on a cadence, and - once a ticket
-    /// is Found - the rendezvous that gets both peers connected. Holds no Unity
-    /// time of its own; the caller supplies elapsed seconds into
-    /// <see cref="Tick"/>, the same way <see cref="MatchLauncher"/> is driven
-    /// from PlayPopup.Update().
-    ///
-    /// A failed ticket or a failed rendezvous re-queues automatically, up to
-    /// three consecutive times, before giving up - most such failures are a
-    /// transient opponent connection problem, not something the player caused.
-    /// </summary>
+    /// <summary>Drives preflight, queue and rendezvous using caller time, with bounded automatic requeues.</summary>
     public sealed class RankedQueuePresenter
     {
         private const double PollIntervalSeconds = 2.0;
@@ -88,19 +67,16 @@ namespace NodeWar.Backend
         private bool disposed;
         private TaskCompletionSource<bool> forfeitDecision;
 
-        // Queue state.
         private string ticketId;
         private bool pollInFlight;
         private bool botOfferShown;
         private double startedAtSeconds;
         private double lastPollAtSeconds;
 
-        // WaitingForResult state.
         private int waitingSecondsLeft;
         private double waitingStartedAtSeconds;
         private bool waitingRecheckInFlight;
 
-        // Rendezvous state.
         private RankedRendezvous rendezvous;
 
         /// <summary>Raised once the rendezvous connects. The connection itself loads the scene.</summary>
@@ -176,8 +152,6 @@ namespace NodeWar.Backend
             view.ShowBlocked((int)Math.Min(int.MaxValue, left));
         }
 
-        // ===== PREFLIGHT =====
-
         private async Task RunPreflightAsync(double now)
         {
             int attemptGeneration = generation;
@@ -196,8 +170,7 @@ namespace NodeWar.Backend
 
             if (!IsCurrent(attemptGeneration)) return;
 
-            // Blocked for leaving matches (8.2d): say so and do not queue. A held
-            // match is not resolved from here either; the block outlasts it.
+            // A discipline block outlasts the held match; resolving it cannot permit queueing.
             long until = state?.Discipline?.BlockedUntilUnixSeconds ?? 0;
             if (until > unixNow())
             {
@@ -312,8 +285,6 @@ namespace NodeWar.Backend
             waitingRecheckInFlight = false;
             await RunPreflightAsync(now);
         }
-
-        // ===== QUEUE =====
 
         private async Task EnqueueAndPollAsync(double now)
         {
@@ -462,8 +433,6 @@ namespace NodeWar.Backend
             BotMatchAccepted?.Invoke();
         }
 
-        // ===== RENDEZVOUS =====
-
         private async Task HandleFoundAsync(string matchId, double now)
         {
             int attemptGeneration = generation;
@@ -558,18 +527,12 @@ namespace NodeWar.Backend
             }
         }
 
-        // ===== CANCEL =====
-
         private void OnCancelRequested()
         {
             _ = RequestCancelAsync();
         }
 
-        /// <summary>
-        /// Cancels whatever is active. Queue: deletes the ticket. Rendezvous:
-        /// cancels the connection attempt (which leaves the match). Pending
-        /// calls are invalidated and clean up their results when they return.
-        /// </summary>
+        /// <summary>Invalidates pending calls, which clean up their results when they return.</summary>
         public async Task RequestCancelAsync()
         {
             if (disposed) return;
@@ -621,8 +584,6 @@ namespace NodeWar.Backend
             current?.Cancel();
             view.ShowCancelled();
         }
-
-        // ===== SHARED =====
 
         private bool IsCurrent(int attemptGeneration) => !disposed && generation == attemptGeneration;
 

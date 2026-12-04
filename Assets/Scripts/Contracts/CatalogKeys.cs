@@ -1,17 +1,6 @@
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// The stable keys the catalog and the lobby spell each simulation type
-    /// with, by the type's number. Spelled out here, not derived from the
-    /// enum members' names: an enum member can be renamed for the domain
-    /// without moving a stored ID, a catalog base or a lobby ID, and a
-    /// number with no entry has no key at all.
-    ///
-    /// Indexed by (int)SuitType and (int)DistrictType. Shared never references
-    /// the simulation, so the numbers are pinned by tests on the simulation
-    /// side, not by a reference here. A new type appends a number and an entry;
-    /// existing entries never change.
-    /// </summary>
+    /// <summary>Explicit keys keep persisted IDs stable when simulation enum names change.</summary>
     public static class CatalogKeys
     {
         private static readonly string[] SuitKeys =
@@ -20,8 +9,7 @@ namespace NodeWar.Backend
             "berserker", "medic", "merchant", "acolyte", "watcher"
         };
 
-        // Core (5) has a key because the lobby and the old enum-derived ID did,
-        // but no catalog base: see CatalogDistrictTypes.
+        // Core (5) retains its persisted key but has no catalog base.
         private static readonly string[] DistrictKeys =
         {
             null, "farm", "mine", "village", "barracks", "core", "forge",

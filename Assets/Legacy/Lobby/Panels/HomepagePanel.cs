@@ -54,8 +54,6 @@ namespace NodeWar.Lobby
         private void RefreshModeDisplay()
         {
             if (gameModeText == null || lobbyManager == null) return;
-
-            // Read from PlayerProfile if available, else from LobbyManager
             GameMode mode = lobbyManager.SelectedMode;
 
             switch (mode)
@@ -77,7 +75,7 @@ namespace NodeWar.Lobby
 
         private void RefreshTrophyDisplay()
         {
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = Profile;
 
             if (profile != null)
             {
@@ -93,8 +91,6 @@ namespace NodeWar.Lobby
 
                 if (trophyBarCurrentFill != null)
                     trophyBarCurrentFill.fillAmount = fill;
-
-                // Max fill: next milestone relative to range
                 if (trophyBarMaxFill != null)
                 {
                     if (trophies > 0)

@@ -1,11 +1,6 @@
 using NodeWar.Contracts;
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Complete loadout capacities and fixed items at each arena (era) index.
-    /// Integer-only, so the Shared assembly and Cloud Code need no lobby types;
-    /// deck completeness lives in LoadoutRules, beside LoadoutData.
-    /// </summary>
     public static class LoadoutCapacityPolicy
     {
         public static int SuitCapacity(int arena) => LoadoutShapePolicy.SuitCapacity(arena);

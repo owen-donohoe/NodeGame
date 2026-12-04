@@ -124,7 +124,7 @@ sources:
   - Assets/UI/Scripts/UnlockState.cs
   - Assets/UI/Scripts/WorkshopInventorySession.cs
   - Assets/UI/Scripts/WorkshopPage.cs
-verified: ce939fac
+verified: 24cd5ba0
 ---
 
 # Lobby UI

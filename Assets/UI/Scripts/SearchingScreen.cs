@@ -43,7 +43,7 @@ namespace NodeWar.Lobby
             LoadoutCatalog catalog, Action<StageShot> shot, Action<float, float> boardBand = null)
         {
             this.shell = shell; this.router = router; this.navigation = navigation; this.shot = shot; this.boardBand = boardBand;
-            launcher = new MatchLauncher(catalog);
+            launcher = new MatchLauncher(catalog, NodeWar.UI.SceneTransition.Load);
             Root.styleSheets.Add(Resources.Load<StyleSheet>("Lobby/Searching")); Root.AddToClassList("g2-search"); Root.AddToClassList("lb-no-swipe");
             content = new VisualElement { name = "searching-content" }; content.AddToClassList("g2-search-content"); Root.Add(content);
             modeName = GuildViews.Text("", "mk-page-title"); modeName.AddToClassList("g2-search-mode"); content.Add(modeName);

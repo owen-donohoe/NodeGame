@@ -4,20 +4,14 @@ using NodeWar.Backend;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>A transaction the ledger refused: it would take a balance below zero.</summary>
     public sealed class WalletRefusedException : Exception
     {
         public WalletRefusedException(string message) : base(message) { }
     }
 
-    /// <summary>
-    /// Applies one transaction to one player's wallet under its write lock.
-    /// Callers that also change another of the player's records in the same
-    /// purchase must write both in one batch instead (none do yet).
-    /// </summary>
+    /// <summary>A purchase that also changes another record must write both in one batch instead.</summary>
     public sealed class WalletService
     {
-        // Matches the other locked read-modify-write loops in this module.
         private const int RetryLimit = 3;
 
         private readonly IWalletStore store;
@@ -29,10 +23,7 @@ namespace NodeWar.Cloud
             this.nowUnixSeconds = nowUnixSeconds;
         }
 
-        /// <summary>
-        /// Returns the wallet after the transaction. A repeated request ID returns the
-        /// current wallet without applying twice.
-        /// </summary>
+        /// <summary>A repeated request ID returns the current wallet without applying twice.</summary>
         public async Task<WalletRecord> ApplyAsync(string requestId, string reason, long coins, long premium)
         {
             for (int attempt = 0; ; attempt++)

@@ -4,21 +4,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// A small vector glyph for the lobby, and for the in-match HUD's
-    /// indicators and emotes, which have the same font problem.
-    ///
-    /// The prototype uses Unicode symbols and emoji, which the display font does not
-    /// carry. Rather than add a second fallback font for seven glyphs, each is
-    /// drawn once with Painter2D into a white VectorImage and shown as the
-    /// element's background image. Colour is then
-    /// -unity-background-image-tint-color, set in Lobby.uss - an ordinary style
-    /// property, so a tab's icon colour transitions with the tab like any other.
-    ///
-    /// Size comes from USS width/height; the image scales to fit.
-    ///
-    /// TODO(art): these stand in for icon sprites that do not exist yet.
-    /// </summary>
+    /// <summary>Theme or generated vector glyphs sized and tinted through USS.</summary>
     [UxmlElement]
     public partial class LobbyIcon : VisualElement
     {
@@ -447,7 +433,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        // ⌂ - a house outline.
         private static void DrawShop(InkPen p)
         {
             p.lineWidth = 2.2f;
@@ -461,7 +446,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ✦ - a four-pointed star with concave sides.
         private static void DrawSpark(InkPen p)
         {
             Vector2 c = new Vector2(12f, 12f);
@@ -475,12 +459,10 @@ namespace NodeWar.Lobby
             p.Fill();
         }
 
-        // ⚒ - a hammer and a pick, crossed.
         private static void DrawTools(InkPen p)
         {
             p.lineWidth = 2.2f;
 
-            // Handles.
             p.BeginPath();
             p.MoveTo(new Vector2(5f, 21f));
             p.LineTo(new Vector2(17f, 7f));
@@ -488,7 +470,6 @@ namespace NodeWar.Lobby
             p.LineTo(new Vector2(7f, 7f));
             p.Stroke();
 
-            // Hammer head, on the handle rising to the right.
             p.BeginPath();
             p.MoveTo(new Vector2(12.5f, 3.5f));
             p.LineTo(new Vector2(17.5f, 2f));
@@ -497,7 +478,6 @@ namespace NodeWar.Lobby
             p.ClosePath();
             p.Fill();
 
-            // Pick head, curved, on the handle rising to the left.
             p.lineWidth = 2.4f;
             p.BeginPath();
             p.MoveTo(new Vector2(2.5f, 9.5f));
@@ -505,7 +485,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ☺ - a face.
         private static void DrawSmile(InkPen p)
         {
             p.lineWidth = 2f;
@@ -522,7 +501,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ⚙ - eight teeth on a ring.
         private static void DrawGear(InkPen p)
         {
             Vector2 c = new Vector2(12f, 12f);
@@ -556,7 +534,6 @@ namespace NodeWar.Lobby
             p.Fill(FillRule.OddEven);
         }
 
-        // ✉ - an envelope.
         private static void DrawEnvelope(InkPen p)
         {
             p.lineWidth = 2f;
@@ -586,7 +563,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // A television: screen, antennae, feet.
         private static void DrawTv(InkPen p)
         {
             p.lineWidth = 2f;
@@ -604,7 +580,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ← - an arrow pointing left.
         private static void DrawBack(InkPen p)
         {
             p.lineWidth = 2.4f;
@@ -617,7 +592,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ✕ - two strokes, drawn rather than typed so no font has to carry it.
         private static void DrawClose(InkPen p)
         {
             p.lineWidth = 2.4f;
@@ -629,7 +603,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ⚑ - a pennant on a pole.
         private static void DrawFlag(InkPen p)
         {
             p.lineWidth = 2.2f;
@@ -646,7 +619,6 @@ namespace NodeWar.Lobby
             p.Fill();
         }
 
-        // ◠ - an upper half-circle, the prototype's straw hat.
         private static void DrawHat(InkPen p)
         {
             p.lineWidth = 2.4f;
@@ -657,7 +629,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ❖ - four diamonds in a diamond.
         private static void DrawDiamond(InkPen p)
         {
             Diamond(p, 12f, 5f, 4f);
@@ -666,7 +637,6 @@ namespace NodeWar.Lobby
             Diamond(p, 5f, 12f, 4f);
         }
 
-        // 🏛 - a columned building.
         private static void DrawDistrict(InkPen p)
         {
             p.BeginPath();
@@ -690,7 +660,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // 🥋 - a robe with a belt.
         private static void DrawSuit(InkPen p)
         {
             p.BeginPath();
@@ -709,7 +678,6 @@ namespace NodeWar.Lobby
             p.Fill();
         }
 
-        // 🔒 - a padlock.
         private static void DrawLock(InkPen p)
         {
             p.lineWidth = 2.4f;
@@ -724,7 +692,6 @@ namespace NodeWar.Lobby
             p.Fill();
         }
 
-        // ! - a rounded bar over a dot.
         private static void DrawAlert(InkPen p)
         {
             p.lineWidth = 4.2f;
@@ -738,10 +705,8 @@ namespace NodeWar.Lobby
             p.Fill();
         }
 
-        // ⚔ - two swords crossed, hilts down.
         private static void DrawSwords(InkPen p)
         {
-            // Blades.
             p.lineWidth = 2.4f;
             p.BeginPath();
             p.MoveTo(new Vector2(4f, 4f));
@@ -750,7 +715,6 @@ namespace NodeWar.Lobby
             p.LineTo(new Vector2(8f, 16f));
             p.Stroke();
 
-            // Crossguards, square to each blade.
             p.lineWidth = 2.2f;
             p.BeginPath();
             p.MoveTo(new Vector2(13f, 19f));
@@ -759,7 +723,6 @@ namespace NodeWar.Lobby
             p.LineTo(new Vector2(11f, 19f));
             p.Stroke();
 
-            // Grips.
             p.lineWidth = 3f;
             p.BeginPath();
             p.MoveTo(new Vector2(16.5f, 16.5f));
@@ -769,7 +732,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ↓ onto a line - ground being pushed away from you.
         private static void DrawCapture(InkPen p)
         {
             p.lineWidth = 2.6f;
@@ -784,7 +746,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // zz - a large Z and a small one above it.
         private static void DrawSleep(InkPen p)
         {
             p.lineWidth = 2.3f;
@@ -804,7 +765,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ↻ - most of a circle, with a head on its clockwise end.
         private static void DrawRespawn(InkPen p)
         {
             Vector2 c = new Vector2(12f, 12.5f);
@@ -831,7 +791,6 @@ namespace NodeWar.Lobby
             p.Fill();
         }
 
-        // Speaker and sound waves, tinted by the current mute state.
         private static void DrawSpeaker(InkPen p)
         {
             p.BeginPath();
@@ -852,7 +811,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // ▶ - a solid triangle pointing right. The edge arrow rotates it.
         private static void DrawPointer(InkPen p)
         {
             p.BeginPath();
@@ -863,7 +821,6 @@ namespace NodeWar.Lobby
             p.Fill();
         }
 
-        // ☹ - the smile's face with the mouth turned over.
         private static void DrawFrown(InkPen p)
         {
             p.lineWidth = 2f;
@@ -880,7 +837,6 @@ namespace NodeWar.Lobby
             p.Stroke();
         }
 
-        // A face with its brows pulled down and in.
         private static void DrawAngry(InkPen p)
         {
             p.lineWidth = 2f;

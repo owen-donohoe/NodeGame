@@ -8,7 +8,6 @@ using Unity.Services.Matchmaker.Models;
 
 namespace NodeWar.Backend
 {
-    /// <summary>Client ticketing for the ranked queue; ratings and arenas come from Cloud Save.</summary>
     public sealed class UgsRankedQueueService : IRankedQueueService
     {
         private readonly bool rated;
@@ -48,7 +47,6 @@ namespace NodeWar.Backend
             };
             IMatchmakerService matchmaker = MatchmakerService.Instance;
             // A separate queue prevents an undeployed no-RR policy from silently creating rated matches.
-            // Configure the same authoritative RR matching rules, with unrated allocation/settlement.
             string queue = rated ? "ranked" : "unranked-1v1";
             CreateTicketResponse response = await matchmaker.CreateTicketAsync(players, new CreateTicketOptions(queue));
             if (string.IsNullOrWhiteSpace(response?.Id))

@@ -28,17 +28,7 @@ namespace NodeWar.Simulation
         public bool wasTimeout;
     }
 
-    /// <summary>
-    /// Complete authoritative state of the draft phase.
-    /// Maintained identically on both clients from the sequence of placement events.
-    ///
-    /// Where a district may go is never decided here. Every path that places or
-    /// previews one - the local confirm, a received packet, a parked piece the
-    /// clock confirms, the timeout's own choice, the bot, the highlight - asks
-    /// <see cref="PlacementLegality"/> through <see cref="CanPlace"/>, so the
-    /// paths cannot disagree about the map. Whose turn it is and which pick is
-    /// being spent are checked by the callers around it.
-    /// </summary>
+    /// <summary>Replicated draft state; all placement paths share PlacementLegality.</summary>
     public class DraftState
     {
         public DraftPhase phase;
@@ -59,7 +49,6 @@ namespace NodeWar.Simulation
         public int gridCols;
         public int gridRows;
 
-        // Timeout tracking per player
         public int[] consecutiveTimeouts;
 
         /// <summary>
@@ -83,22 +72,18 @@ namespace NodeWar.Simulation
                     OccupyCell(board.initialPlacements[i].gridX, board.initialPlacements[i].gridZ);
         }
 
-        // ===== LEGALITY =====
 
-        /// <summary>Marks a cell as occupied. Called after confirming a placement.</summary>
         public void OccupyCell(int gridX, int gridZ)
         {
             if (gridX < 0 || gridX >= gridCols || gridZ < 0 || gridZ >= gridRows) return;
             occupied[gridZ * gridCols + gridX] = true;
         }
 
-        /// <summary>May this district be built here now? The one spatial rule.</summary>
         public bool CanPlace(DistrictType district, int gridX, int gridZ)
         {
             return PlacementLegality.CanPlace(board, occupied, district, gridX, gridZ);
         }
 
-        /// <summary>Does the district have any legal cell left on the board?</summary>
         public bool HasLegalCell(DistrictType district)
         {
             for (int z = 0; z < gridRows; z++)
@@ -120,7 +105,6 @@ namespace NodeWar.Simulation
             return legal;
         }
 
-        // ===== PICKS =====
 
         public DraftPick[] GetPlayerPicks(int playerID)
         {
@@ -162,10 +146,8 @@ namespace NodeWar.Simulation
             return !PlayerHasPlayablePick(0) && !PlayerHasPlayablePick(1);
         }
 
-        // ===== ENTRY PATHS =====
         // Each returns the pick it would spend, or -1 and changes nothing.
 
-        /// <summary>The local player confirms pick <paramref name="slotIndex"/> at a cell.</summary>
         public int AcceptLocal(int playerID, int slotIndex, int gridX, int gridZ)
         {
             DraftPick[] picks = GetPlayerPicks(playerID);
@@ -219,7 +201,6 @@ namespace NodeWar.Simulation
             return FindRandomLegalCell(seed, district, out gridX, out gridZ);
         }
 
-        // ===== APPLYING =====
 
         /// <summary>
         /// Records a placement that has already been accepted: occupies the cell, spends
@@ -261,7 +242,6 @@ namespace NodeWar.Simulation
             return false;
         }
 
-        // ===== CHOOSING A CELL =====
 
         /// <summary>
         /// Picks a legal cell for the district from a seed. Deterministic: the same seed
@@ -279,7 +259,6 @@ namespace NodeWar.Simulation
                 return false;
             }
 
-            // Deterministic pseudo-random selection using seed.
             int index = ((seed * 1103515245 + 12345) & 0x7FFFFFFF) % count;
             for (int i = 0; i < legal.Length; i++)
             {
@@ -369,9 +348,6 @@ namespace NodeWar.Simulation
         }
     }
 
-    /// <summary>
-    /// Result of the draft phase. Consumed by GameManager to build the final board.
-    /// </summary>
     public struct DraftResult
     {
         public DraftPlacement[] placements;

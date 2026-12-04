@@ -2,19 +2,11 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
-using NodeWar.Core;
 using NodeWar.Network;
 using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Modal overlay for 1v1 online match connection.
-    /// Reproduces the exact handshake flow from the old LobbyUI.cs:
-    ///   Host: opens port 7777, waits for Handshake packet, sends HandshakeAck x3
-    ///   Join: sends Handshake every 0.3s until HandshakeAck received
-    ///   Both: 10s timeout, on success creates MatchConnection and loads Gameplay
-    /// </summary>
     public class NetworkingModal : MonoBehaviour
     {
         private enum NetState
@@ -47,8 +39,6 @@ namespace NodeWar.Lobby
         [SerializeField] private GameObject activePanel;
         [SerializeField] private TextMeshProUGUI statusText;
         [SerializeField] private Button cancelButton;
-
-
 
         private NetState state = NetState.Idle;
         private NetworkManager networkManager;
@@ -109,8 +99,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        // ===== STATE DISPLAY =====
-
         private void ShowIdleState()
         {
             state = NetState.Idle;
@@ -124,8 +112,6 @@ namespace NodeWar.Lobby
             activePanel.SetActive(true);
             statusText.text = status;
         }
-
-        // ===== HOST =====
 
         private void SetMode(bool lan)
         {
@@ -206,8 +192,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        // ===== JOIN =====
-
         private void OnJoinClicked()
         {
             string input = ipInputField.text.Trim();
@@ -244,8 +228,7 @@ namespace NodeWar.Lobby
         {
             if (!useLAN && !networkManager.RelayReady) return;
 
-            // LAN: retry handshake on interval (original behaviour)
-            // Relay: wait for transport connection then send handshake
+            // Relay drops sends until its transport connects; LAN can send immediately.
             bool shouldSendHandshake = useLAN || networkManager.IsConnected;
 
             if (shouldSendHandshake)
@@ -284,37 +267,27 @@ namespace NodeWar.Lobby
             }
         }
 
-        // ===== CONNECTED =====
-
         private void OnConnected()
         {
             state = NetState.Connected;
             statusText.text = "Connected! Starting match...";
             Debug.Log("[NetworkingModal] Connected. Local player: " + localPlayerID);
-
-            // Create MatchConnection
             GameObject mcGO = new GameObject("MatchConnection");
             MatchConnection mc = mcGO.AddComponent<MatchConnection>();
             mc.isNetworked = true;
             mc.localPlayerID = localPlayerID;
             mc.networkManager = networkManager;
-
-            // Pass loadout
             if (PlayerProfile.Instance != null)
                 mc.loadout = LoadoutTypes.WithEquipment(PlayerProfile.Instance.Loadout,
                     NodeWar.Backend.BackendServices.LastKnownState);
 
             // Parent NetworkManager under MatchConnection for DontDestroyOnLoad coverage
             networkManagerGO.transform.SetParent(mcGO.transform);
-
-            // Clear local references (MatchConnection owns it now)
             networkManager = null;
             networkManagerGO = null;
 
             SceneManager.LoadScene("Gameplay");
         }
-
-        // ===== CANCEL / CLEANUP =====
 
         private void OnCancelClicked()
         {
@@ -322,8 +295,6 @@ namespace NodeWar.Lobby
             ShowIdleState();
         }
 
-        // Legacy path: one message for every kind of mismatch. MatchLauncher
-        // says which side needs to update.
         private void RefuseIncompatible()
         {
             statusText.text = "Opponent is on a different version.";

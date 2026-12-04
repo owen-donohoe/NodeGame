@@ -48,10 +48,7 @@ namespace NodeWar.Progression
         private const double Scale = 173.7178;
         private const int IterationLimit = 1000;
 
-        /// <summary>
-        /// All opponents must be snapshots from the start of the rating period,
-        /// so updating one player's rating cannot affect another player's result.
-        /// </summary>
+        /// <summary>Opponent snapshots must precede all updates in the rating period.</summary>
         public static Rating Update(Rating player,
             ReadOnlySpan<(Rating opponent, double score)> results, Glicko2Config cfg)
         {

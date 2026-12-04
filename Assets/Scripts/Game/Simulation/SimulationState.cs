@@ -1,6 +1,5 @@
 namespace NodeWar.Simulation
 {
-    // ===== ENUMS =====
     public enum DistrictType
     {
         None = 0, // empty connector / crossroads
@@ -19,11 +18,7 @@ namespace NodeWar.Simulation
         Rampart = 12,
         Market = 13,
 
-        /// <summary>
-        /// Built on a Lake cell that the board marks as a district slot. Appended
-        /// after Market so every earlier value keeps its number. In stage B it is
-        /// an inert connector: it grants nothing and blocks nobody.
-        /// </summary>
+        /// <summary>Lake-slot district; persisted enum numbers must never be renumbered.</summary>
         Pier = 14,
         Town = 15,
         Infirmary = 16,
@@ -83,7 +78,6 @@ namespace NodeWar.Simulation
         Minion = 12
     }
 
-    // ===== DATA STRUCTS =====
     [System.Serializable]
     public struct NodeData
     {
@@ -114,11 +108,7 @@ namespace NodeWar.Simulation
         /// <summary>The terrain of this node's cell: Land, or Lake under a Pier.</summary>
         public TerrainType terrain;
 
-        /// <summary>
-        /// Which era of its district this node plays: the era of the player who
-        /// put the district here (by draft, or by upgrading it on claim). The
-        /// board's own fixed placements are era 0.
-        /// </summary>
+        /// <summary>Placing player era; fixed board placements use era 0.</summary>
         public int districtEra;
     }
 
@@ -199,7 +189,6 @@ namespace NodeWar.Simulation
         }
     }
 
-    // ===== SIMULATION STATE =====
 
     [System.Serializable]
 
@@ -213,11 +202,7 @@ namespace NodeWar.Simulation
         public int winnerID;
         public int defaultLinkWeight;
 
-        /// <summary>
-        /// <see cref="BoardHasher"/> fingerprint of the board this state was built
-        /// from, set once by <see cref="MatchFactory"/>. Hashed so two peers on
-        /// different maps diverge at the first checkpoint, not silently.
-        /// </summary>
+        /// <summary>Immutable board fingerprint, hashed so different maps diverge at the first checkpoint.</summary>
         public int boardHash;
 
         public SimulationState()
@@ -228,30 +213,18 @@ namespace NodeWar.Simulation
             defaultLinkWeight = BoardConfigData.DefaultLinkWeight;
         }
 
-        /// <summary>
-        /// Makes this state an independent copy of <paramref name="source"/>, in
-        /// place: views, selection and the HUD hold a reference to this object,
-        /// so a rollback (8.2e) must change what it contains, not which object
-        /// it is. Every mutable array is copied fresh so the two never share a
-        /// write. Node links are shared: they are fixed once the board is built
-        /// and no tick writes them.
-        ///
-        /// Like SimulationStateHasher, this must name every field. A field added
-        /// to any of these types and not copied here is caught by
-        /// SimulationStateCopyTests, which sets every field by reflection.
-        /// </summary>
+        /// <summary>Restores in place for retained view references; deep-copies mutable arrays and shares immutable links.</summary>
+        // Register every field here as well as in the hasher; reflection-based copy tests guard omissions.
         public void CopyFrom(SimulationState source)
         {
             if (source == null) throw new System.ArgumentNullException(nameof(source));
             if (ReferenceEquals(source, this)) return;
 
-            // Value-type clone includes banks, collection, district health, bank timers and every node scalar.
             nodes = source.nodes == null ? null : (NodeData[])source.nodes.Clone();
 
             if (source.villagers == null) villagers = null;
             else
             {
-                // Scalar clone includes the latched movement clock.
                 villagers = (VillagerData[])source.villagers.Clone();
                 for (int i = 0; i < villagers.Length; i++)
                     villagers[i].movePath = CopyInts(villagers[i].movePath);

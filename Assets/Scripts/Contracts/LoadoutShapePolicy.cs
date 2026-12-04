@@ -1,10 +1,6 @@
 namespace NodeWar.Contracts
 {
-    /// <summary>
-    /// Complete loadout capacities and fixed items at each arena (era) index.
-    /// Integer-only, so the Shared assembly and Cloud Code need no lobby types;
-    /// deck completeness lives in LoadoutRules, beside LoadoutData.
-    /// </summary>
+    /// <summary>Loadout capacities and fixed items shared by clients and Cloud Code.</summary>
     public static class LoadoutShapePolicy
     {
         public static int SuitCapacity(int arena) => 3;

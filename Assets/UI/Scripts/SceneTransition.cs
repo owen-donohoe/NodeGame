@@ -94,8 +94,6 @@ namespace NodeWar.UI
                 AsyncOperation load = BeginLoad(sceneName);
                 if (load != null)
                 {
-                    // Single mode keeps the old unload/active-scene behaviour.
-                    // Activation stays enabled; no peer or activation barrier.
                     yield return load;
                     // Even if completion preceded Start, the destination now gets
                     // a whole frame of Start/Update before the reveal begins.

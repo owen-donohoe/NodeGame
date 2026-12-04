@@ -2,19 +2,10 @@ using System;
 
 namespace NodeWar.View
 {
-    /// <summary>
-    /// The two small rules behind a district's board art, kept free of UnityEngine so they are
-    /// tested: which prefab a node gets, and when the per-district placement tuning is a no-op.
-    /// GameManager and BoardArtPlacer do the Unity half.
-    /// </summary>
+    /// <summary>Selects district prefabs and identifies neutral placement tuning.</summary>
     public static class BoardArtRules
     {
-        /// <summary>
-        /// Which prefab a node uses: the district's DistrictVisual board prefab if it has one, else the
-        /// per-district slot on GameManager, else the default. Nothing changes until an entry is filled.
-        /// <paramref name="present"/> is Unity's own null test, passed in because a reference to a
-        /// deleted asset is non-null to C# and null to Unity.
-        /// </summary>
+        /// <summary>Table art wins over scene slots and fallback; present must use Unity's destroyed-object null semantics.</summary>
         public static T ChoosePrefab<T>(T fromTable, T fromSlot, T fallback, Func<T, bool> present) where T : class
         {
             if (present(fromTable)) return fromTable;

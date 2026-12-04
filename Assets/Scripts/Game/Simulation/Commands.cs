@@ -22,7 +22,7 @@ namespace NodeWar.Simulation
         public int villagerID;
         public int targetNodeID;
         public int issuedOnTick;
-        public int value; // NEW: generic int for commands that need a number (e.g., allocation amount)
+        public int value;
     }
 
     public static class CommandTypes

@@ -2,7 +2,6 @@ using System;
 
 namespace NodeWar.Progression
 {
-    /// <summary>These numbers are placeholders pending design.</summary>
     public sealed class RankConfig
     {
         public int[] ArenaThresholds { get; set; } = new ArenaConfig().Thresholds;
@@ -16,10 +15,7 @@ namespace NodeWar.Progression
 
     public static class RankPoints
     {
-        /// <summary>
-        /// Returns the signed match award. Apply it with a zero floor to the
-        /// stored RR total; the award itself remains negative for every loss.
-        /// </summary>
+        /// <summary>Loss awards remain negative even when applying them floors stored RR at zero.</summary>
         public static int RRDelta(int currentRR, Rating hiddenAfterMatch, bool won, RankConfig cfg)
         {
             if (cfg == null) throw new ArgumentNullException(nameof(cfg));

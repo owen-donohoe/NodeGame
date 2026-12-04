@@ -5,7 +5,7 @@ sources:
   - Assets/Scripts/Game/Core/
   - Assets/Scripts/Game/Debug/
   - Assets/Scripts/Settings/DefaultSettingsStore.cs
-verified: ce939fac
+verified: 8fbc2c6e
 ---
 
 # Match flow
@@ -38,7 +38,10 @@ The composition root of the Gameplay scene: it turns a launch into a running mat
 
 ## Files
 - `GameManager.cs`: serialized scene references and Unity callback forwarding.
-- `MatchSession.cs`: plain C# composition, phases, view spawning, recording, holds, endings and teardown.
+- `MatchSession.cs`: installer orchestration, startup phases and lifecycle.
+- `MatchWorldInstaller.cs`: input systems, board and villager views, shared picking and view bindings.
+- `MatchUIInstaller.cs`: HUD stack selection, panel and gesture wiring, indicators and camera shake.
+- `MatchNetworkInstaller.cs`: tick drivers, recording, rollback, holds and match endings.
 - `MatchPresentationData.cs`: Backend DTO projections and local arena refresh.
 - `MatchStartupSequence.cs`: engine-free startup phases and unpause decisions.
 - `MatchTransitionController.cs`: reveal, board waves and countdown handoff.
@@ -58,11 +61,10 @@ The composition root of the Gameplay scene: it turns a launch into a running mat
 ## Status
 - Done: draft, bot, networked and testing entry paths; recording; holds; surrender and ranked result tracking; both UI stacks selected by scene toggles.
 - Done: Match UI consumes frozen interfaces and Session supplies Backend presentation data; runtime player-switch helpers live in Core.
-- Done: `MatchSession` owns composition and lifecycle; Session and DebugTools assembly boundaries exist.
+- Done: `MatchSession` orchestrates focused plain C# installers with explicit dependencies; Session and DebugTools assembly boundaries exist.
 - Expected: wave 6 moves Session onto Grid.
 
 ## Pressure points
-- `MatchSession` combines lifecycle, view spawning, recording and backend endings in one large class.
 - Three UI trees coexist and hold behaviour differs: the uGUI path has no hold overlay.
 - Teardown depends on MonoBehaviour and tween lifetimes.
 

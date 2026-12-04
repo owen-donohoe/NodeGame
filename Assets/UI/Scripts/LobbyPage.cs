@@ -2,15 +2,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// One page of the lobby. The UI Toolkit counterpart to LobbyPanel: it owns
-    /// a subtree and gets told when it becomes visible.
-    ///
-    /// A plain class, not a MonoBehaviour. Pages are elements in a panel, not
-    /// objects in a scene, so there is nothing for a MonoBehaviour to attach to
-    /// and nothing to wire in an inspector. Anything a page needs is passed to
-    /// its constructor.
-    /// </summary>
+    /// <summary>Owns a lobby tab subtree and its visibility lifecycle.</summary>
     public abstract class LobbyPage
     {
         public LobbyPageID ID { get; private set; }

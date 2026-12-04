@@ -12,14 +12,7 @@ using Unity.Services.CloudSave.Model;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>
-    /// A single-record locked read/write for Inventory. Equip only ever
-    /// touches Inventory, never all four records, so it does not need (and must
-    /// not take) ISettlementPlayerStore's four-record lock set. Reading the
-    /// Inventory write lock with the read, and writing with it, means a
-    /// concurrent settlement's clamp (which writes Inventory in its own batch)
-    /// conflicts with a stale Equip instead of being silently overwritten by it.
-    /// </summary>
+    /// <summary>Locks only Inventory, so a concurrent settlement clamp conflicts with a stale equip.</summary>
     public interface ILockedPlayerRecordStore : IPlayerRecordStore
     {
         // Includes all state records so Get can initialize only missing records.
@@ -28,10 +21,7 @@ namespace NodeWar.Cloud
         Task WriteDefaultsLockedAsync(PlayerState records, string inventoryWriteLock);
     }
 
-    /// <summary>
-    /// The wallet alone, with its write lock. Grants and spends read and write
-    /// only this key, so they never contend with settlement or equip.
-    /// </summary>
+    /// <summary>Locks only the wallet, so grants and spends never contend with settlement or equip.</summary>
     public interface IWalletStore
     {
         /// <summary>Null wallet when the player's records were never initialized.</summary>
@@ -39,10 +29,7 @@ namespace NodeWar.Cloud
         Task WriteWalletLockedAsync(WalletRecord wallet, string expectedWriteLock);
     }
 
-    /// <summary>
-    /// Player records in Cloud Save's protected access class: the player can
-    /// read them, and only a service token (this module) can write them.
-    /// </summary>
+    /// <summary>Cloud Save protected records: the player reads them, only this module's service token writes.</summary>
     public sealed class CloudSavePlayerRecordStore : IPlayerRecordStore, ISettlementPlayerStore, ILockedPlayerRecordStore,
         IDisciplinePlayerStore, IWalletStore, IProfileStore, IProfileViewStore
     {
@@ -68,8 +55,6 @@ namespace NodeWar.Cloud
         public async Task<PlayerState> ReadProfileViewAsync() => (await ReadLockedAsync(new List<string>
             { PlayerStateKeys.Profile, PlayerStateKeys.Rank, PlayerStateKeys.History })).State;
 
-
-        // Everything the client is shown: settlement records, wallet and profile.
         private Task<LockedPlayerState> ReadWholeStateAsync() => ReadLockedAsync(
             PlayerStateKeys.All.Concat(new[] { PlayerStateKeys.ActiveMatch, PlayerStateKeys.Discipline, PlayerStateKeys.Wallet, PlayerStateKeys.Profile }).ToList());
 
@@ -287,8 +272,6 @@ namespace NodeWar.Cloud
             await WriteWalletDefault(records);
         }
 
-        // Writes Inventory alone, using only the Inventory write lock: a stale
-        // lock (a settlement clamped the same key meanwhile) conflicts here.
         public Task WriteInventoryLockedAsync(InventoryRecord inventory, string expectedWriteLock) =>
             WriteAsync(new PlayerState { Inventory = inventory },
                 new Dictionary<string, string> { [PlayerStateKeys.Inventory] = expectedWriteLock });

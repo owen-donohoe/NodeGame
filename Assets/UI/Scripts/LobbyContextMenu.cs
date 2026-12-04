@@ -17,15 +17,7 @@ namespace NodeWar.Lobby
         }
     }
 
-    /// <summary>
-    /// The menu a long press opens: a shared sheet, the pressed element lifted, and a
-    /// short list of actions.
-    ///
-    /// One instance for the whole lobby. Pages attach it with
-    /// <see cref="Attach"/>, which adds a <see cref="LongPressManipulator"/>
-    /// and supplies the rows at the moment of the press, so a menu can depend
-    /// on current state (a card's "Add to loadout" when it is already in).
-    /// </summary>
+    /// <summary>Shared long-press menu whose rows are resolved at the time of the press.</summary>
     public class LobbyContextMenu
     {
         private readonly VisualElement layer;
@@ -56,10 +48,7 @@ namespace NodeWar.Lobby
         public event System.Action Opened;
         public event System.Action Closed;
 
-        /// <summary>
-        /// Gives an element a long-press menu. The rows are asked for when the
-        /// press fires; returning none means no menu.
-        /// </summary>
+        /// <summary>Asks for rows when the press fires; an empty result suppresses the menu.</summary>
         public void Attach(VisualElement element, System.Func<IList<LobbyMenuItem>> rows)
         {
             if (element == null || rows == null) return;
@@ -101,9 +90,6 @@ namespace NodeWar.Lobby
 
             lifted = source;
             if (lifted != null) lifted.AddToClassList("lb-lifted");
-
-            // TODO(settings): the prototype fires a haptic here, gated by the
-            // Haptics setting. Settings are not saved yet, so there is no flag.
 
             IsOpen = true;
             Opened?.Invoke();

@@ -5,10 +5,7 @@ using Unity.Services.CloudCode.Core;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>
-    /// Endpoints over the calling player's own state. The player is always the
-    /// one the request is authenticated as; no endpoint takes a player ID.
-    /// </summary>
+    /// <summary>The player is always the authenticated caller; no endpoint takes a player ID.</summary>
     public class PlayerStateModule
     {
         private readonly IGameApiClient api;

@@ -1,15 +1,7 @@
 using NodeWar.Contracts;
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// A loadout as the player's profile file stores it. The field names are
-    /// the JSON keys on disk (JsonUtility writes them verbatim) and are frozen:
-    /// a save written by any earlier build has to keep reading, and
-    /// <see cref="LoadoutData"/> is free to rename its own fields because it
-    /// never meets the file. <c>nodeIDs</c> holds the district choices.
-    ///
-    /// No UnityEngine here, so the key set is testable without the Editor.
-    /// </summary>
+    /// <summary>Persisted loadout; JSON field names, including nodeIDs, are frozen.</summary>
     [System.Serializable]
     public struct LoadoutRecord
     {

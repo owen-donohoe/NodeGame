@@ -1,39 +1,12 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using NodeWar.Core;
 using NodeWar.Network;
 using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The networked match connection flow, with no UI attached.
-    ///
-    /// This is the same handshake NetworkingModal performs, deliberately
-    /// reimplemented rather than shared: refactoring NetworkingModal to extract
-    /// it would mean editing the shipped lobby during a migration whose whole
-    /// safety story is that the old path is untouched until S5. The duplication
-    /// is temporary and dies with NetworkingModal.
-    ///
-    /// Flow, shared with the shipped one because both peers must agree:
-    ///   Host: create room, wait for a Handshake, reply HandshakeAck x3, or
-    ///         HandshakeReject x3 if the peer's build cannot play this one
-    ///   Join: wait for transport, send Handshake every 0.3s until HandshakeAck
-    ///         or HandshakeReject; both carry the host's BuildIdentity
-    ///   Both: create MatchConnection, parent the NetworkManager under it, load Gameplay
-    ///
-    /// What is NOT the same is failure handling. NetworkManager.StartAsRelayHost
-    /// and StartAsRelayClient return a Task: this launcher fails the phase as soon as it completes false (and
-    /// ignores it if the launcher was cancelled meanwhile). The shipped modal discards the task, so a failed
-    /// UGS sign-in or a wrong join code leaves relayReady false and it cannot tell that apart from "the
-    /// opponent is slow", so it shows one 30-second "Timed out." for both.
-    ///
-    /// Here the two are separate phases with separate deadlines, so a wrong code
-    /// fails in a few seconds saying it might be wrong, and waiting for a friend
-    /// does not time out at all. That is the difference between a message and a
-    /// recovery action.
-    /// </summary>
+    /// <summary>Owns frozen launch choices, connection handshakes and their deadlines.</summary>
     public partial class MatchLauncher
     {
         // Unrated queues share rendezvous, but never submit ranked gameplay reports.
@@ -48,18 +21,8 @@ namespace NodeWar.Lobby
             Failed
         }
 
-        /// <summary>
-        /// How long relay setup may take before we call it broken. UGS sign-in
-        /// plus an allocation is normally two or three seconds; twelve is
-        /// generous without leaving someone staring at a wrong join code for
-        /// half a minute.
-        /// </summary>
         private const float RelaySetupTimeout = 12f;
 
-        /// <summary>
-        /// How long a client waits for the host to answer its handshake once the
-        /// transport is up. Matches the shipped modal.
-        /// </summary>
         private const float HandshakeTimeout = 30f;
 
         private const float HandshakeRetryInterval = 0.3f;
@@ -77,14 +40,16 @@ namespace NodeWar.Lobby
         public event Action Changed;
 
         private readonly LoadoutCatalog catalog;
+        private readonly Action<string> loadScene;
         private LoadoutData frozenLoadout;
         private NodeWar.Backend.PlayerState launchState;
         private int preparationVersion;
         private string launchPlayerId;
 
-        public MatchLauncher(LoadoutCatalog catalog = null)
+        internal MatchLauncher(LoadoutCatalog catalog, Action<string> loadScene)
         {
-            this.catalog = catalog ?? new LoadoutCatalog(null, null);
+            this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            this.loadScene = loadScene ?? throw new ArgumentNullException(nameof(loadScene));
         }
 
         /// <summary>Refresh rank before queue/connection, sanitize and freeze only the local deck.</summary>
@@ -131,7 +96,7 @@ namespace NodeWar.Lobby
                 Fail("Fill your loadout", "Open the Workshop and equip your available items.");
                 return false;
             }
-            if (launchState?.Rank != null) PlayerProfile.Instance?.SetLoadout(choices);
+            if (launchState?.Rank != null) catalog.Profile?.SetLoadout(choices);
             frozenLoadout = LoadoutTypes.WithEquipment(choices, launchState);
             return true;
         }
@@ -161,7 +126,7 @@ namespace NodeWar.Lobby
             match.isBotMatch = bot;
             match.localPlayerID = 0;
             match.loadout = frozenLoadout;
-            NodeWar.UI.SceneTransition.Load("Gameplay");
+            loadScene("Gameplay");
             return true;
         }
 
@@ -183,8 +148,6 @@ namespace NodeWar.Lobby
         private string rankedMatchId;
         private string[] rankedPlayerIds;
 
-        // ===== ENTRY POINTS =====
-
         public void HostRelay()
         {
             ResetPrivateLobby();
@@ -192,11 +155,7 @@ namespace NodeWar.Lobby
             BeginHost(false, null);
         }
 
-        /// <summary>
-        /// Hosts a ranked match as simulation player 0: record slot 0 always
-        /// hosts, because the referee reads the log's player order as the
-        /// record's. Fails if the guest has not connected within the deadline.
-        /// </summary>
+        /// <summary>Record slot zero hosts because the referee requires simulation and record slot order to agree.</summary>
         public void HostRanked(string matchId, string[] playerIds, float waitForOpponentSeconds,
                                float handshakeSeconds)
         {
@@ -231,10 +190,7 @@ namespace NodeWar.Lobby
             BeginHost(true, null);
         }
 
-        /// <summary>
-        /// Join by relay code. Codes are case-insensitive to type and
-        /// upper-cased before use, matching the shipped modal.
-        /// </summary>
+        /// <summary>Accepts case-insensitive Relay codes.</summary>
         public void JoinRelay(string joinCode)
         {
             ResetPrivateLobby();
@@ -275,8 +231,6 @@ namespace NodeWar.Lobby
             Notify();
         }
 
-        // ===== HOST =====
-
         private async void BeginHost(bool lan, string _)
         {
             Cleanup();
@@ -308,8 +262,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        // ===== JOIN =====
-
         private async void BeginJoin(bool lan, string address)
         {
             Cleanup();
@@ -324,9 +276,6 @@ namespace NodeWar.Lobby
 
             if (lan)
             {
-                // StartAsClient parses the IP and will throw on a malformed one.
-                // This is the one connection failure the shipped code already
-                // surfaces, and it is worth keeping fast.
                 try
                 {
                     networkManager.StartAsClient(address);
@@ -352,8 +301,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        // ===== PUMP =====
-
         public void Update()
         {
             PumpPrivateLobby();
@@ -371,11 +318,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        /// <summary>
-        /// Relay allocation and UGS sign-in. Because those run in an async void
-        /// that swallows its exceptions, the only signal available here is
-        /// "relayReady still false", so a deadline is the only way to notice.
-        /// </summary>
         private void UpdateCreatingRoom()
         {
             if (networkManager == null) return;
@@ -401,10 +343,6 @@ namespace NodeWar.Lobby
             FailRelaySetup();
         }
 
-        /// <summary>
-        /// A failed relay setup completes the phase at once instead of waiting out the deadline. A setup the
-        /// launcher has since cancelled or replaced is ignored: the manager already tore itself down.
-        /// </summary>
         private async System.Threading.Tasks.Task ObserveRelaySetup(NetworkManager manager,
             System.Threading.Tasks.Task<bool> setup)
         {
@@ -429,11 +367,6 @@ namespace NodeWar.Lobby
             }
         }
 
-        /// <summary>
-        /// The host has a code and is waiting. Deliberately no deadline: someone
-        /// reading a code out to a friend should not lose the room because they
-        /// took thirty seconds. Cancel is the way out.
-        /// </summary>
         private void UpdateWaitingForOpponent()
         {
             if (networkManager == null) return;
@@ -463,8 +396,7 @@ namespace NodeWar.Lobby
                     continue; // Start releases the existing handshake.
                 }
 
-                // Three of each, as the shipped flow does: the reply is
-                // unreliable and a dropped one would strand the client.
+                // Repeat unreliable replies so a dropped packet does not strand the client.
                 byte[] reply = verdict == HandshakeVerdict.Compatible
                     ? InputSerializer.SerializeHandshakeAck(self)
                     : InputSerializer.SerializeHandshakeReject(self);
@@ -544,8 +476,6 @@ namespace NodeWar.Lobby
                  "Make sure they still have the room open, then try the code again.");
         }
 
-        // ===== SUCCESS =====
-
         private void Succeed()
         {
             if (PrivateLobby != null) localPlayerID = PrivateLobby.SeatOf(privateLocalId);
@@ -573,10 +503,8 @@ namespace NodeWar.Lobby
             networkManager = null;
             networkManagerGO = null;
 
-            NodeWar.UI.SceneTransition.Load("Gameplay");
+            loadScene("Gameplay");
         }
-
-        // ===== PLUMBING =====
 
         private void CreateNetworkManager()
         {
@@ -600,7 +528,6 @@ namespace NodeWar.Lobby
             Notify();
         }
 
-        /// <summary>The peer's build cannot play this one. Says which side has to change.</summary>
         private void FailIncompatible(HandshakeVerdict verdict)
         {
             Cleanup();

@@ -4,12 +4,7 @@ using System.Threading.Tasks;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// What the Rendezvous Cloud Code function returns. Shared so the client
-    /// reads the shape the module writes. A null <see cref="state"/> means the
-    /// call was refused before it reached a match record; <see cref="message"/>
-    /// says why.
-    /// </summary>
+    /// <summary>Null state means refusal before reaching a match record; message explains why.</summary>
     public sealed class RendezvousResult
     {
         public MatchRecordState? state;
@@ -27,19 +22,12 @@ namespace NodeWar.Backend
         /// <summary>True once either peer has confirmed the connection.</summary>
         public bool connected;
 
-        /// <summary>
-        /// The map the server allocated this match to and the fingerprint of its board
-        /// (null / 0 for a match allocated before maps). Plain data: Shared never
-        /// references the simulation.
-        /// </summary>
+        /// <summary>Null map ID and zero board hash identify legacy allocations without maps.</summary>
         public string mapId;
         public int boardHash;
     }
 
-    /// <summary>
-    /// The result of leaving a match. Stored nowhere and returned to the client
-    /// by value, so never reorder or remove a member.
-    /// </summary>
+    /// <summary>Values cross the client/server boundary; never reorder or remove members.</summary>
     public enum LeaveOutcome
     {
         /// <summary>The caller holds no active match and may queue.</summary>
@@ -63,10 +51,7 @@ namespace NodeWar.Backend
         public PlayerState playerState;
     }
 
-    /// <summary>
-    /// How a settled match was decided. Returned by value, so never reorder
-    /// or remove a member.
-    /// </summary>
+    /// <summary>Values cross the client/server boundary; never reorder or remove members.</summary>
     public enum MatchEndCause
     {
         Unknown,
@@ -80,12 +65,7 @@ namespace NodeWar.Backend
         BothLeft
     }
 
-    /// <summary>
-    /// A ranked match's result as the caller sees it (GetMatchResult). A null
-    /// <see cref="state"/> means the call was refused; <see cref="message"/>
-    /// says why. The outcome fields are the caller's and are set only when
-    /// the match is Settled.
-    /// </summary>
+    /// <summary>Null state means refusal; outcome fields belong to the caller and require Settled.</summary>
     public sealed class MatchResultView
     {
         public MatchRecordState? state;
@@ -102,10 +82,7 @@ namespace NodeWar.Backend
         public PlayerState playerState;
     }
 
-    /// <summary>
-    /// What Presence returns during a disconnect hold. The server only reports
-    /// what it saw; the hold's decisions are ResolveHold's.
-    /// </summary>
+    /// <summary>Reports observed presence; only ResolveHold decides hold outcomes.</summary>
     public sealed class PresenceResult
     {
         /// <summary>Null when the call was refused.</summary>
@@ -145,39 +122,24 @@ namespace NodeWar.Backend
         public MatchResultView result;
     }
 
-    /// <summary>
-    /// The server calls that take a found ranked match into play. Calls may
-    /// fail (offline, refused); the caller decides what a failure means.
-    /// </summary>
     public interface IRankedMatchService
     {
         /// <summary>The caller's view of the match's result. Read-only.</summary>
         Task<MatchResultView> GetResultAsync(string matchId);
 
-        /// <summary>
-        /// Tells the server the caller is alive, and whether it is holding for a
-        /// silent opponent. Called about once a second during a hold, and once
-        /// with holding false when the connection comes back.
-        /// </summary>
+        /// <summary>Reports caller presence and hold state; holding false clears a resumed hold.</summary>
         Task<PresenceResult> PresenceAsync(string matchId, bool holding);
 
         /// <summary>Asks the server to end a hold: a win if the opponent is gone, a void after 60 s if both are present.</summary>
         Task<ResolveHoldResult> ResolveHoldAsync(string matchId);
 
-        /// <summary>
-        /// Reads the match's roster and join code. Slot 0 passes its Relay join
-        /// code to publish it; everyone else passes null.
-        /// </summary>
+        /// <summary>Reads roster and join code; only slot zero supplies a code to publish.</summary>
         Task<RendezvousResult> RendezvousAsync(string matchId, string joinCode);
 
         /// <summary>Marks the match as started. Both peers call it once connected.</summary>
         Task ConfirmConnectedAsync(string matchId);
 
-        /// <summary>
-        /// Leaves the caller's active match. Before the connection this voids
-        /// it; after, it answers NeedsForfeit unless <paramref name="forfeit"/>
-        /// is true, which settles it as a loss for the caller.
-        /// </summary>
+        /// <summary>Voids before connection; after connection requires forfeit to settle a caller loss.</summary>
         Task<LeaveMatchResult> LeaveAsync(string matchId, bool forfeit);
     }
 
@@ -196,12 +158,7 @@ namespace NodeWar.Backend
         Failed
     }
 
-    /// <summary>
-    /// The peer connection a ranked rendezvous drives, with no Unity types.
-    /// The Unity side implements it over MatchLauncher, which owns the
-    /// transport, the handshake and its deadlines; the rendezvous owns only
-    /// the server exchange around it.
-    /// </summary>
+    /// <summary>Owns transport and handshake deadlines; the rendezvous owns the server exchange.</summary>
     public interface IRankedConnection
     {
         /// <summary>Hosts a Relay room as simulation player 0 for the given match.</summary>
@@ -222,11 +179,6 @@ namespace NodeWar.Backend
         void Cancel();
     }
 
-    /// <summary>
-    /// Offline stand-in for <see cref="IRankedMatchService"/>: scripted results
-    /// and a record of every call, for tests and the Editor's local fakes. No
-    /// match rules live here; those are the server's (MatchRendezvous).
-    /// </summary>
     public sealed class LocalRankedMatchService : IRankedMatchService
     {
         public sealed class Call
@@ -241,10 +193,7 @@ namespace NodeWar.Backend
         private readonly List<Call> calls = new List<Call>();
         public IReadOnlyList<Call> Calls => calls;
 
-        /// <summary>
-        /// Returned by RendezvousAsync in order; the last repeats. Empty returns
-        /// a refused result.
-        /// </summary>
+        /// <summary>Scripted answers repeat the last result; an empty script refuses.</summary>
         public List<RendezvousResult> RendezvousResults { get; } = new List<RendezvousResult>();
         private int nextRendezvous;
 

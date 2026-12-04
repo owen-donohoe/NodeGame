@@ -8,7 +8,6 @@ namespace NodeWar.Backend
         Task<PlayerState> SetHandleAsync(string name, string tag, string requestId);
     }
 
-    /// <summary>Pure handle presentation and migration from the local username.</summary>
     public static class HandleDisplay
     {
         public static string Display(ProfileRecord profile, string fallback) =>
@@ -43,22 +42,12 @@ namespace NodeWar.Backend
         }
     }
 
-    /// <summary>
-    /// The client's view of its own server-side state. Every call can fail
-    /// (offline, not signed in, server refused), and callers show what comes
-    /// back rather than guessing ahead of it.
-    /// </summary>
     public interface IPlayerStateService
     {
         /// <summary>The player's whole state, created on the server on first call.</summary>
         Task<PlayerState> GetAsync();
     }
 
-    /// <summary>
-    /// Offline stand-in for the backend: the server's own rules over a store
-    /// held in memory. Permanent tooling for Editor work without a network and
-    /// for tests, not a stopgap.
-    /// </summary>
     public sealed class LocalPlayerStateService : IPlayerStateService
     {
         private readonly IPlayerRecordStore store;
@@ -78,16 +67,11 @@ namespace NodeWar.Backend
         }
     }
 
-    /// <summary>
-    /// A record store in memory. Records are held as separate objects, as
-    /// Cloud Save holds separate keys. Reads hand back the stored objects, not
-    /// copies, which is fine while nothing but the logic writes to them.
-    /// </summary>
+    /// <summary>Reads share stored record objects; callers must not mutate them outside state logic.</summary>
     public sealed class InMemoryPlayerRecordStore : IPlayerRecordStore
     {
         private readonly PlayerState records = new PlayerState();
 
-        /// <summary>How many times WriteAsync has been called. For tests.</summary>
         public int WriteCount { get; private set; }
 
         public Task<PlayerState> ReadAsync()

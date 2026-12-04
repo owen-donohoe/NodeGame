@@ -1,12 +1,6 @@
 namespace NodeWar.Simulation
 {
-    /// <summary>
-    /// The one spatial rule for putting a drafted district on a board: roster,
-    /// bounds, terrain, slot and occupancy. Whose turn it is and which pick is
-    /// being spent are a separate draft layer on top; they are not a second
-    /// opinion about the map. Every path that places or previews a district
-    /// (local, received, timeout, rig, highlight) asks this and nothing else.
-    /// </summary>
+    /// <summary>Shared spatial legality; draft callers separately validate turns and picks.</summary>
     public static class PlacementLegality
     {
         /// <summary>
@@ -39,10 +33,6 @@ namespace NodeWar.Simulation
             return board.terrain[cell] == TerrainType.Land || board.terrain[cell] == TerrainType.Lake;
         }
 
-        /// <summary>
-        /// Whether a type can be drafted at all. None and Core are board
-        /// furniture, and a number that is no district is nothing to place.
-        /// </summary>
         public static bool IsDraftable(DistrictType district)
         {
             return DistrictRoster.IsActive(district)

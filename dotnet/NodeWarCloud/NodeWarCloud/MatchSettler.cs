@@ -7,13 +7,7 @@ using NodeWar.Progression;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>
-    /// Settles a match's rating, rank and inventory changes for both players,
-    /// given an explicit winner. Extracted from <see cref="MatchReporting"/> so
-    /// <see cref="MatchRendezvous"/> can settle a forfeit the same way an
-    /// agreed report does: same idempotency guard (Rating.SettledMatchIds),
-    /// same claim re-check, same grants/clamp/history bookkeeping.
-    /// </summary>
+    /// <summary>The one settlement path for agreed reports, forfeits and holds.</summary>
     public sealed class MatchSettler
     {
         private const int RetryLimit = 3;
@@ -45,12 +39,8 @@ namespace NodeWar.Cloud
         };
 
         /// <summary>
-        /// Settles <paramref name="record"/> with <paramref name="winner"/> (0 or
-        /// 1) as the winning player index. Writes <see cref="MatchRecord.outcomes"/>
-        /// and both players' server records. Returns false (writing nothing to
-        /// either player) when a claim no longer matches this match -- the
-        /// caller must void the record rather than settle it. A committed forfeit
-        /// or agreement must finish even if claims have since expired or changed.
+        /// Returns false, writing neither player, when a claim no longer names this match: the
+        /// caller must void the record. A committed forfeit or agreement finishes regardless.
         /// </summary>
         public async Task<bool> Settle(MatchRecord record, int winner, long now)
         {
@@ -102,10 +92,8 @@ namespace NodeWar.Cloud
                     var state = read.State;
                     if (state?.History?.MatchIds == null || state.Inventory == null || state.Rating == null)
                         throw new InvalidOperationException("Match players must have initialized server records.");
-                    // The idempotency guard is this bounded, 200-entry list on the
-                    // rating record, not the 20-entry history: a player who plays
-                    // enough matches to evict this one from history must still not
-                    // be settled twice for it.
+                    // Guard on the 200-entry list: history keeps only 20, and eviction
+                    // must not allow a second settlement.
                     var settledIds = state.Rating.SettledMatchIds ?? new List<string>();
                     if (settledIds.Contains(record.matchId)) break;
                     // A committed winner cannot be reversed after one player's

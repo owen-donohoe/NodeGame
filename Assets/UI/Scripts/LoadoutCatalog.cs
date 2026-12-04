@@ -1,26 +1,17 @@
 using NodeWar.Contracts;
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// What the loadout can be built from: the suit and district definitions,
-    /// and the rules about which of them a slot may hold.
-    ///
-    /// One instance for the lobby, handed to every screen that reasons about the
-    /// loadout - the Workshop that edits it, Home's preview and the battle sheet
-    /// that flag a short side - so the three can never disagree about what
-    /// "available" or "owned" means.
-    ///
-    /// Fixed defaults live in the loadout and become editable by era through
-    /// LoadoutRules. Base ownership and usability come from server inventory
-    /// and the shared debut policy, with starter ownership before state arrives.
-    /// </summary>
+    /// <summary>Shared item definitions and loadout availability for lobby pages and launchers.</summary>
     public class LoadoutCatalog
     {
         public SuitDefinition[] Suits { get; private set; }
         public DistrictDefinition[] Districts { get; private set; }
+        private readonly System.Func<PlayerProfile> profileSource;
+        internal PlayerProfile Profile => profileSource();
 
-        public LoadoutCatalog(SuitDefinition[] suits, DistrictDefinition[] districts)
+        internal LoadoutCatalog(SuitDefinition[] suits, DistrictDefinition[] districts, System.Func<PlayerProfile> profileSource)
         {
+            this.profileSource = profileSource ?? throw new System.ArgumentNullException(nameof(profileSource));
             Suits = suits != null ? suits : new SuitDefinition[0];
             var canonical = new System.Collections.Generic.List<DistrictDefinition>();
             foreach (int type in NodeWar.Backend.CatalogKeys.CatalogDistrictTypes)
@@ -88,19 +79,13 @@ namespace NodeWar.Lobby
                 NodeWar.View.DistrictFallback.Describe((NodeWar.Simulation.DistrictType)NodeWar.Backend.DistrictMigration.SourceType(districtID)).Name ?? districtID;
         }
 
-        /// <summary>
-        /// The player's saved loadout as an editor, or an empty one with no
-        /// profile - with any entry no slot may hold already dropped, as the
-        /// Workshop drops it on load. Without that, Home and the battle sheet
-        /// would count an unavailable saved choice as a filled slot the
-        /// Workshop shows as empty. Nothing is saved here; the Workshop owns that.
-        /// </summary>
+        /// <summary>Returns a detached, availability-filtered editor without saving; absent profiles start empty.</summary>
         public LoadoutEditor CurrentLoadout() => CurrentLoadout(NodeWar.Backend.BackendServices.LastKnownState);
 
         public LoadoutEditor CurrentLoadout(NodeWar.Backend.PlayerState state)
         {
             int arena = LoadoutRules.ArenaOrFallback(state?.Rank);
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = Profile;
             return LoadoutRules.OwnedEditor(profile != null ? profile.Loadout : default, arena, state);
         }
     }

@@ -8,20 +8,22 @@ namespace NodeWar.Lobby
         private readonly AccountFlow flow;
         private readonly Func<bool> canShow;
         private readonly Action<string> say;
+        private readonly Func<PlayerProfile> profileSource;
         private int visit;
         private bool checking;
 
-        public AccountLinkPrompt(AccountFlow flow, Func<bool> canShow, Action<string> say)
+        internal AccountLinkPrompt(AccountFlow flow, Func<bool> canShow, Action<string> say, Func<PlayerProfile> profileSource)
         {
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             this.canShow = canShow ?? throw new ArgumentNullException(nameof(canShow));
             this.say = say ?? throw new ArgumentNullException(nameof(say));
+            this.profileSource = profileSource ?? throw new ArgumentNullException(nameof(profileSource));
         }
 
         public async void Show()
         {
             int thisVisit = ++visit;
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = profileSource();
             if (profile == null || profile.AccountLinkPromptShown || flow.Busy || !canShow()) return;
 
             Func<bool> isActive = () => thisVisit == visit && canShow();

@@ -5,7 +5,7 @@ sources:
   - Assets/Scripts/Game/Bots/
   - dotnet/NodeWar.BalanceRig/
   - dotnet/NodeWar.BalanceRig.Tests/
-verified: ce939fac
+verified: 401b706d
 ---
 
 # Bots

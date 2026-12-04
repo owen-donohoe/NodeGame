@@ -33,8 +33,8 @@ namespace NodeWar.Cloud
             if (expectedWriteLock == null)
             {
                 // Cloud Save has no atomic create-if-absent: null bypasses write locks.
-                // Re-check here to refuse a known existing record; cross-worker first
-                // creation races still need validation in the live matchmaking spike.
+                // The re-check refuses a known record; it cannot close a cross-worker
+                // first-creation race.
                 if ((await ReadAsync(record.matchId)).Record != null)
                     throw new RecordConflictException("Match record already exists.");
             }
