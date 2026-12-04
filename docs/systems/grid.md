@@ -6,7 +6,7 @@ sources:
   - Assets/Tests/EditMode/Grid/
   - dotnet/NodeWar.Grid/
   - dotnet/NodeWar.Grid.Tests/
-verified: ac6714ae
+verified: adb31edb
 ---
 
 # Grid
@@ -23,8 +23,8 @@ Build the same tile board, district graph and routes from a map and ordered plac
 - Remote map bytes enter only through `GridMapFormat.TryRead`: malformed content is refused with an error before a board is exposed.
 
 ## Outputs
-- `GridBoard.Create`, `Check` and `Place`: homes have seat-ordered IDs; neutrals follow file order; legal placements flatten terrain, write footprints and rebuild the graph.
-- `NeighbourGraph` and `Link`: ascending neighbours, pair-sorted links, fixed door choices and walking routes; third districts end search branches.
+- `GridBoard.Create`, `Check` and `Place`: homes have seat-ordered IDs; neutrals follow file order; construction copies map arrays; legal placements flatten land tiles, write footprints and rebuild the graph.
+- `NeighbourGraph` and `Link`: ascending neighbours, pair-sorted links, fixed door choices and readonly links with `RouteLength` and `RouteTile`; third districts end search branches.
 - `GridMapFormat.Write` and `TryRead`: versioned little-endian bytes, validated dimensions, terrain, types, seats, teams and board legality.
 - `GridMapHasher.Hash` and `GridBoardHasher.Hash`: integer FNV fingerprints, distinguishing null and empty arrays.
 
@@ -48,7 +48,7 @@ Build the same tile board, district graph and routes from a map and ordered plac
 
 ## Pressure points
 - The cheapest route may exceed the tile cap while a costlier route fits; W1 refuses that link.
-- Map, gate and route arrays are exposed by the frozen API; callers must not mutate board inputs or outputs.
+- `GridBoard.Map` and layout gates remain mutable API objects; callers must treat board-owned map data and rules as read-only.
 - Separate neutral components are allowed if every district has a link; runtime placement preserves reachability to every previously reachable home.
 
 ## Tests
