@@ -153,13 +153,28 @@ try {
     $editor = [pscustomobject]@{ Name = 'Assembly-CSharp-Editor'; Editor = $true; Sources = New-Object 'System.Collections.Generic.List[string]' }
     $sep = [IO.Path]::DirectorySeparatorChar
     $pluginsDir = Join-Path $AssetsDir 'Plugins'
-    $owners = @($assemblies.Values | Sort-Object { $_.Directory.Length } -Descending)
+    $sourceRoots = @($assemblies.Values | ForEach-Object {
+        [pscustomobject]@{ Directory = $_.Directory; Assembly = $_ }
+    })
+    foreach ($file in @(Get-ChildItem $AssetsDir -Recurse -Filter '*.asmref' -File)) {
+        $reference = (Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json).reference
+        if ($reference -and $reference.StartsWith('GUID:')) {
+            $guid = $reference.Substring(5)
+            if (-not $guids.ContainsKey($guid)) { throw "$($file.FullName): unresolved asmref GUID $guid" }
+            $reference = $guids[$guid]
+        }
+        if (-not $reference -or -not $assemblies.Contains($reference)) {
+            throw "$($file.FullName): asmref target '$reference' could not be resolved."
+        }
+        $sourceRoots += [pscustomobject]@{ Directory = $file.DirectoryName; Assembly = $assemblies[$reference] }
+    }
+    $owners = @($sourceRoots | Sort-Object { $_.Directory.Length } -Descending)
     $sources = @(Get-ChildItem $AssetsDir -Recurse -Filter '*.cs' -File)
     foreach ($source in $sources) {
         $owner = $null
         foreach ($candidate in $owners) {
             if ($source.FullName.StartsWith($candidate.Directory + $sep, [StringComparison]::OrdinalIgnoreCase)) {
-                $owner = $candidate
+                $owner = $candidate.Assembly
                 break
             }
         }
@@ -183,7 +198,7 @@ try {
     if (Test-Path $packageCache) { Add-Refs $precompiled (Get-ChildItem $packageCache -Recurse -Filter '*.dll' -File) }
     # Even stale project assemblies absent from this branch must never become package references.
     foreach ($key in @($external.Keys)) {
-        if ($key -eq 'Assembly-CSharp.dll' -or $key -eq 'Assembly-CSharp-Editor.dll' -or $key -like 'NodeWar.*' -or $assemblies.Contains([IO.Path]::GetFileNameWithoutExtension($key))) {
+        if ($key -like 'Assembly-CSharp*.dll' -or $key -like 'NodeWar.*' -or $assemblies.Contains([IO.Path]::GetFileNameWithoutExtension($key))) {
             $external.Remove($key)
         }
     }
