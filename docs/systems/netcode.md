@@ -7,7 +7,7 @@ sources:
   - Assets/Scripts/Contracts/ITickProvider.cs
   - Assets/Scripts/Contracts/INetworkServices.cs
   - dotnet/NodeWar.Network.Tests/
-verified: 01aebc96
+verified: ce939fac
 ---
 
 # Netcode

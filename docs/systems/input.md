@@ -3,7 +3,7 @@ system: input
 summary: Device gestures, selection and command intent, isolated from world rendering and match UI by contracts.
 sources:
   - Assets/Scripts/Game/Input/
-verified: 9e11f882
+verified: ce939fac
 ---
 
 # Input

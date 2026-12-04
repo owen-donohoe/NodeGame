@@ -8,7 +8,7 @@ sources:
   - Assets/Scripts/Game/UI/IDraftPresenter.cs
   - Assets/Scripts/Lobby/Data/LoadoutMatchSetup.cs
   - Assets/Scripts/Game/Network/DraftSerializer.cs
-verified: a80ea982
+verified: ce939fac
 ---
 
 # Draft

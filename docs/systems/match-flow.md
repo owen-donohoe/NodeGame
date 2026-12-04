@@ -5,7 +5,7 @@ sources:
   - Assets/Scripts/Game/Core/
   - Assets/Scripts/Game/Debug/
   - Assets/Scripts/Settings/DefaultSettingsStore.cs
-verified: a80ea982
+verified: ce939fac
 ---
 
 # Match flow
