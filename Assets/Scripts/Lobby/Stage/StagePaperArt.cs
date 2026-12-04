@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>One texture per silhouette/tint during the stage's lifetime, shared by all flats.</summary>
     internal sealed class StagePaperArt
     {
         private sealed class Entry

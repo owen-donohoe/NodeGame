@@ -2,11 +2,7 @@ using NodeWar.Contracts;
 using NodeWar.Settings;
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// What the player's profile file stores. The field names are its JSON keys (JsonUtility
-    /// writes them verbatim) and are frozen; new members only add keys. No UnityEngine, so the
-    /// key set is testable without the Editor.
-    /// </summary>
+    /// <summary>Persisted local profile; JSON field names are frozen and new fields only add keys.</summary>
     [System.Serializable]
     public struct PlayerProfileData
     {

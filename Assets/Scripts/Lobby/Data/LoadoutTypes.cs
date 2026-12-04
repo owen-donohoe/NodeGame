@@ -6,15 +6,7 @@ using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The one translation between the lobby's item IDs ("suit_warrior",
-    /// "node_rampart"), the simulation's types, and the catalog's base IDs
-    /// ("suit.warrior", "district.rampart").
-    ///
-    /// Lobby IDs name items in loadouts and the Workshop. The catalog names
-    /// what a player owns and has equipped, one base per simulation type.
-    /// Everything that crosses between the two goes through here.
-    /// </summary>
+    /// <summary>Maps persisted lobby IDs to simulation types and catalog identities.</summary>
     public static class LoadoutTypes
     {
         /// <summary>Only complete supported IDs resolve; unknown strings are empty.</summary>
