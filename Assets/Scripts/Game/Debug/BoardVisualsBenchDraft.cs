@@ -2,9 +2,9 @@ using NodeWar.Simulation;
 
 namespace NodeWar.View
 {
-    public static class BoardVisualsBenchDraft
+    internal static class BoardVisualsBenchDraft
     {
-        public static DraftPlacement[] Create()
+        internal static DraftPlacement[] Create()
         {
             return new[]
             {
@@ -14,7 +14,7 @@ namespace NodeWar.View
                 Place(0, DistrictType.Pier, 1, 3)
             };
         }
-        public static BoardConfigData IncludeDeepLake(BoardConfigData board)
+        internal static BoardConfigData IncludeDeepLake(BoardConfigData board)
         {
             board.terrain = (TerrainType[])board.terrain.Clone();
             var chosen = new System.Collections.Generic.List<int>(4);
