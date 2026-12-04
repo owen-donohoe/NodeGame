@@ -20,7 +20,7 @@ Renders match state as a readable board without changing results, with movement,
 
 ## Owns
 - `Game/View/`, including `Selection/`, `Worldspace/`, camera and hit feedback; water, plinth and paint shaders and art; the `BoardVisualsBench` files in `Game/Debug/`.
-- `NodeWar.View`, `NodeWar.View.Outline`, `NodeWar.View.Water` and Editor-only `NodeWar.View.Editor`; benches compile in `NodeWar.DebugTools`.
+- `NodeWar.View`, `NodeWar.View.Outline`, `NodeWar.View.Water`, `NodeWar.View.Grid` and Editor-only `NodeWar.View.Editor`; benches compile in `NodeWar.DebugTools`.
 
 ## Inputs
 - `SimulationState`, `TickEventLog` from `simulation`: read only; arrays may shrink or be restored; the log is reused, so copy retained events.
@@ -30,6 +30,7 @@ Renders match state as a readable board without changing results, with movement,
 - `INodeInspectionSource.NodeInspected` from `match-ui`: inspected-node outlines without sheet visibility coupling.
 - `BoardConfig`, terrain from `board`; `DraftPlacement[]` from `draft`.
 - Optional `IGameSettingsStore` for terrain and routes; `WaterQuality.Bind` supplies the shared water settings store. Defaults apply before binding; bound preferences are read live.
+- Read-only `IGridTerrain` from `grid` or `map-builder`, with changed tile IDs forwarded by the editor.
 - `IShoreReadiness` for water uploads: board terrain supplies itself; standalone lobby water supplies `AlwaysShoreReady.Instance`.
 
 ## Outputs
@@ -39,10 +40,12 @@ Renders match state as a readable board without changing results, with movement,
 - `CameraController` (`ICameraGestures`, POV/zoom events, framing, focus and shake) to input, draft and match UI: presentation only.
 - `IndicatorDirector.Active`, placement/settings, `StructurePresentation`, `BreachTempoMath`, `DisconnectPresentation`, `PlayerColors`, `ViewSide`, `DistrictInfoFacts` to match UI and lobby.
 - `WaterSurfaceView.Initialize(IShoreReadiness, ...)`, `WaterQuality.Bind`/`Apply`, graphics tiers and plinth helpers to lobby and composition.
+- `GridBoardView` and `GridCamera` to `map-builder`: animated columns, water, overlays, picking and board navigation.
 - `BoardTerrainView.ShowDraft`/`ShowMatch`, `SortHeight`, `SpriteDepthSorter` to draft and composition.
 
 ## Files
 - `WorldPicking`, `OrderFeedback`, `HitFlashRouter`, `OutlineDriver`: picking, feedback and inspection adapters.
+- `Grid/`: `GridBoardView`, `GridOverlays`, `GridCamera` and the pure `GridRayWalk` picker.
 - `CameraController`, `BoardFraming`: camera control and pure framing maths.
 - `NodeView`, `NodePresentation`, `VillagerView`, `VillagerPositioner`, villager maths and touch targets: district and unit presentation.
 - `MovementPathRenderer`, curves/caches, order presentation, route reveal and pending orders: actual and provisional routes.
@@ -61,12 +64,13 @@ Renders match state as a readable board without changing results, with movement,
 ## Status
 - Done: presentation adapters, inspection contract, settings injection, selection/worldspace moves and the Water assembly; Water has no outer View or Lobby dependency.
 - Done: View references only the permitted lower modules, UIArt and shared tween extensions.
-- Expected: wave 4 adds tile views; wave 6 deletes node and villager views.
+- Done: wave 2a adds the shared 3D grid board and desktop camera.
+- Expected: wave 4 layers match presentation onto the grid; wave 6 deletes node and villager views.
 
 ## Pressure points
-Per-tick state diffs miss damage cancelled by healing.
-POV, bounds and rollback invalidation span several visual systems.
+Per-tick state diffs miss damage cancelled by healing. POV, bounds and rollback invalidation span several visual systems.
+View.Grid maps grid levels to Simulation's `TerrainType` for reused water until wave 6.
 Outline installation, prefab wiring, paint fill and icon overlap need Editor/device checks.
 
 ## Tests
-`NodeWar.View.Tests`: view maths, framing, shores, water presets, plinths, routes, pending orders and indicators. Editor outline tests cover lifecycle and priority. `compile-check` verifies components and assembly edges; rendering needs Editor/device checks.
+`NodeWar.View.Tests`: view maths, framing, grid ray picking, shores, water presets, plinths, routes, pending orders and indicators. Editor outline tests cover lifecycle and priority. `compile-check` verifies components and assembly edges; rendering needs Editor/device checks.
