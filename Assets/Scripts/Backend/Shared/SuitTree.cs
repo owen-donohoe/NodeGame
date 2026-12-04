@@ -6,10 +6,7 @@ namespace NodeWar.Backend
     /// <summary>How a tree node is acquired once its arena is reached.</summary>
     public enum SuitUnlockKind { Cost, DropOnly }
 
-    /// <summary>
-    /// One suit variant. Variant is the existing era slot of the catalog ID
-    /// (suit.warrior.e1 is Variant 1); for suits it names a role, not a power level.
-    /// </summary>
+    /// <summary>Variant occupies the persisted era slot but identifies a sidegrade, not a power level.</summary>
     public sealed class SuitTreeNode
     {
         public readonly string BaseId;
@@ -19,10 +16,7 @@ namespace NodeWar.Backend
         /// <summary>The first arena in which the node can be owned and fielded.</summary>
         public readonly int Arena;
         public readonly SuitUnlockKind Unlock;
-        /// <summary>
-        /// Placeholder. The catalog has no currency yet, so this has no unit; 0 until
-        /// the unlock stage defines one.
-        /// </summary>
+        /// <summary>Placeholder cost has no currency unit.</summary>
         public readonly int Cost;
 
         public SuitTreeNode(string baseId, int variant, int parentVariant, int arena, SuitUnlockKind unlock, int cost)
@@ -40,13 +34,7 @@ namespace NodeWar.Backend
         public string ParentId => IsRoot ? null : CatalogIds.Variant(BaseId, ParentVariant);
     }
 
-    /// <summary>
-    /// The suit variant tree and its rules. Shared by the client and the Cloud Code
-    /// module, so both read one table. Per tree suit: a root (variant 0) and two
-    /// sibling sidegrades, available in the arena after the root debuts. Suits not in
-    /// the table (the production suits) and all districts are outside the tree and
-    /// keep the era rules.
-    /// </summary>
+    /// <summary>Combat suits use sidegrade trees; production suits and districts retain era eligibility.</summary>
     public static class SuitTree
     {
         public const int RootVariant = 0;
@@ -58,7 +46,7 @@ namespace NodeWar.Backend
         private static SuitTreeNode[] Build()
         {
             var list = new List<SuitTreeNode>();
-            // Combat suits, by debut arena (all at 0, so nobody loses a suit they can equip). Variants arrive one arena later.
+            // Arena-zero roots preserve eligibility for every combat suit.
             AddSuit(list, "Warrior", 0);
             AddSuit(list, "Guardian", 0);
             AddSuit(list, "Scout", 0);
@@ -109,10 +97,6 @@ namespace NodeWar.Backend
         public static bool IsAvailable(string variantId, int arena) =>
             TryGet(variantId, out var node) && IsAvailable(node, arena);
 
-        /// <summary>
-        /// Whether a player who has reached highestArena and owns the given variants
-        /// may own this node: its arena is reached and its parent is owned.
-        /// </summary>
         public static bool CanOwn(SuitTreeNode node, int highestArena, ICollection<string> owned)
         {
             if (node == null) throw new ArgumentNullException(nameof(node));
@@ -121,12 +105,7 @@ namespace NodeWar.Backend
             return node.IsRoot || owned.Contains(node.ParentId);
         }
 
-        /// <summary>
-        /// Owned suit-variant IDs that the table cannot account for: tree-suit variants
-        /// outside the table (eras 3-5 from before the tree), above the player's highest
-        /// arena, or missing their parent. Ownership is never removed for these; they
-        /// simply cannot be equipped. Districts and non-tree suits are not reported.
-        /// </summary>
+        /// <summary>Reports invalid tree ownership without removing it; excludes districts and production suits.</summary>
         public static List<string> OwnershipProblems(ICollection<string> owned, int highestArena)
         {
             if (owned == null) throw new ArgumentNullException(nameof(owned));

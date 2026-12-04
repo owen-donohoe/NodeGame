@@ -78,10 +78,7 @@ namespace NodeWar.Backend
         private readonly Dictionary<string, Ticket> tickets = new Dictionary<string, Ticket>();
         public IReadOnlyList<Call> Calls => calls;
 
-        /// <summary>
-        /// Copied when enqueuing. An empty script stays Searching; the last result repeats.
-        /// Cancellation overrides the script for that ticket only.
-        /// </summary>
+        /// <summary>Copied per ticket; empty stays Searching, last repeats, cancellation overrides.</summary>
         public List<RankedQueueResult> PollResults { get; } = new List<RankedQueueResult>();
 
         public Task<string> EnqueueAsync()

@@ -2,23 +2,7 @@ using System.Collections.Generic;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Everything the server keeps about one player, as the client receives it.
-    ///
-    /// Each record is its own Cloud Save key in the protected access class: the
-    /// player can read it, and only Cloud Code can write it. The client never
-    /// edits these and sends them back; it asks the server to act, and shows
-    /// whatever state the server returns.
-    ///
-    /// Public fields rather than properties because Unity's convention is
-    /// fields, and Newtonsoft (used by Cloud Code on both ends) serializes
-    /// them by name either way. Renaming a field renames stored data: add a new
-    /// field instead.
-    ///
-    /// This folder compiles into Unity (NodeWar.Backend.Shared.asmdef, no engine
-    /// references) and into the Cloud Code module (dotnet/NodeWarCloud). Keep it
-    /// free of UnityEngine and of anything newer than C# 9.
-    /// </summary>
+    /// <summary>Protected Cloud Save records use field names as persisted keys; never rename fields.</summary>
     public sealed class PlayerState
     {
         public RatingRecord Rating;
@@ -31,11 +15,7 @@ namespace NodeWar.Backend
         public ProfileRecord Profile;
     }
 
-    /// <summary>
-    /// The player's public identity, shown as Name#TAG. Uniqueness is on
-    /// (NameNorm, Tag) and is reserved in the server's handle registry; this
-    /// record is the source of truth for who holds a handle.
-    /// </summary>
+    /// <summary>The registry reserves (NameNorm, Tag); this record determines the handle owner.</summary>
     public sealed class ProfileRecord
     {
         public int Version = 1;
@@ -59,12 +39,7 @@ namespace NodeWar.Backend
         /// <summary>Server time of the last rated match, Unix seconds. 0 means never.</summary>
         public long LastMatchUnixSeconds;
 
-        /// <summary>
-        /// Idempotency guard for settlement, newest first, capped at 200. Separate
-        /// from HistoryRecord.MatchIds (capped at 20, display-oriented): a player
-        /// who plays enough matches to evict one from history must still not be
-        /// settled twice for it. Written in the same batch as the settlement.
-        /// </summary>
+        /// <summary>Settlement idempotency retains 200 IDs independently of the 20-entry display history.</summary>
         public List<string> SettledMatchIds;
     }
 
@@ -76,10 +51,7 @@ namespace NodeWar.Backend
         public int HighestArena;
     }
 
-    /// <summary>
-    /// What the player owns and has equipped. Item IDs are stable catalog
-    /// strings. Equipped entries are keyed by base ID, independently of draft slots.
-    /// </summary>
+    /// <summary>Stable catalog IDs; equipped entries are keyed by base ID independently of draft slots.</summary>
     public sealed class InventoryRecord
     {
         public List<string> OwnedVariants;
@@ -141,13 +113,7 @@ namespace NodeWar.Backend
         public List<string> StruckMatchIds = new List<string>();
     }
 
-    /// <summary>
-    /// Both currencies and the transactions that produced them. Coins pay for
-    /// normal progression; Premium is the bought currency, stored under a
-    /// neutral name so its display name can change without touching stored data.
-    /// The balances are the result of Recent; written only by the server through
-    /// WalletLedger, never by Settlement's four-record batch.
-    /// </summary>
+    /// <summary>Server-only ledger writes use a separate lock from settlement.</summary>
     public sealed class WalletRecord
     {
         public int Version = WalletLedger.CurrentVersion;

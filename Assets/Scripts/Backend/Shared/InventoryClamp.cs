@@ -5,12 +5,7 @@ namespace NodeWar.Backend
 {
     public static class InventoryClamp
     {
-        /// <summary>
-        /// Settlement-only demotion clamp; ownership and skins are retained. A tree suit
-        /// must have an equipped node available at the arena, else it drops to the root.
-        /// Other variants keep the era rule. Bases before debut retain a dormant
-        /// root which the shared equip predicate refuses until usable.
-        /// </summary>
+        /// <summary>Retains ownership and skins; unavailable bases keep dormant roots that equip validation refuses.</summary>
         public static bool ClampToArena(InventoryRecord inventory, int arena)
         {
             if (inventory == null) throw new ArgumentNullException(nameof(inventory));

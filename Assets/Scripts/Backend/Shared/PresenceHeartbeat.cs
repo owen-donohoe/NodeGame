@@ -3,20 +3,7 @@ using System.Threading.Tasks;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Tells the server this player is still in the match, every few seconds
-    /// for the whole of a ranked match (8.2c). The server only awards a hold
-    /// claim against an opponent it has not heard from, so an honest player who
-    /// is playing normally must be heard from: without this, anyone could claim
-    /// a win mid-match against an opponent who simply had no reason to call.
-    ///
-    /// Paused during a hold, when DisconnectHold calls Presence itself once a
-    /// second. An answer carrying a terminal result (a surrender, a claim the
-    /// server granted the opponent) is raised as <see cref="Decided"/>.
-    /// Failures never end anything: a hold is what notices a lost connection.
-    /// They are counted, though, so the HUD can tell a player whose own link
-    /// dropped from one whose opponent's did before a hold has begun.
-    /// </summary>
+    /// <summary>Keeps ranked presence fresh to prevent mid-match claims; terminal server answers raise Decided.</summary>
     public sealed class PresenceHeartbeat
     {
         public const double IntervalSeconds = 4;
@@ -29,10 +16,7 @@ namespace NodeWar.Backend
         private bool stopped;
         private int failures;
 
-        /// <summary>
-        /// Set while the connection pill is up: polls every second instead of
-        /// every four, so the answer to "was it us?" comes quickly.
-        /// </summary>
+        /// <summary>Polls every second while diagnosing a dropped connection.</summary>
         public bool Urgent { get; set; }
 
         /// <summary>Enough calls in a row have failed that the dropped connection is ours.</summary>
@@ -59,10 +43,6 @@ namespace NodeWar.Backend
             _ = BeatAsync();
         }
 
-        /// <summary>
-        /// Calls now, whatever the interval. The pill just went up: only the
-        /// server can say whether the dropped connection is ours.
-        /// </summary>
         public void ProbeNow(double now)
         {
             if (stopped || inFlight) return;

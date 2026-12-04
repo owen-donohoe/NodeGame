@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 
 namespace NodeWar.Backend
 {
-    /// <summary>Where a disconnect hold stands (D15).</summary>
     public enum HoldStage
     {
         None,
@@ -52,18 +51,7 @@ namespace NodeWar.Backend
         public MatchResultView Result;
     }
 
-    /// <summary>
-    /// Runs one disconnect hold (8.2c: D15's stages, D12's presence): a local
-    /// clock for the countdown, the server's word for every decision. Ranked:
-    /// calls Presence about once a second, offers "Claim win" from 10 s, and
-    /// asks ResolveHold itself at 60 s. Without a match record (a private
-    /// match) the same stages run on the clock alone, with "Leave match".
-    ///
-    /// Holds no Unity time: the caller passes seconds into <see cref="Tick"/>,
-    /// as PlayPopup does for RankedQueuePresenter. One server call is in
-    /// flight at a time; an answer that lands after the hold stood down is
-    /// dropped, except a claim's, which is always honoured (see Resume).
-    /// </summary>
+    /// <summary>Uses caller time for countdowns and server answers for ranked outcomes.</summary>
     public sealed class DisconnectHold
     {
         public const double ActAfterSeconds = 10;
@@ -72,11 +60,7 @@ namespace NodeWar.Backend
         public const double ResolveRetrySeconds = 2;
         /// <summary>Failed server calls in a row before we say the dropped connection is ours.</summary>
         public const int ReconnectingAfterFailures = 2;
-        /// <summary>
-        /// Hold length after which an unreachable server lets the player leave.
-        /// The hold never ends a ranked match by itself without a server answer:
-        /// the server may settle something else, and the card would disagree.
-        /// </summary>
+        /// <summary>Offline leave ends the local hold; the server still decides the ranked result.</summary>
         public const double LeaveOfflineAfterSeconds = 90;
         /// <summary>How long a "your opponent is still here" note stays on the overlay.</summary>
         public const double NoteSeconds = 4;
@@ -140,13 +124,7 @@ namespace NodeWar.Backend
             Publish(StageFor(now));
         }
 
-        /// <summary>
-        /// The connection came back. Tells the server once, then stands down.
-        /// A claim already sent is not abandoned: the server may have settled
-        /// it, and dropping that answer would leave both clients playing a
-        /// match the server has already decided. The hold stands down when the
-        /// claim is refused, or resolves if it was granted.
-        /// </summary>
+        /// <summary>Honors an already-sent claim because the server may have settled the match.</summary>
         public void Resume()
         {
             if (!IsHolding) return;
@@ -160,10 +138,6 @@ namespace NodeWar.Backend
             StandDown();
         }
 
-        /// <summary>
-        /// The overlay's button: claim the win (ranked) or leave (private); or,
-        /// after a long spell offline, leave from our side.
-        /// </summary>
         public void Act(double now)
         {
             if (Current.Stage == HoldStage.Reconnecting && Current.Action != null)
@@ -335,14 +309,8 @@ namespace NodeWar.Backend
             if (Current.Stage == HoldStage.None && IsTerminal(answer?.result)) ResolveFrom(answer.result);
         }
 
-        /// <summary>A terminal record decides the ending, whoever resolved it.</summary>
         private void ResolveFrom(MatchResultView result) => Resolve(EndingFor(result), result);
 
-        /// <summary>
-        /// How a terminal server result ends the match for this player. Also
-        /// used when the app returns from the background to a match the server
-        /// already decided.
-        /// </summary>
         public static HoldEnding EndingFor(MatchResultView result)
         {
             if (result?.state != MatchRecordState.Settled) return HoldEnding.Voided;

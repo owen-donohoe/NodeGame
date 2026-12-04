@@ -3,37 +3,15 @@ using System.Threading.Tasks;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Drives one ranked match from "ticket found" to "connected": the Relay
-    /// join-code exchange through <see cref="IRankedMatchService"/>, and the
-    /// peer handshake through <see cref="IRankedConnection"/>, with the
-    /// deadlines neither of those two pieces enforces on its own.
-    ///
-    /// Ticked the same way <see cref="RankedQueuePresenter"/> is: the caller
-    /// supplies elapsed seconds into <see cref="Tick"/>, this class holds no
-    /// wall-clock of its own. Raises exactly one of <see cref="Connected"/> or
-    /// <see cref="Failed"/>, once, and then stops driving (Tick after that is
-    /// a no-op).
-    ///
-    /// Slot 0 (the host) calls <see cref="IRankedConnection.Host"/> immediately,
-    /// waits for a join code to come out of the connection, then publishes it
-    /// to the server once. Slot 1 (the guest) polls the server for that code,
-    /// then joins the connection with it. Either side fails the attempt if the
-    /// server ever reports the match record has gone terminal
-    /// (Settled/Void/Disputed) or missing, or if the connection itself reports
-    /// Failed.
-    /// </summary>
+    /// <summary>Uses caller time to enforce server-exchange deadlines and raises one terminal event.</summary>
     public sealed class RankedRendezvous
     {
         private const double PollIntervalSeconds = 2.0;
 
-        /// <summary>Host: wall-clock budget from a successful code publish to Phase == Connected.</summary>
         private const double HostConnectDeadlineSeconds = 22.0;
 
-        /// <summary>Guest: wall-clock budget from Start to discovering a join code.</summary>
         private const double CodeWaitDeadlineSeconds = 15.0;
 
-        /// <summary>Guest: wall-clock budget from Join to Phase == Connected (handshake + relay setup).</summary>
         private const double PostJoinDeadlineSeconds = 15.0 + 12.0;
 
         private readonly IRankedMatchService service;
@@ -48,13 +26,10 @@ namespace NodeWar.Backend
 
         private double startedAtSeconds;
 
-        // Host state.
-        private string observedCode;
         private bool publishConfirmed;
         private double publishSucceededAtSeconds = -1;
         private double lastPublishAttemptAtSeconds = -1;
 
-        // Guest state.
         private string discoveredCode;
         private bool joinCalled;
         private double joinedAtSeconds = -1;
@@ -119,11 +94,7 @@ namespace NodeWar.Backend
             else TickGuest(now);
         }
 
-        /// <summary>
-        /// Tears the attempt down without a Failed event, for a host UI closing
-        /// mid-rendezvous rather than the rendezvous itself going wrong. Same
-        /// cleanup as Fail (cancel the connection, leave the match) but silent.
-        /// </summary>
+        /// <summary>Cancels the connection and leaves the match without raising Failed.</summary>
         public void Cancel()
         {
             if (finished) return;
@@ -132,8 +103,6 @@ namespace NodeWar.Backend
             connection.Cancel();
             _ = LeaveSwallowedAsync();
         }
-
-        // ===== HOST =====
 
         private void TickHost(double now)
         {
@@ -153,7 +122,6 @@ namespace NodeWar.Backend
 
             string code = connection.JoinCode;
             if (code == null) return;
-            observedCode = code;
 
             if (callInFlight) return;
             if (lastPublishAttemptAtSeconds >= 0 && now - lastPublishAttemptAtSeconds < PollIntervalSeconds) return;
@@ -185,8 +153,6 @@ namespace NodeWar.Backend
                 callInFlight = false;
             }
         }
-
-        // ===== GUEST =====
 
         private void TickGuest(double now)
         {
@@ -246,8 +212,6 @@ namespace NodeWar.Backend
                 callInFlight = false;
             }
         }
-
-        // ===== TERMINAL STATES =====
 
         private void Succeed()
         {
