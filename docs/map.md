@@ -77,7 +77,6 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 | `NodeWar.Bots` | `Game/Bots/` | yes | Simulation, Contracts |
 | `NodeWar.View.Water` | `Game/View/Water/` | no | Simulation, Settings |
 | `NodeWar.View.Grid` | `Game/View/Grid/` | no | Grid, View.Water, Simulation, Settings |
-| `NodeWar.MapBuilder` | `Game/MapBuilder/` | no | MapEditing, Grid, View.Grid, View.Water, Settings, UIArt |
 | `NodeWar.View.Outline` | `Game/View/Outline/` | no | nothing (Unity pipeline only) |
 | `NodeWar.View` | `Game/View/` | no | Simulation, Contracts, Settings, Config, Input, View.Water, View.Outline, UIArt |
 | `NodeWar.UIArt` | `Assets/UI/Scripts/Art/` | no | Simulation, Contracts, Settings (never View) |
@@ -85,6 +84,7 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 | `NodeWar.Lobby` | `Lobby/`, `Assets/UI/Scripts/`, `Assets/Legacy/Lobby/` (asmref) | no | Simulation, Contracts, Settings, Config, Input, View, View.Water, UIArt, Net, Net.Unity, Backend.Shared, Backend |
 | `NodeWar.Session` | `Game/Core/` | no | everything above |
 | `NodeWar.DebugTools` | `Game/Debug/` | no | Session and below |
+| `NodeWar.MapBuilder` | `Game/MapBuilder/` | no | MapEditing, Grid, View.Grid, View.Water, Settings, UIArt |
 
 Never allowed:
 - View, MatchUI or Input reaching Net, Backend or Session.

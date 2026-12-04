@@ -28,8 +28,8 @@ Separate evidence about rules, compilation and Unity wiring, so a passing check 
 - `Assets/Scripts/Editor/TestBridge.cs` (assembly `NodeWar.TestBridge`), UI Toolkit setup menus in `Assets/UI/Editor/`, and Unity test assemblies in `Assets/Tests/`. Listed in sources but behaviour-owned by `backend-client` and `cloud`: `Backend/Editor/` export tools.
 
 ## Inputs
-- Sources linked or globbed into `dotnet/` projects from every pure module, such as `simulation`, `match-log`, `netcode` and `bots`: they compile without UnityEngine.
-- Unity-facing sources from `match-flow`, `world-view`, `input`, `match-ui` and `lobby-ui` for compile-check: the main checkout's `Library/` exists.
+- Sources linked or globbed into `dotnet/` projects from every pure module, including `simulation`, `match-log`, `netcode`, `bots` and terrain logic from `map-builder`: they compile without UnityEngine.
+- Unity-facing sources from `match-flow`, `world-view`, `input`, `match-ui`, `lobby-ui` and `map-builder` for compile-check: the main checkout's `Library/` exists.
 - Card frontmatter and git history from every module, for budget and freshness checks.
 
 ## Outputs

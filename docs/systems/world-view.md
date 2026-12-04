@@ -31,7 +31,6 @@ Renders match state as a readable board without changing results, with movement,
 - `BoardConfig`, terrain from `board`; `DraftPlacement[]` from `draft`.
 - Optional `IGameSettingsStore` for terrain and routes; `WaterQuality.Bind` supplies the shared water settings store. Defaults apply before binding; bound preferences are read live.
 - Read-only `IGridTerrain` from `grid` or `map-builder`, with changed tile IDs forwarded by the editor.
-- `IGridTerrain` from `grid` and `map-builder`: dimensions and row-major tile heights for the 3D board.
 - `IShoreReadiness` for water uploads: board terrain supplies itself; standalone lobby water supplies `AlwaysShoreReady.Instance`.
 
 ## Outputs
