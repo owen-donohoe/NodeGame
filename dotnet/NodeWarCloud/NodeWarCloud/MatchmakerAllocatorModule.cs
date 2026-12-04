@@ -51,9 +51,8 @@ namespace NodeWar.Cloud
         [CloudCodeFunction("Matchmaker_Allocate")]
         public async Task<AllocateResponse> Allocate(IExecutionContext context, AllocateRequest request)
         {
-            // Matchmaker calls as a service. A call carrying a player identity is a
-            // client forging a roster: verified live on 2026-09-28 that a player
-            // could otherwise create a match record against any opponent.
+            // Matchmaker calls as a service. A player identity means a client forging
+            // a roster, which would create a match against any opponent.
             if (IsPlayerCall(context))
                 return new AllocateResponse(AllocateStatus.Error) { Message = PlayerCallRefused };
             if (string.IsNullOrWhiteSpace(request?.MatchId))

@@ -3,15 +3,7 @@ using System.Collections.Generic;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// When each base enters the game and which bases every player starts with.
-    /// Reaching a base's debut era adds it to the crate pools; it grants nothing
-    /// by itself. Starters are owned from the first sign-in.
-    ///
-    /// Placeholder data: the Roadmap item "Era content table" owns the real
-    /// values, and eras, districts and suits will all grow. Shared by the client
-    /// and the Cloud Code module so both read one table.
-    /// </summary>
+    /// <summary>Debut enables crate eligibility without granting ownership; starters are owned at sign-in.</summary>
     public static class ContentTable
     {
         public const int UnknownEra = -1;

@@ -4,11 +4,7 @@ using System.Threading.Tasks;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Where a player's stored records are read from and written to. Cloud Code
-    /// implements it over Cloud Save's protected access class; the local fake
-    /// over memory. A record that has never been written reads as null.
-    /// </summary>
+    /// <summary>Unwritten records read as null; writes patch only non-null records.</summary>
     public interface IPlayerRecordStore
     {
         Task<PlayerState> ReadAsync();
@@ -17,18 +13,9 @@ namespace NodeWar.Backend
         Task WriteAsync(PlayerState records);
     }
 
-    /// <summary>
-    /// Server rules for player state that do not depend on where it is stored.
-    /// Cloud Code runs these against Cloud Save, and the local fake runs the
-    /// same code against memory, so the two cannot drift.
-    /// </summary>
     public static class PlayerStateLogic
     {
-        /// <summary>
-        /// The whole state, creating first-time defaults for any record the
-        /// player does not have yet. Only the missing records are written, so
-        /// calling this never resets anything.
-        /// </summary>
+        /// <summary>Creates missing records without resetting existing progress.</summary>
         public static async Task<PlayerState> GetOrCreateAsync(IPlayerRecordStore store,
             Func<PlayerState, bool> updateInventory = null)
         {
@@ -128,11 +115,7 @@ namespace NodeWar.Backend
     }
     public enum WalletApplyResult { Applied, Duplicate, Insufficient }
 
-    /// <summary>
-    /// The only way a wallet changes. Pure: the server reads the wallet with its
-    /// write lock, applies here and writes back with that lock, so a concurrent
-    /// change conflicts instead of being lost.
-    /// </summary>
+    /// <summary>Pure ledger operations require callers to persist under the wallet write lock.</summary>
     public static class WalletLedger
     {
         public const int CurrentVersion = 1;
@@ -142,10 +125,7 @@ namespace NodeWar.Backend
         public const long StartingCoins = 5000;
         public const long StartingPremium = 25;
 
-        /// <summary>
-        /// How many transactions are kept. A request ID repeated after it has been
-        /// evicted would apply again, so callers retry within minutes, not weeks.
-        /// </summary>
+        /// <summary>Evicted request IDs can apply again; retries must stay within the retained window.</summary>
         public const int RecentLimit = 50;
 
         public static WalletRecord Starting()
@@ -153,10 +133,7 @@ namespace NodeWar.Backend
             return new WalletRecord { Coins = StartingCoins, Premium = StartingPremium };
         }
 
-        /// <summary>
-        /// Applies the transaction unless its ID was already applied or it would take
-        /// either balance below zero. Refusals leave the wallet unchanged.
-        /// </summary>
+        /// <summary>Duplicate or unaffordable transactions leave balances unchanged.</summary>
         public static WalletApplyResult Apply(WalletRecord wallet, WalletTransaction transaction)
         {
             if (wallet == null) throw new ArgumentNullException(nameof(wallet));
@@ -185,7 +162,6 @@ namespace NodeWar.Backend
         }
     }
 
-    /// <summary>What a brand-new player starts with.</summary>
     public static class PlayerStateDefaults
     {
         // Glicko-2's standard starting point. NodeWar.Progression.Rating uses the

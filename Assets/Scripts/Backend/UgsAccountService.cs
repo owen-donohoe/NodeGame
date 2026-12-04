@@ -8,17 +8,6 @@ using Unity.Services.Core;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Accounts through UGS Authentication, with Unity Player Accounts (UPA) as
-    /// the linkable identity. One UGS Player ID per player: a guest links UPA to
-    /// keep their progress, and signing in to UPA on another device reaches the
-    /// same Player ID and so the same Cloud Save data. Steam will link to that
-    /// same Player ID later.
-    ///
-    /// UPA sign-in happens in a browser. StartSignInAsync only opens it; the
-    /// outcome arrives through PlayerAccountService's events, and a player who
-    /// just closes the browser produces no event at all, so the wait is bounded.
-    /// </summary>
     public sealed class UgsAccountService : IAccountService
     {
         private static readonly TimeSpan BrowserSignInTimeout = TimeSpan.FromMinutes(5);
@@ -108,11 +97,7 @@ namespace NodeWar.Backend
             return Task.CompletedTask;
         }
 
-        /// <summary>
-        /// Replaces whoever is signed in with the player the held UPA token
-        /// belongs to. The previous player's session token is cleared, which for
-        /// a guest means that guest is gone for good.
-        /// </summary>
+        // Clearing credentials permanently loses an unlinked guest before switching accounts.
         private async Task SignInWithPlayerAccountTokenAsync()
         {
             if (AuthenticationService.Instance.IsSignedIn)
@@ -140,6 +125,7 @@ namespace NodeWar.Backend
             try
             {
                 await upa.StartSignInAsync();
+                // Closing the browser produces no event, so sign-in must have a bounded wait.
                 Task finished = await Task.WhenAny(outcome.Task, Task.Delay(BrowserSignInTimeout));
                 return finished == outcome.Task ? outcome.Task.Result : LinkResult.Cancelled;
             }

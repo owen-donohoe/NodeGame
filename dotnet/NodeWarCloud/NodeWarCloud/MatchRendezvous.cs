@@ -6,12 +6,6 @@ using NodeWar.Contracts;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>
-    /// Server side of ranked step 8.2b: publishing the host's Relay join code,
-    /// marking a match connected, and leaving one -- before it starts this
-    /// voids the match, after it this is a forfeit. No match rules live in the
-    /// network layer or the client; this is the one place that decides them.
-    /// </summary>
     public sealed class MatchRendezvous
     {
         private const int RetryLimit = 3;
@@ -30,12 +24,7 @@ namespace NodeWar.Cloud
             this.discipline = discipline;
         }
 
-        /// <summary>
-        /// Reads the caller's roster and slot. Slot 0 may publish its Relay join
-        /// code while the match is Open and not yet confirmed connected; a code
-        /// from slot 1, or a slot-0 code once connected, is silently ignored
-        /// rather than refused.
-        /// </summary>
+        /// <summary>A join code from slot 1, or from slot 0 once connected, is ignored rather than refused.</summary>
         public async Task<RendezvousResult> Rendezvous(string matchId, string callerId, string joinCode)
         {
             int conflicts = 0;
@@ -73,11 +62,6 @@ namespace NodeWar.Cloud
             }
         }
 
-        /// <summary>
-        /// Records each member's first confirmation and marks the match connected
-        /// once both confirm. Repeated confirmations, or calls once the match
-        /// has left Open/Pending, change nothing.
-        /// </summary>
         public async Task ConfirmConnected(string matchId, string callerId, long now)
         {
             int conflicts = 0;
@@ -107,12 +91,6 @@ namespace NodeWar.Cloud
             }
         }
 
-        /// <summary>
-        /// Leaves the caller's match. A match with neither both confirmations
-        /// nor an accepted report, or whose claims lapsed, is voided. Once played,
-        /// leaving needs an explicit forfeit unless the caller already has an
-        /// accepted report, in which case they are already waiting it out.
-        /// </summary>
         public async Task<LeaveMatchResult> Leave(string matchId, string callerId, bool forfeit, long now)
         {
             int conflicts = 0;
@@ -123,7 +101,6 @@ namespace NodeWar.Cloud
 
                 if (record == null)
                 {
-                    // Only releases if the claim still names this match.
                     await ActiveMatchClaims.Release(players(callerId), matchId);
                     return Cleared();
                 }

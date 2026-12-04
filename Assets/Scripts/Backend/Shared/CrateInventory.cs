@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace NodeWar.Backend
 {
-    /// <summary>The two crate sizes a player can hold on Home.</summary>
     public enum CrateSize
     {
         Small,
@@ -19,10 +18,7 @@ namespace NodeWar.Backend
         Skin
     }
 
-    /// <summary>
-    /// One thing a crate gives. Id is a catalog or lobby ID for District, Suit and Skin and is
-    /// empty for currencies; Amount is the currency amount, or 1 for an item.
-    /// </summary>
+    /// <summary>Id identifies items; Amount is currency quantity or one for an item.</summary>
     public readonly struct CrateReward
     {
         public readonly CrateRewardKind Kind;
@@ -37,11 +33,7 @@ namespace NodeWar.Backend
         }
     }
 
-    /// <summary>
-    /// Crates the player has earned but not opened, and progress toward the next one.
-    /// There is no server crate record yet: the only implementation is a local stub, so
-    /// nothing here is authoritative. The server version will roll rewards itself.
-    /// </summary>
+    /// <summary>Local crate inventory has no server authority.</summary>
     public interface ICrateInventory
     {
         int Count(CrateSize size);

@@ -4,25 +4,15 @@ using System.Threading.Tasks;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// Uploads a finished match's log for server-side settlement. The server
-    /// is the referee: this call reports what happened, it does not decide it.
-    /// </summary>
     public interface IMatchReportService
     {
         /// <summary>Reports a match log; may fail (offline, refused, invalid). Display the result, never assume settlement.</summary>
         Task<MatchReportingResult> ReportAsync(string matchId, byte[] log);
     }
 
-    /// <summary>
-    /// Offline stand-in for the backend: validates arguments the way the
-    /// server would refuse them, then hands back a configurable result.
-    /// Records every call for tests. No settlement logic -- that lives on the
-    /// server (MatchReporting in NodeWarCloud).
-    /// </summary>
+    /// <summary>Records uploads and returns a configurable result without settlement.</summary>
     public sealed class LocalMatchReportService : IMatchReportService
     {
-        /// <summary>One recorded call, for tests to inspect.</summary>
         public sealed class Call
         {
             public string MatchId;
@@ -31,7 +21,6 @@ namespace NodeWar.Backend
 
         private readonly List<Call> calls = new List<Call>();
 
-        /// <summary>Calls made so far, in order.</summary>
         public IReadOnlyList<Call> Calls => calls;
 
         /// <summary>Returned by ReportAsync for every call. Defaults to a refused-looking Pending result.</summary>

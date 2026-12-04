@@ -5,7 +5,6 @@ using NodeWar.Progression;
 
 namespace NodeWar.Cloud
 {
-    /// <summary>Catalog ownership and equip rules, with no Cloud Save I/O.</summary>
     public sealed class InventoryRules
     {
         private readonly IReadOnlyList<CatalogItem> catalog;

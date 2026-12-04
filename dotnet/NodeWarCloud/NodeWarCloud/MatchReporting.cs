@@ -7,7 +7,6 @@ using NodeWar.Progression;
 
 namespace NodeWar.Cloud
 {
-
     public sealed class MatchReporting
     {
         private const int RetryLimit = 3;
@@ -28,8 +27,7 @@ namespace NodeWar.Cloud
             this.discipline = discipline;
         }
 
-        // Caps how many refused attempts we keep per player once they have an
-        // accepted report or keep retrying: audit trail only, not decision state.
+        // Refusals are an audit trail, not decision state.
         private const int MaxRefusalsPerPlayer = 3;
 
         public async Task<MatchReportingResult> Report(string matchId, string callerId, byte[] logBytes, long now)
@@ -37,10 +35,6 @@ namespace NodeWar.Cloud
             if (string.IsNullOrWhiteSpace(matchId) || string.IsNullOrWhiteSpace(callerId))
                 return new MatchReportingResult { message = "Match and authenticated caller are required." };
             int conflicts = 0;
-            // Set once this call has added its own report to the in-flight record.
-            // A write conflict discards the record and this flag together, so the
-            // retry re-verifies against fresh state rather than re-reading a report
-            // object that no longer exists in the freshly read record.
             bool haveOwnReport = false;
             while (true)
             {
@@ -106,19 +100,15 @@ namespace NodeWar.Cloud
                 {
                     if (haveOwnReport)
                     {
-                        // This call already added its report on an earlier pass
-                        // through the loop (log copy, agreement or timeout took
-                        // priority first). Report the outcome of that report
-                        // rather than verifying the same bytes again.
+                        // Our report was committed on an earlier pass; don't verify
+                        // the same bytes twice.
                         var mine = record.reports.LastOrDefault(r => r.playerIndex == caller);
                         return new MatchReportingResult { state = record.state,
                             message = mine != null && mine.accepted ? "Awaiting opponent report." : mine?.error };
                     }
 
-                    // Only an ACCEPTED report is authoritative and blocks a retry.
-                    // A refused report never consumes the player's slot: keep it for
-                    // audit (capped) and let a later valid upload from the same
-                    // player still settle the match.
+                    // A refused report never consumes the player's slot: a later valid
+                    // upload can still settle the match.
                     var acceptedPrevious = record.reports.FirstOrDefault(r => r.playerIndex == caller && r.accepted);
                     if (acceptedPrevious != null)
                         return new MatchReportingResult { state = record.state, message = "Awaiting opponent report." };
@@ -188,19 +178,9 @@ namespace NodeWar.Cloud
             return report;
         }
 
-        /// <summary>
-        /// Both players left a started match before it ended: each uploaded a
-        /// log that replays cleanly but stops short. Decided on Core health at
-        /// the earlier of the two end ticks, the last point two honest logs
-        /// still agree on (breaches only ever rise): fewer breaches wins. A tie
-        /// voids. Neither player is struck: both left. The winner is committed
-        /// as forfeitedBy, under the same lock as the report, so the settlement
-        /// that follows is the one every other path finishes.
-        ///
-        /// Before 7.6 the logs are unsigned, so this trusts the shorter one as
-        /// agreements trust two matching ones; it can only be reached when both
-        /// players really did upload unfinished logs.
-        /// </summary>
+        // Both left: breaches at the earlier end tick decide (the last point two honest
+        // logs still agree on; breaches only rise). Fewer wins, a tie voids, nobody is
+        // struck. Logs are unsigned, so this trusts the shorter one.
         private static void DecideIfBothLeft(MatchRecord record, long now)
         {
             if (record.forfeitedBy == 0 || record.forfeitedBy == 1) return;
@@ -228,8 +208,6 @@ namespace NodeWar.Cloud
             record.reports.LastOrDefault(r => r.playerIndex == player && r.unfinished && r.breaches != null &&
                                               r.breaches.Length == 2);
 
-        // Keeps only the last MaxRefusalsPerPlayer refused reports for the given
-        // player. Accepted reports are never trimmed by this.
         private static void TrimRefusals(MatchRecord record, int caller)
         {
             var refusals = record.reports.Where(r => r.playerIndex == caller && !r.accepted).ToList();

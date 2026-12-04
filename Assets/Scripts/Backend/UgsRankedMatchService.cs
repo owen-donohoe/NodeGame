@@ -5,12 +5,6 @@ using Unity.Services.CloudCode;
 
 namespace NodeWar.Backend
 {
-    /// <summary>
-    /// The server calls a found ranked match into play, from the NodeWarCloud
-    /// Cloud Code module (dotnet/NodeWarCloud). MatchRendezvous is the module's
-    /// referee for the join-code exchange and the active-match record; this
-    /// client can only ask it.
-    /// </summary>
     public sealed class UgsRankedMatchService : IRankedMatchService
     {
         public async Task<RendezvousResult> RendezvousAsync(string matchId, string joinCode)

@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 
 namespace NodeWar.Backend
 {
-    /// <summary>Where a finished ranked match's result stands, as the end card shows it.</summary>
     public enum RankedResultPhase
     {
         /// <summary>Asking the server; the logs are still arriving.</summary>
@@ -19,7 +18,6 @@ namespace NodeWar.Backend
         Unavailable
     }
 
-    /// <summary>One state of the end card's rank block: a headline and a line under it.</summary>
     public sealed class RankedResultStatus
     {
         public RankedResultPhase Phase;
@@ -79,16 +77,7 @@ namespace NodeWar.Backend
         private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
     }
 
-    /// <summary>
-    /// Follows one finished ranked match until the server has decided it, for
-    /// the end card (7.4). The first report to arrive leaves a match Pending, so
-    /// the uploader's own ReportMatch answer rarely carries the result; this
-    /// asks GetMatchResult on a cadence instead, whichever side uploaded first.
-    ///
-    /// Holds no Unity time: the caller passes elapsed seconds into
-    /// <see cref="Tick"/>, as PlayPopup does for RankedQueuePresenter. One call
-    /// is in flight at a time, and answers for an older match are dropped.
-    /// </summary>
+    /// <summary>Polls after upload because the first report usually leaves settlement pending.</summary>
     public sealed class RankedResultTracker
     {
         public const double PollIntervalSeconds = 2.0;
@@ -193,7 +182,6 @@ namespace NodeWar.Backend
                     Finish(RankedResultStatus.For(RankedResultPhase.Disputed, result));
                     break;
                 default:
-                    // Open or Pending: the logs are still arriving.
                     break;
             }
         }

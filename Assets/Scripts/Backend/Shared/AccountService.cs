@@ -33,21 +33,13 @@ namespace NodeWar.Backend
         /// <summary>The player closed or cancelled the Unity sign-in.</summary>
         Cancelled,
 
-        /// <summary>
-        /// That Unity account already belongs to another player. The caller
-        /// offers <see cref="IAccountService.SwitchToLinkedAccountAsync"/> or
-        /// cancel. The two players are never merged.
-        /// </summary>
+        /// <summary>The Unity account belongs to another player; switching abandons the guest without merging progress.</summary>
         AlreadyLinkedElsewhere,
 
         Failed
     }
 
-    /// <summary>
-    /// Who the player is. Every method can fail or be refused, and the UI
-    /// shows <see cref="Current"/> after the call rather than assuming the
-    /// outcome.
-    /// </summary>
+    /// <summary>Account operations may refuse or fail; callers display the returned identity.</summary>
     public interface IAccountService
     {
         AccountInfo Current { get; }
@@ -58,39 +50,19 @@ namespace NodeWar.Backend
         /// <summary>Signs in as whoever this device last was (a new guest the first time).</summary>
         Task<AccountInfo> EnsureSignedInAsync();
 
-        /// <summary>
-        /// Guest only: signs in to a Unity Player Account and links it to this
-        /// player, so the current progress follows the account.
-        /// </summary>
+        /// <summary>Links a guest to Unity Player Accounts so current progress follows the account.</summary>
         Task<LinkResult> LinkAsync();
 
-        /// <summary>
-        /// After <see cref="LinkResult.AlreadyLinkedElsewhere"/>: become the
-        /// player that Unity account belongs to. This device's guest progress
-        /// is abandoned.
-        /// </summary>
+        /// <summary>Switches after a link conflict, abandoning the current guest.</summary>
         Task<AccountInfo> SwitchToLinkedAccountAsync();
 
-        /// <summary>
-        /// Signs in with a Unity Player Account from a guest or signed-out
-        /// state. This is how a player gets back to an existing account on a new
-        /// device. From a guest with progress, the UI warns first: that guest is
-        /// abandoned.
-        /// </summary>
+        /// <summary>Signs in to an existing account, abandoning any current guest.</summary>
         Task<LinkResult> SignInWithAccountAsync();
 
-        /// <summary>
-        /// Signs out and forgets this device's cached sign-in, so the next launch
-        /// does not silently come back as the same player.
-        /// </summary>
+        /// <summary>Clears cached credentials so the next launch cannot resume this account.</summary>
         Task SignOutAsync();
     }
 
-    /// <summary>
-    /// Offline stand-in. Starts as a guest; <see cref="SimulateConflict"/> makes
-    /// the next link report the Unity account as already taken, so the conflict
-    /// dialog can be exercised without a second real account.
-    /// </summary>
     public sealed class LocalAccountService : IAccountService
     {
         public const string LocalDisplayName = "LocalPlayer";
@@ -148,11 +120,6 @@ namespace NodeWar.Backend
         }
     }
 
-    /// <summary>
-    /// When to ask a guest to link their account, once: as soon as they have
-    /// progress a reinstall would lose. Not before, when there is nothing to
-    /// protect and the ask is noise.
-    /// </summary>
     public static class LinkPromptPolicy
     {
         public static bool ShouldPrompt(AccountInfo account, PlayerState state, bool alreadyShown)
@@ -162,11 +129,7 @@ namespace NodeWar.Backend
             return HasProgress(state);
         }
 
-        /// <summary>
-        /// A ranked result or an unlock: anything the server would lose with this
-        /// guest. Every new player is granted the era-0 variants and default
-        /// skins, so those are not progress; only something earned beyond them is.
-        /// </summary>
+        /// <summary>Starter variants and default skins do not count as earned progress.</summary>
         public static bool HasProgress(PlayerState state)
         {
             bool played = state.History?.MatchIds != null && state.History.MatchIds.Count > 0;

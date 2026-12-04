@@ -13,9 +13,8 @@ namespace NodeWar.Cloud
         public ushort protocol;
         public ushort sim;
         public int content;
-        // The map this match is on, assigned by the server's allocator from its own
-        // catalog, and the fingerprint of that map's board. Null / 0 in records stored
-        // before maps existed; those stay readable but are never admitted as v3 matches.
+        // Server-assigned. Null / 0 in pre-map records, which stay readable but are
+        // never admitted as sim 3 or later matches.
         public string mapId;
         public int boardHash;
         public MatchPlayerSnapshot[] players;
@@ -42,8 +41,8 @@ namespace NodeWar.Cloud
         // The slot a hold resolved against, or -1. Committed with forfeitedBy
         // under the record's write lock before any player write.
         public int abandonedBy = -1;
-        // Set only by the pending timeout, so retries can distinguish D19
-        // non-reports from other voids without guessing from the report count.
+        // Set only by the pending timeout, so retries can distinguish non-reports
+        // from other voids without guessing from the report count.
         public bool pendingTimeoutVoid;
         // Durable completion guard, set under the record lock only after
         // discipline succeeds (or none is due), before releasing claims.
