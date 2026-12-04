@@ -3,19 +3,7 @@ using NodeWar.Simulation;
 
 namespace NodeWar.View
 {
-    /// <summary>
-    /// The set of <see cref="DistrictVisual"/> assets, and the one place a
-    /// caller turns a <see cref="DistrictType"/> into art.
-    ///
-    /// A table asset rather than a Resources folder scan or an addressable
-    /// lookup by name: nothing in this project loads a sprite by name, and a
-    /// serialised array is both the cheapest way to keep that true and the
-    /// thing an artist can look at to see what is still empty.
-    ///
-    /// Lookup is a linear scan, matching GetStickerSprite in
-    /// DraftScreenController. Fourteen entries, called on a district changing
-    /// rather than per frame.
-    /// </summary>
+    /// <summary>Resolves district art from serialized entries and procedural fallbacks.</summary>
     [CreateAssetMenu(fileName = "DistrictVisualTable", menuName = "NodeWar/District Visual Table")]
     public sealed class DistrictVisualTable : ScriptableObject
     {
@@ -23,11 +11,7 @@ namespace NodeWar.View
                  "Visuals fills this; a duplicate or a null is reported by OnValidate.")]
         [SerializeField] private DistrictVisual[] entries;
 
-        /// <summary>
-        /// The visual for a district, or null when the table has no entry. Null
-        /// is a legitimate answer -- three districts have no art -- so callers
-        /// check rather than assume.
-        /// </summary>
+        /// <summary>Returns null for inactive districts or missing fallback art.</summary>
         public DistrictVisual For(DistrictType district)
         {
             if (!DistrictRoster.IsActive(district)) return null;
@@ -84,11 +68,6 @@ namespace NodeWar.View
         }
 
 #if UNITY_EDITOR
-        /// <summary>
-        /// Two entries claiming the same district makes For() depend on array
-        /// order, which is invisible in the Inspector and silent at runtime.
-        /// Catching it here costs nothing and turns a mystery into a warning.
-        /// </summary>
         private void OnValidate()
         {
             if (entries == null) return;

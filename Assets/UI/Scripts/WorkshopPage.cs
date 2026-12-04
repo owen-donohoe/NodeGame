@@ -89,10 +89,10 @@ namespace NodeWar.Lobby
 #endif
             return state;
         }
-        public WorkshopPage(VisualTreeAsset layout, LoadoutCatalog catalog, LobbyToast toast, LobbyContextMenu menu, LobbySheet sheet = null)
+        internal WorkshopPage(VisualTreeAsset layout, LoadoutCatalog catalog, LobbyToast toast, LobbyContextMenu menu, LobbySheet sheet = null)
             : base(LobbyPageID.Workshop, Build(layout))
         {
-            this.catalog = catalog != null ? catalog : new LoadoutCatalog(null, null);
+            this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.toast = toast; this.menu = menu;
             segDistricts = Root.Q<Button>("workshop-tab-districts");
             segSuits = Root.Q<Button>("workshop-tab-suits");
@@ -246,12 +246,10 @@ namespace NodeWar.Lobby
             return null;
         }
 
-        // ===== PROFILE =====
-
         private void LoadFromProfile()
         {
             CancelReplacement();
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = catalog.Profile;
 
             string preview = loadout.PreviewId;
             loadout = new LoadoutScreenModel(catalog.CurrentLoadout(playerState).ToLoadout(),
@@ -264,7 +262,7 @@ namespace NodeWar.Lobby
         private void SwitchPreset(int index)
         {
             if (!session.IsOpen || inventoryBusy || !ownershipKnown) return;
-            var profile = PlayerProfile.Instance;
+            var profile = catalog.Profile;
             if (profile == null || profile.data.activeLoadoutPreset == index) return;
             CancelReplacement();
             CloseItemPanel();
@@ -282,7 +280,7 @@ namespace NodeWar.Lobby
         private void ConfirmClear()
         {
             if (!session.IsOpen || inventoryBusy || clearConfirmation == null) return;
-            clearPreset = PlayerProfile.Instance != null ? PlayerProfile.Instance.data.activeLoadoutPreset : 0;
+            clearPreset = catalog.Profile != null ? catalog.Profile.data.activeLoadoutPreset : 0;
             clearConfirmation.Title.text = "Clear loadout " + (clearPreset + 1) + "?";
             clearConfirmation.Open();
         }
@@ -291,7 +289,7 @@ namespace NodeWar.Lobby
         private void ClearConfirmed()
         {
             if (!session.IsOpen || inventoryBusy) return;
-            var profile = PlayerProfile.Instance;
+            var profile = catalog.Profile;
             if (profile != null && profile.data.activeLoadoutPreset != clearPreset) { clearConfirmation.Close(); return; }
             clearConfirmation.Close();
             CancelReplacement(); CloseItemPanel();
@@ -306,7 +304,7 @@ namespace NodeWar.Lobby
         private void SaveToProfile()
         {
             if (!ownershipKnown) { LoadoutChanged?.Invoke(); return; }
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = catalog.Profile;
             if (profile != null) profile.SetLoadout(loadout.ToData());
             LoadoutChanged?.Invoke();
         }
@@ -318,7 +316,7 @@ namespace NodeWar.Lobby
             CloseItemPanel();
             activeTab = tab;
             ViewChanged?.Invoke(tab == Tab.Suits);
-            var profile = PlayerProfile.Instance;
+            var profile = catalog.Profile;
             if (profile != null) profile.WorkshopTabIndex = (int)tab;
             Render();
             RestoreScrollAfterLayout(offset);
@@ -343,7 +341,7 @@ namespace NodeWar.Lobby
             Item item = Find(inspectedItem?.IsSuit == true ? suits : districts, loadout.PreviewId);
             Inspect(item);
             RenderCards();
-            var profile = PlayerProfile.Instance;
+            var profile = catalog.Profile;
             int selected = profile != null ? profile.data.activeLoadoutPreset : 0;
             for (int i = 0; i < presets.Length; i++)
             {
@@ -719,8 +717,6 @@ namespace NodeWar.Lobby
             await Task.Delay(Math.Max(2, session.RetrySeconds) * 1000);
             if (IsInventoryActive(visit)) await LoadInventoryAsync(visit);
         }
-
-        // ===== ITEM SHEET =====
 
         public void BindOverlayRouter(LobbyOverlayRouter router, VisualElement shell)
         {

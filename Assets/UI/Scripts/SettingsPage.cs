@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using NodeWar.Backend;
 using UnityEngine;
@@ -33,6 +33,7 @@ namespace NodeWar.Lobby
         private readonly LobbyToast toast;
         private readonly SupportLinks links;
         private readonly bool mobile;
+        private readonly Func<PlayerProfile> profileSource;
 
         private IAccountService account;
 
@@ -54,19 +55,20 @@ namespace NodeWar.Lobby
 
         public event Action Opened;
 
-        public SettingsPage(VisualTreeAsset layout, AccountFlow accountFlow, LobbySheet sheet,
-            LobbyOverlayRouter router, LobbyToast toast, SupportLinks links)
+        internal SettingsPage(VisualTreeAsset layout, AccountFlow accountFlow, LobbySheet sheet,
+            LobbyOverlayRouter router, LobbyToast toast, SupportLinks links, Func<PlayerProfile> profileSource)
         {
+            this.profileSource = profileSource ?? throw new ArgumentNullException(nameof(profileSource));
             this.layout = layout;
-            this.accountFlow = accountFlow;
-            this.sheet = sheet;
-            this.router = router;
+            this.accountFlow = accountFlow ?? throw new ArgumentNullException(nameof(accountFlow));
+            this.sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
+            this.router = router ?? throw new ArgumentNullException(nameof(router));
             this.toast = toast;
             this.links = links ?? new SupportLinks();
 #if UNITY_ANDROID || UNITY_IOS
             mobile = true;
 #endif
-            current = GameSettingsData.Normalized(PlayerProfile.Instance != null ? PlayerProfile.Instance.Settings : GameSettingsData.CreateDefault());
+            current = ReadSettings();
             Root = new VisualElement
             {
                 name = "settings-host",
@@ -106,6 +108,12 @@ namespace NodeWar.Lobby
             RenderAccount();
         }
 
+        private GameSettingsData ReadSettings()
+        {
+            PlayerProfile profile = profileSource();
+            return GameSettingsData.Normalized(profile != null ? profile.Settings : GameSettingsData.CreateDefault());
+        }
+
         private void AddHomeCard(string title, LobbyIconKind icon)
         {
             NavCard card = null;
@@ -116,7 +124,7 @@ namespace NodeWar.Lobby
         public void Open()
         {
             if (IsOpen || !router.Allows("settings")) return;
-            current = GameSettingsData.Normalized(PlayerProfile.Instance != null ? PlayerProfile.Instance.Settings : GameSettingsData.CreateDefault());
+            current = ReadSettings();
             dirty = false;
             account = BackendServices.Account;
             account.Changed += OnAccountChanged;
@@ -163,7 +171,6 @@ namespace NodeWar.Lobby
 
         private delegate void SettingsEdit(ref GameSettingsData settings);
 
-
         private void Set(SettingsEdit edit, bool commit = true)
         {
             var settings = current;
@@ -171,12 +178,11 @@ namespace NodeWar.Lobby
             Edit(_ => settings, commit);
         }
 
-
         private void Commit()
         {
             if (!dirty) return;
             dirty = false;
-            PlayerProfile.Instance?.SetSettings(current);
+            profileSource()?.SetSettings(current);
         }
 
         private void Confirm(string title, string message, Action action, bool typed = false)

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>One retargetable tween. Inline transforms never compete with USS transitions.</summary>
+    // Inline transforms must not compete with USS transitions.
     internal sealed class LobbyElementMotion
     {
         private readonly VisualElement element;

@@ -2,23 +2,17 @@ using NodeWar.Backend;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The ranked rendezvous's view of a <see cref="MatchLauncher"/>. The
-    /// launcher owns the transport, the handshake and their deadlines; this
-    /// only translates, so RankedRendezvous stays free of Unity types and
-    /// testable. The owner keeps pumping <see cref="MatchLauncher.Update"/>.
-    /// </summary>
+    /// <summary>Adapts the launcher to ranked rendezvous while its owner pumps Update.</summary>
     public sealed class MatchLauncherConnection : IRankedConnection
     {
-        // D8: the host waits 22 s for the guest; the handshake gets 15 s.
         private const float WaitForOpponentSeconds = 22f;
         private const float HandshakeSeconds = 15f;
 
         private readonly MatchLauncher launcher;
 
-        public MatchLauncherConnection(MatchLauncher launcher, bool rated = true)
+        internal MatchLauncherConnection(MatchLauncher launcher, bool rated = true)
         {
-            this.launcher = launcher;
+            this.launcher = launcher ?? throw new System.ArgumentNullException(nameof(launcher));
             launcher.RatedMatch = rated;
         }
 

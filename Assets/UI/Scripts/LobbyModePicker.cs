@@ -156,7 +156,6 @@ namespace NodeWar.Lobby
         private float FrameWidth(int group) =>
             LobbyModeLayout.GroupWidth(LobbyModeCategories.ModesIn(LobbyModeCategories.All[group]).Length, columnWidth, Gap) + GroupFrame;
 
-        /// <summary>The scroll offset that puts a group's centre at the viewport centre.</summary>
         private float CentredOffset(int group)
         {
             float padLeft = Mathf.Max(16, (viewportWidth - FrameWidth(0)) / 2f);

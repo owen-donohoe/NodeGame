@@ -3,16 +3,7 @@ using NodeWar.Settings;
 
 namespace NodeWar.Core
 {
-    /// <summary>
-    /// Caps the frame rate so an uncapped build does not run the GPU flat out.
-    /// The rate is a player setting (GameSettingsData.frameCap); both settings
-    /// surfaces call <see cref="Apply"/> when it changes and when they load.
-    /// Until a profile has been read the build runs at the default.
-    ///
-    /// Application.targetFrameRate only applies while QualitySettings.vSyncCount
-    /// is 0, which it is on both quality levels; if vSync is ever switched on,
-    /// the display rate takes over and the setting is ignored.
-    /// </summary>
+    /// <summary>Applies frame caps; Unity vSync must be disabled for them to take effect.</summary>
     public static class FrameRateCap
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

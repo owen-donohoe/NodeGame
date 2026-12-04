@@ -3,7 +3,6 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>The single lobby close control for centered panels and bottom sheets.</summary>
     internal static class LobbyCloseButton
     {
         public static Button Create(Action close)

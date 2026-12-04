@@ -118,10 +118,7 @@ namespace NodeWar.Lobby
             timer = null;
         }
 
-        /// <summary>
-        /// GestureThresholds speaks screen pixels; pointer positions here are
-        /// panel units, which the lobby's panel scales to a 390-wide screen.
-        /// </summary>
+        // Gesture thresholds use screen pixels; Toolkit pointer positions use scaled panel units.
         private float SlopInPanelUnits()
         {
             float panelWidth = target.panel != null ? target.panel.visualTree.layout.width : 0f;

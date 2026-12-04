@@ -4,21 +4,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The default, deliberately plain <see cref="IRankedQueueView"/>: a status
-    /// line, an elapsed timer, and up to two buttons. Built in code rather than
-    /// its own UXML because there is nothing here worth hand-laying-out yet.
-    ///
-    /// This is one implementation of the interface, not the interface itself.
-    /// A redesign swaps the single place PlayPopup constructs this class for
-    /// another IRankedQueueView - RankedQueuePresenter and IRankedQueueService
-    /// never change.
-    ///
-    /// The secondary button (Cancel / Back) always raises CancelRequested; the
-    /// presenter treats it as "stop" while an attempt runs, and PlayPopup as
-    /// "back to the mode list" once it has ended. The primary button is the
-    /// bot offer while searching, and Forfeit on the forfeit prompt.
-    /// </summary>
+    /// <summary>Presents queue status and bot or forfeit actions through IRankedQueueView.</summary>
     public sealed class RankedQueueViewElement : VisualElement, IRankedQueueView
     {
         private readonly Label statusLabel;

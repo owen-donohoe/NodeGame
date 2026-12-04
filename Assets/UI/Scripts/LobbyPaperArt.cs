@@ -4,10 +4,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The deterministic generated paper art (tinted building per district, tinted villager per
-    /// suit) as UI backgrounds. Each texture is rasterised once for the app's lifetime.
-    /// </summary>
+    /// <summary>Caches generated item art for the application lifetime.</summary>
     public static class LobbyPaperArt
     {
         private const int Size = 192;

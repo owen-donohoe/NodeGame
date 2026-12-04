@@ -5,19 +5,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The battle sheet: pick a mode, then start, host or join.
-    ///
-    /// Looks like the prototype's "Find a match" sheet. Behaviour is the same as
-    /// before the reskin: local modes (Bot, Testing) are handed to LobbyManager
-    /// so there is one definition of starting a local match, and networked play
-    /// goes through MatchLauncher, which owns the handshake.
-    ///
-    /// Local network play is kept, against the prototype, which is relay-only.
-    /// NetworkManager has a working DirectUDP transport and the shipped
-    /// NetworkingModal already offers it; what does not exist is LAN
-    /// *discovery*. Removing a working feature is not a reskin.
-    /// </summary>
+    /// <summary>Battle sheet for local launches, ranked queues and private connections.</summary>
     public class PlayPopup
     {
         private enum View
@@ -83,10 +71,10 @@ namespace NodeWar.Lobby
         public event System.Action<string> PrivateJoinRequested;
         private bool internalEntry;
 
-        public PlayPopup(VisualTreeAsset layout, LobbyManager lobbyManager, LobbyToast toast, LobbySheet sheet,
+        internal PlayPopup(VisualTreeAsset layout, LobbyManager lobbyManager, LobbyToast toast, LobbySheet sheet,
                          LoadoutCatalog catalog)
         {
-            this.catalog = catalog != null ? catalog : new LoadoutCatalog(null, null);
+            this.catalog = catalog ?? throw new System.ArgumentNullException(nameof(catalog));
             this.lobbyManager = lobbyManager;
             this.toast = toast;
             this.sheet = sheet;
@@ -137,10 +125,9 @@ namespace NodeWar.Lobby
             retryWrap = Root.Q<VisualElement>("play-retry-wrap");
             cancelButton = Root.Q<Button>("play-cancel");
 
-            Wire();
-
-            launcher = new MatchLauncher(this.catalog);
+            launcher = new MatchLauncher(this.catalog, NodeWar.UI.SceneTransition.Load);
             launcher.Changed += RefreshStatus;
+            Wire();
 
             // Whatever closes the sheet - scrim, handle or Cancel - a connection
             // attempt must not outlive it, or the next attempt binds a second
@@ -191,12 +178,8 @@ namespace NodeWar.Lobby
             if (toast != null) toast.Show(message);
         }
 
-        // ===== VISIBILITY =====
-
         public void Show()
         {
-            // Ranked is the default play (D14). Private modes stay one tap away
-            // until the Social tab takes them over.
             Show(GameMode.Locked);
         }
 
@@ -257,8 +240,6 @@ namespace NodeWar.Lobby
             if (element != null) element.EnableInClassList("lb-view--hidden", !visible);
         }
 
-        // ===== MODES =====
-
         private void SetMode(GameMode value)
         {
             mode = value;
@@ -290,12 +271,6 @@ namespace NodeWar.Lobby
             if (button != null) button.EnableInClassList("lb-seg__btn--on", on);
         }
 
-        /// <summary>
-        /// The loadout counts and the note under the mode row. Testing has no
-        /// draft, so it shows no loadout. A side that is short - a slot empty
-        /// although the player owns enough to fill it - is orange, the same rule
-        /// and colour as Home's loadout preview.
-        /// </summary>
         private void RefreshNote()
         {
             bool testing = mode == GameMode.Testing;
@@ -375,13 +350,11 @@ namespace NodeWar.Lobby
             _ = rankedPresenter.StartAsync(NowSeconds());
         }
 
-        /// <summary>Bot offer accepted: the ticket is already cancelled. Unranked by construction.</summary>
         private void OnRankedBotAccepted()
         {
             BotRequested?.Invoke();
         }
 
-        /// <summary>The view's Cancel/Back. While an attempt runs the presenter handles it.</summary>
         private void OnRankedBack()
         {
             if (rankedPresenter != null && rankedPresenter.IsActive) return;
@@ -435,8 +408,6 @@ namespace NodeWar.Lobby
             RefreshNote();
         }
 
-        // ===== CONNECT =====
-
         private void OnHost()
         {
             if (useLan) launcher.HostLan(); else launcher.HostRelay();
@@ -476,8 +447,6 @@ namespace NodeWar.Lobby
             launcher.Cancel();
             ShowView(View.Find);
         }
-
-        // ===== STATUS =====
 
         public void Update()
         {

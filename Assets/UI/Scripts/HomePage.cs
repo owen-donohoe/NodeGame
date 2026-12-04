@@ -26,15 +26,15 @@ namespace NodeWar.Lobby
         public event Action InviteTeammateRequested;
         public event Action<CrateSize> CrateRequested;
 
-        public HomePage(VisualTreeAsset layout, LobbyToast toast, LobbyContextMenu menu, LoadoutCatalog catalog,
+        internal HomePage(VisualTreeAsset layout, LobbyToast toast, LobbyContextMenu menu, LoadoutCatalog catalog,
             AccountFlow accountFlow, Func<bool> canPrompt, ICrateInventory crates = null)
             : base(LobbyPageID.Home, Build(layout))
         {
             this.toast = toast;
             loadoutToast = new LobbyToast(Root.Q<Label>("home-toast"), 2500);
-            this.catalog = catalog ?? new LoadoutCatalog(null, null);
+            this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.crates = crates;
-            accountLinkPrompt = new AccountLinkPrompt(accountFlow, canPrompt, Say);
+            accountLinkPrompt = new AccountLinkPrompt(accountFlow, canPrompt, Say, () => this.catalog.Profile);
             smallCount = Root.Q<Label>("home-crate-small-count");
             mediumCount = Root.Q<Label>("home-crate-medium-count");
             progressFill = Root.Q<VisualElement>("home-boxmeter-fill");
@@ -55,7 +55,7 @@ namespace NodeWar.Lobby
                 PlayRequested?.Invoke();
             });
             Root.RegisterCallback<DetachFromPanelEvent>(_ => OnHide());
-            SetMode(LobbyModeSelection.FromProfile(PlayerProfile.Instance != null ? PlayerProfile.Instance.data : default));
+            SetMode(LobbyModeSelection.FromProfile(this.catalog.Profile != null ? this.catalog.Profile.data : default));
         }
 
         private static VisualElement Build(VisualTreeAsset fallback)

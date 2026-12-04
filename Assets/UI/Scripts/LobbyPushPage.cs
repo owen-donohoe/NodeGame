@@ -2,14 +2,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// A full-screen page that slides in from the right over the whole lobby,
-    /// chrome included: Settings and Match history. Its own idea, not a tab -
-    /// the page track underneath does not move.
-    ///
-    /// The subclass supplies a layout with a back button named "push-back";
-    /// this class owns opening, closing and the safe area.
-    /// </summary>
+    /// <summary>Fullscreen overlay with safe-area handling and a required push-back button.</summary>
     public abstract class LobbyPushPage
     {
         private readonly SafeAreaBinder safeArea;

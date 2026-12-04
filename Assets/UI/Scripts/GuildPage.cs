@@ -237,7 +237,6 @@ namespace NodeWar.Lobby
             float offset = searched ? 0 : Mathf.Max(0, visitor.layout.height * 0.38f - 50 - 16);
             if (float.IsNaN(offset)) return;
             StopMotion(ref searchMotion);
-            // TODO: use LobbyMotion when the shared lobby motion class lands.
             if (animate) searchMotion = anchor.experimental.animation.Start(new StyleValues { top = offset }, 280).Ease(Easing.OutCubic).KeepAlive();
             else anchor.style.top = offset;
         }

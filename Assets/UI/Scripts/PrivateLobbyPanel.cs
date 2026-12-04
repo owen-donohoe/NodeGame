@@ -11,6 +11,7 @@ namespace NodeWar.Lobby
     {
         private readonly MkPanel panel = new MkPanel { name = "private-lobby" };
         private readonly MatchLauncher launcher;
+        private readonly LoadoutCatalog catalog;
         private readonly LobbyContextMenu menu;
         private readonly LobbyToast toast;
         private readonly Action<string> openPlayer, invite;
@@ -23,11 +24,12 @@ namespace NodeWar.Lobby
         private bool disposed;
         public VisualElement Root => panel;
 
-        public PrivateLobbyPanel(VisualElement shell, LobbyOverlayRouter router, LoadoutCatalog catalog,
+        internal PrivateLobbyPanel(VisualElement shell, LobbyOverlayRouter router, LoadoutCatalog catalog,
             LobbyContextMenu menu, LobbyToast toast, Action<string> openPlayer, Action<string> invite)
         {
+            this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.menu = menu; this.toast = toast; this.openPlayer = openPlayer; this.invite = invite;
-            launcher = new MatchLauncher(catalog);
+            launcher = new MatchLauncher(catalog, NodeWar.UI.SceneTransition.Load);
             launcher.Changed += Refresh;
             panel.AddToClassList("private-lobby-host");
             var styleSheet = Resources.Load<StyleSheet>("Lobby/PrivateLobby");
@@ -77,7 +79,7 @@ namespace NodeWar.Lobby
             localId = BackendServices.Account.Current?.PlayerId ?? "local-host";
         }
         private string LocalName() => HandleDisplay.Display(BackendServices.LastKnownState?.Profile,
-            PlayerProfile.Instance != null ? PlayerProfile.Instance.Username : "Player");
+            catalog.Profile != null ? catalog.Profile.Username : "Player");
 
         // Entry point shared with the game-mode page.
         public void Open(LobbyModeSelection selection)

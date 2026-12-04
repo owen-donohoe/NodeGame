@@ -146,7 +146,6 @@ namespace NodeWar.Lobby
             if (accepted && isActive()) action();
         }
 
-        /// <summary>The shared sheet owns dismissal, including its scrim and handle.</summary>
         private async Task<bool> ConfirmAsync(string name, string title, string confirm,
             string subtitle = null, string cancelText = "Cancel", Action onShown = null,
             string message = null, bool requireDelete = false)

@@ -4,11 +4,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The one binary control: a 48x28 track with a 20 px knob that springs between the two inner
-    /// edges. It takes no taps itself; the row that carries it calls <see cref="Flip"/>. The tick
-    /// runs only while the spring is moving.
-    /// </summary>
+    /// <summary>Animated binary indicator; its containing row handles taps.</summary>
     [UxmlElement]
     public sealed partial class LobbyToggle : VisualElement
     {

@@ -9,7 +9,7 @@ namespace NodeWar.View
     }
     public static class DistrictFallback
     {
-        /// <summary>Exact art wins, then the D07 historical keys, then the generic node.</summary>
+        /// <summary>Exact art wins, then compatible district art; None requests the generic node.</summary>
         public static DistrictType ResolveArt(DistrictType type,System.Func<DistrictType,bool> available)
         {
             if(available(type)) return type;

@@ -1,19 +1,6 @@
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// The prototype's shape language for Workshop cards: every district is
-    /// round (produces), square (holds) or triangle (strikes), and every suit is
-    /// combat. The family picks the card's art colour and the note under its
-    /// name.
-    ///
-    /// No definition asset carries a family yet, so this is a table keyed by
-    /// item ID, following the prototype's assignments where the names match.
-    /// TODO(data): move the family onto DistrictDefinition when the district data is
-    /// next revised; this class then reads the field and the table goes.
-    ///
-    /// No UnityEngine reference, like LoadoutEditor and ItemTint, so the test
-    /// project can link it.
-    /// </summary>
+    /// <summary>Maps item IDs to card shape families; unknown districts use the neutral square family.</summary>
     public static class ItemFamily
     {
         public enum Family
@@ -28,10 +15,6 @@ namespace NodeWar.Lobby
         private static readonly string[] SquareDistricts = { "node_pier", "node_fortress" };
         private static readonly string[] TriangleDistricts = { "node_barracks" };
 
-        /// <summary>
-        /// A district's family. An ID the table does not know is Square, the
-        /// neutral middle, rather than an exception on a new asset.
-        /// </summary>
         public static Family ForDistrict(string districtID)
         {
             if (Contains(RoundDistricts, districtID)) return Family.Round;
@@ -40,7 +23,7 @@ namespace NodeWar.Lobby
             return Family.Square;
         }
 
-        /// <summary>The note under a district card's name, from the prototype.</summary>
+        /// <summary>The note under a district card's name.</summary>
         public static string NoteFor(Family family)
         {
             switch (family)
@@ -64,7 +47,7 @@ namespace NodeWar.Lobby
             }
         }
 
-        /// <summary>Card order within a grid: round, square, triangle, as the prototype lists them.</summary>
+        /// <summary>Card order within a grid: round, square, triangle.</summary>
         public static int SortKey(Family family)
         {
             switch (family)

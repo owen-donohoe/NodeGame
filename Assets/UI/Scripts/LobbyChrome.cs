@@ -3,9 +3,7 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Persistent currency purses and player header, outside the page track.
-    /// </summary>
+    /// <summary>Persistent currency purses and player header outside the page track.</summary>
     public class LobbyChrome
     {
         private const string Dash = "—";
@@ -21,19 +19,22 @@ namespace NodeWar.Lobby
         private readonly Label arenaText;
         private readonly Label coinValue;
         private readonly Label premiumValue;
+        private readonly System.Func<PlayerProfile> profileSource;
 
         /// <summary>Raised when the player name is pressed.</summary>
         public event System.Action ProfileRequested;
 
-        /// <summary>Raised when the burger is pressed; name retained for shell callers.</summary>
+        /// <summary>Raised when the burger is pressed.</summary>
         public event System.Action SettingsRequested;
 
-        /// <summary>Raised when the bell is pressed; name retained for shell callers.</summary>
+        /// <summary>Raised when the bell is pressed.</summary>
         public event System.Action HistoryRequested;
         public event System.Action<string> CurrencyRequested;
 
-        public LobbyChrome(VisualElement root, LobbyToast toast, BadgeBoard badges = null)
+        internal LobbyChrome(VisualElement root, LobbyToast toast, System.Func<PlayerProfile> profileSource, BadgeBoard badges = null)
         {
+            if (root == null) throw new System.ArgumentNullException(nameof(root));
+            this.profileSource = profileSource ?? throw new System.ArgumentNullException(nameof(profileSource));
             nameText = root.Q<Label>("name-text");
             if (nameText != null)
             {
@@ -72,7 +73,6 @@ namespace NodeWar.Lobby
             Bind(root, "purse-leaf", () => CurrencyRequested?.Invoke("nodewar://shop/laurels"));
             root.Q<Button>("history")?.Add(new LobbyBadgeDot(badges, "bell"));
 
-
             Bind(root, "gear", () => { if (SettingsRequested != null) SettingsRequested(); });
             Bind(root, "history", () => { if (HistoryRequested != null) HistoryRequested(); });
 
@@ -104,7 +104,7 @@ namespace NodeWar.Lobby
 
         public void Refresh()
         {
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = profileSource();
 
             if (nameText != null)
                 TrackedText.SetText(nameText, HandleDisplay.Constrained(HandleDisplay.Display(BackendServices.LastKnownState?.Profile,

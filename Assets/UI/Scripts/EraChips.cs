@@ -59,7 +59,6 @@ namespace NodeWar.Lobby
             return result;
         }
 
-        /// <summary>Suits follow SuitTree, as the server does; districts keep the era rule.</summary>
         private static bool IsUsable(string baseId, string id, int era, int arena) =>
             SuitTree.IsTreeSuit(baseId) ? SuitTree.IsAvailable(id, arena) : era <= arena;
 
