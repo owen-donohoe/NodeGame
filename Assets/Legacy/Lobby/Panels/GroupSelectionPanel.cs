@@ -45,14 +45,12 @@ namespace NodeWar.Lobby
         [Header("Tab Colors")]
         [SerializeField] private Color tabActiveColor = new Color(0.25f, 0.35f, 0.55f, 1f);
         [SerializeField] private Color tabInactiveColor = new Color(0.14f, 0.14f, 0.19f, 1f);
-
-        // Runtime state
         private SelectionTab activeTab = SelectionTab.Suits;
         private float savedSuitScrollPos = 1f;
         private float savedNodeScrollPos = 1f;
 
-        private List<SelectableItemDisplay> suitItems = new List<SelectableItemDisplay>();
-        private List<SelectableItemDisplay> nodeItems = new List<SelectableItemDisplay>();
+        private readonly List<SelectableItemDisplay> suitItems = new List<SelectableItemDisplay>();
+        private readonly List<SelectableItemDisplay> nodeItems = new List<SelectableItemDisplay>();
         private bool listsBuilt = false;
 
         private void Awake()
@@ -87,30 +85,19 @@ namespace NodeWar.Lobby
             SaveToProfile();
         }
 
-        // ===== TAB SWITCHING =====
-
         private void SwitchTab(SelectionTab tab)
         {
-            // Save current scroll position before switching
             if (activeTab == SelectionTab.Suits)
                 savedSuitScrollPos = itemScrollRect.verticalNormalizedPosition;
             else
                 savedNodeScrollPos = itemScrollRect.verticalNormalizedPosition;
 
             activeTab = tab;
-
-            // Deselect all items (collapse any open USE buttons)
             DeselectAll(suitItems);
             DeselectAll(nodeItems);
-
-            // Update tab button visuals
             suitsTabImage.color = (tab == SelectionTab.Suits) ? tabActiveColor : tabInactiveColor;
             nodesTabImage.color = (tab == SelectionTab.Nodes) ? tabActiveColor : tabInactiveColor;
-
-            // Show/hide items based on active tab + equipped state
             RefreshListVisibility();
-
-            // Restore scroll position for this tab
             // Must wait one frame for layout to rebuild after visibility changes
             StartCoroutine(RestoreScrollNextFrame());
         }
@@ -125,13 +112,9 @@ namespace NodeWar.Lobby
                 itemScrollRect.verticalNormalizedPosition = savedNodeScrollPos;
         }
 
-        // ===== BUILDING ITEMS =====
-
         private void BuildAllItems()
         {
             var state = NodeWar.Backend.BackendServices.LastKnownState;
-
-            // Build suit items
             for (int i = 0; i < allSuits.Length; i++)
             {
                 SuitDefinition def = allSuits[i];
@@ -146,8 +129,6 @@ namespace NodeWar.Lobby
 
                 suitItems.Add(display);
             }
-
-            // Build node items
             for (int i = 0; i < allDistricts.Length; i++)
             {
                 DistrictDefinition def = allDistricts[i]; 
@@ -164,7 +145,7 @@ namespace NodeWar.Lobby
             }
         }
 
-        private void DeselectAllExcept(List<SelectableItemDisplay> items, SelectableItemDisplay except)
+        private static void DeselectAllExcept(List<SelectableItemDisplay> items, SelectableItemDisplay except)
         {
             for (int i = 0; i < items.Count; i++)
             {
@@ -172,8 +153,6 @@ namespace NodeWar.Lobby
                     items[i].Deselect();
             }
         }
-
-        // ===== EQUIP / UNEQUIP =====
 
         private void OnSuitUseClicked(string suitID)
         {
@@ -223,8 +202,6 @@ namespace NodeWar.Lobby
             slot.SetItem(def.districtID, def.displayName, def.icon);
         }
 
-        // ===== VISIBILITY =====
-
         private void RefreshListVisibility()
         {
             string suitEquipped0 = suitSlot0.EquippedID;
@@ -251,17 +228,15 @@ namespace NodeWar.Lobby
             }
         }
 
-        private void DeselectAll(List<SelectableItemDisplay> items)
+        private static void DeselectAll(List<SelectableItemDisplay> items)
         {
             for (int i = 0; i < items.Count; i++)
                 items[i].Deselect();
         }
 
-        // ===== PERSISTENCE =====
-
         private void LoadFromProfile()
         {
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = Profile;
             if (profile == null) return;
 
             LoadoutData loadout = LoadoutData.Normalized(profile.Loadout);
@@ -289,7 +264,7 @@ namespace NodeWar.Lobby
 
         private void SaveToProfile()
         {
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = Profile;
             if (profile == null) return;
 
             GroupSlotDisplay[] suitSlots = SuitSlots;
@@ -312,11 +287,6 @@ namespace NodeWar.Lobby
             profile.SetLoadout(loadout);
         }
 
-        /// <summary>
-        /// The serialized slot fields as an array. The displays stay individual
-        /// [SerializeField]s because they are wired in the scene one by one;
-        /// this is just the indexed view the loadout code wants.
-        /// </summary>
         private GroupSlotDisplay[] SuitSlots
         {
             get { return new GroupSlotDisplay[] { suitSlot0, suitSlot1, suitSlot2 }; }
@@ -326,8 +296,6 @@ namespace NodeWar.Lobby
         {
             get { return new GroupSlotDisplay[] { nodeSlot0, nodeSlot1 }; }
         }
-
-        // ===== LOOKUP =====
 
         private SuitDefinition FindSuit(string suitID)
         {

@@ -4,12 +4,6 @@ using TMPro;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Single item row in the scrollable list.
-    /// Shows icon + name. Click to select (expands USE button).
-    /// USE button equips the item.
-    /// Locked items are non-interactable.
-    /// </summary>
     public class SelectableItemDisplay : MonoBehaviour
     {
         [Header("References")]
@@ -26,21 +20,8 @@ namespace NodeWar.Lobby
         private bool isSelected;
         private System.Action<string> onUse;
 
-        // While selected, the Use button is re-parented into a shared overlay
-        // object that sits last under the same layout content as the rows.
-        //
-        // A nested Canvas with overrideSorting was tried first and cannot work
-        // here: both Mask and RectMask2D cancel clipping for content under an
-        // overrideSorting canvas (Mask via FindRootSortOverrideCanvas cutting
-        // the stencil-depth walk short, RectMask2D via GetRectMaskForClippable
-        // nulling the mask when it finds an overrideSorting canvas the mask is
-        // not a descendant of). The button escaped the scroll viewport entirely.
-        //
-        // The overlay is a plain RectTransform -- no canvas, no sorting
-        // override -- so clipping behaves normally, and being the last sibling
-        // is what puts it above the other rows. LayoutElement.ignoreLayout
-        // keeps the layout group from positioning it and keeps ContentSizeFitter
-        // from counting it.
+        // A plain last-sibling overlay keeps Use above rows while preserving Mask/RectMask2D clipping.
+        // overrideSorting canvases bypass those masks; ignoreLayout keeps the overlay out of row layout.
         private const string UseButtonOverlayName = "__UseButtonOverlay";
 
         private RectTransform useButtonRect;
@@ -73,8 +54,6 @@ namespace NodeWar.Lobby
             CacheUseButtonHome();
         }
 
-        // Records where the Use button lives inside this row, before it is ever
-        // moved, so RestoreUseButton can put it back exactly.
         private void CacheUseButtonHome()
         {
             if (useButtonContainer == null) return;
@@ -93,9 +72,7 @@ namespace NodeWar.Lobby
             useButtonHomeLocalRot = useButtonRect.localRotation;
         }
 
-        // Finds (or creates) the overlay shared by every row under this row's
-        // layout parent. Not owned by any single row, so it survives rows being
-        // rebuilt and is simply re-found by whichever row needs it next.
+        // The shared overlay must survive individual rows being rebuilt.
         private RectTransform GetOrCreateUseButtonOverlay()
         {
             Transform content = transform.parent;

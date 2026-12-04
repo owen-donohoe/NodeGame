@@ -5,11 +5,6 @@ using TMPro;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// 2x2 grid of mode selection buttons.
-    /// Clicking a valid mode selects it, highlights it, and returns to Homepage.
-    /// Locked mode is non-interactable.
-    /// </summary>
     public class GameModePanel : LobbyPanel
     {
         [Header("Mode Buttons")]
@@ -37,8 +32,6 @@ namespace NodeWar.Lobby
             oneVsOneButton.onClick.AddListener(() => SelectMode(GameMode.OneVsOne));
             botButton.onClick.AddListener(() => SelectMode(GameMode.Bot));
             testingButton.onClick.AddListener(() => SelectMode(GameMode.Testing));
-
-            // Locked button does nothing
             lockedButton.interactable = false;
             lockedImage.color = lockedColor;
 
@@ -55,8 +48,6 @@ namespace NodeWar.Lobby
         {
             lobbyManager.SetGameMode(mode);
             RefreshHighlight();
-
-            // Auto-return to homepage after selection
             lobbyManager.ShowPanel(PanelType.Homepage);
         }
 
@@ -67,7 +58,6 @@ namespace NodeWar.Lobby
             oneVsOneImage.color = (current == GameMode.OneVsOne) ? selectedColor : normalColor;
             botImage.color = (current == GameMode.Bot) ? selectedColor : normalColor;
             testingImage.color = (current == GameMode.Testing) ? selectedColor : normalColor;
-            // locked stays locked color always
         }
 
         private void OnBackClicked()

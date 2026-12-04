@@ -30,11 +30,10 @@ namespace NodeWar.Lobby
                 inputField.onValueChanged.AddListener(OnInputChanged);
         }
 
-        public void Open(System.Action<string> completionCallback)
+        public void Open(PlayerProfile profile, System.Action<string> completionCallback)
         {
             onComplete = completionCallback;
 
-            PlayerProfile profile = PlayerProfile.Instance;
             if (profile != null)
                 inputField.text = profile.Username;
 

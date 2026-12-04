@@ -4,13 +4,6 @@ using TMPro;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// Profile panel layout:
-    ///   Top-left: Username + rename button
-    ///   Below username (left): 2 columns x 3 rows of stat boxes
-    ///   Right side: Vertical scrollable trophy bar (200px height)
-    ///   Bottom-left: Back button
-    /// </summary>
     public class ProfilePanel : LobbyPanel
     {
         [Header("Username (top-left)")]
@@ -46,14 +39,12 @@ namespace NodeWar.Lobby
                 renameButton.onClick.AddListener(OnRenameClicked);
             if (backButton != null)
                 backButton.onClick.AddListener(OnBackClicked);
-
-            // Set stat labels (static)
-            SetStatLabel(stat0Label, "Matches:");
-            SetStatLabel(stat1Label, "Wins:");
-            SetStatLabel(stat2Label, "Losses:");
-            SetStatLabel(stat3Label, "Win Rate:");
-            SetStatLabel(stat4Label, "Streak:");
-            SetStatLabel(stat5Label, "Best:");
+            SetStatText(stat0Label, "Matches:");
+            SetStatText(stat1Label, "Wins:");
+            SetStatText(stat2Label, "Losses:");
+            SetStatText(stat3Label, "Win Rate:");
+            SetStatText(stat4Label, "Streak:");
+            SetStatText(stat5Label, "Best:");
         }
 
         public override void OnShow()
@@ -63,43 +54,34 @@ namespace NodeWar.Lobby
 
         private void RefreshAll()
         {
-            PlayerProfile profile = PlayerProfile.Instance;
+            PlayerProfile profile = Profile;
             if (profile == null) return;
 
-            // Username
             usernameText.text = profile.Username;
 
-            // Trophy bar
             trophyBarDisplay.Setup(profile.Trophies);
-
-            // Stats (placeholder values for now)
-            SetStatValue(stat0Value, "--");
-            SetStatValue(stat1Value, "--");
-            SetStatValue(stat2Value, "--");
-            SetStatValue(stat3Value, "--");
-            SetStatValue(stat4Value, "--");
-            SetStatValue(stat5Value, "--");
+            SetStatText(stat0Value, "--");
+            SetStatText(stat1Value, "--");
+            SetStatText(stat2Value, "--");
+            SetStatText(stat3Value, "--");
+            SetStatText(stat4Value, "--");
+            SetStatText(stat5Value, "--");
         }
 
-        private void SetStatLabel(TextMeshProUGUI text, string label)
+        private static void SetStatText(TextMeshProUGUI text, string label)
         {
             if (text != null) text.text = label;
-        }
-
-        private void SetStatValue(TextMeshProUGUI text, string value)
-        {
-            if (text != null) text.text = value;
         }
 
         private void OnRenameClicked()
         {
             if (renameModal != null)
-                renameModal.Open(OnRenameComplete);
+                renameModal.Open(Profile, OnRenameComplete);
         }
 
         private void OnRenameComplete(string newName)
         {
-            PlayerProfile.Instance.SetUsername(newName);
+            Profile.SetUsername(newName);
             RefreshAll();
         }
 
