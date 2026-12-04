@@ -96,7 +96,7 @@ namespace NodeWar.Backend
             };
         }
 
-        public static PlayerCard CardFor(string playerId) => LocalSocialService.Sample(playerId) ??
+        private static PlayerCard CardFor(string playerId) => LocalSocialService.Sample(playerId) ??
             new PlayerCard { PlayerId = playerId, Name = playerId ?? "Unknown player", Tag = "", Presence = PlayerPresence.Offline };
 
         private static string[] Copy(string[] values) => values == null ? Array.Empty<string>() : (string[])values.Clone();
