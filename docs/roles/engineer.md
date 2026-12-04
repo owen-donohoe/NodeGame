@@ -12,7 +12,6 @@ limit can stop you at any moment.
 1. Read the brief to the end. It names your owned paths, the frozen contracts you
    code against, what you deliver and how to verify it.
 2. Load context: `powershell -File scripts/context.ps1 -Systems <cards in the brief>`.
-   If the work is part of the restructure, also read `docs/restructure.md`.
 3. Open only files the brief and cards point at. Where a card and the code
    disagree, the code is right; say so in your report.
 

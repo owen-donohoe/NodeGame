@@ -16,7 +16,6 @@ they stay short and only if they say what is true now.
 | `CLAUDE.md` / `AGENTS.md` | What every agent needs every turn | 900 / 900 |
 | `docs/README.md` | The router: one line per doc and card | 600 |
 | `docs/map.md` | Every module, its assembly and allowed references; the flows; versions and boundaries; top pressure points | 1,500 |
-| `docs/restructure.md` | Restructure in progress: frozen contracts, stream ownership, escalation | 2,200 |
 | `docs/systems/<module>.md` | One module: purpose, owned paths, inputs, outputs, files, invariants, status, pressure points, tests | 700 |
 | `docs/contracts/determinism.md` | The simulation contract | 2,600 |
 | `docs/game.md` | What the game is, as a player meets it | 2,000 |

@@ -10,12 +10,12 @@ plus the cards of the modules it touches. Report each section as PASS, FAIL or N
 For each FAIL, give the file, the problem and a one-line fix.
 
 ## 1. Ownership and boundaries
-- Every changed path is owned by this branch (`docs/restructure.md` while the
-  restructure runs). The only allowed exception is `dotnet/*.csproj` link lines
-  for moved files.
+- Every changed path is inside the brief's owned paths. The only allowed exception
+  is `dotnet/*.csproj` link lines for moved files.
 - Every `using` and asmdef reference is allowed by **Allowed references** in
   `docs/map.md`. Look for code that dodges an asmdef through Assembly-CSharp.
-- Every frozen contract in `docs/restructure.md` is unchanged.
+- Every interface a neighbour card lists as an Input or Output is unchanged, unless
+  the brief changes it.
 - Presentation (`Game/View`, `Game/UI`, `Assets/UI`, `Assets/Legacy`) never writes
   `SimulationState` and never calls `CommandProcessor` or `GameSimulation`. UI
   prices and eligibility call the simulation's own read-only helpers rather than

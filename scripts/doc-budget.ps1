@@ -36,7 +36,6 @@ $Budgets = [ordered]@{
     'docs/game.md'                 = 2000
     'docs/contracts/determinism.md'= 2600
     'docs/roles/engineer.md'       = 700
-    'docs/restructure.md'          = 2200
 }
 $Headings = @('Purpose', 'Owns', 'Inputs', 'Outputs', 'Files', 'Invariants', 'Status', 'Pressure points', 'Tests')
 

@@ -15,7 +15,6 @@ This file is read every turn and holds only what every turn needs.
 | Behaviour | the code |
 | Modules, their dependencies, the three flows | `docs/map.md` |
 | One module: owned paths, inputs, outputs, files, status | `docs/systems/<module>.md` |
-| What is being restructured, who owns what, frozen contracts | `docs/restructure.md` |
 | How an engineer works, and the code standard | `docs/roles/engineer.md` |
 | What the game is | `docs/game.md` |
 | Future, now, done | Notion **Roadmap** (`/update`, `/orchestrate`) |

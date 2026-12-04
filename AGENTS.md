@@ -17,8 +17,6 @@ Read `docs/roles/engineer.md` before starting. It covers:
 - Your brief names the modules in scope:
   `powershell -File scripts/context.ps1 -Systems <a>,<b>` prints their cards in full,
   plus each neighbour's Purpose, Inputs and Outputs. That is the whole context.
-- Restructure work: `docs/restructure.md` holds the frozen contracts and who owns
-  which paths.
 - Need something else? Escalate; do not explore.
 
 ## Simulation boundary (non-negotiable)

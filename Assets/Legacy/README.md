@@ -18,5 +18,5 @@ Unity references assets by GUID. Never hand-edit scenes, prefabs or `.meta` file
 Deleting the fallback requires removing code references and serialized attachments
 through the appropriate owners and a connected Editor.
 
-Wave 0 foundation attaches `Assets/Legacy/Lobby/` to `NodeWar.Lobby` through an
-asmref; stream C owns its runtime code. See `docs/restructure.md` for the split.
+`Assets/Legacy/Lobby/` compiles into `NodeWar.Lobby` through an asmref and follows
+the `lobby-ui` card.

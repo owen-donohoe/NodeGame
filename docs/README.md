@@ -13,8 +13,6 @@ Load a slice, not the set. Each line says when to read the file.
 ## Project level
 - [map.md](map.md): every module, its assembly and allowed references, the three
   flows, versions and boundaries. Read before planning.
-- [restructure.md](restructure.md): the restructure in progress: frozen contracts,
-  owned paths per stream, escalation. Read before restructure work.
 - [game.md](game.md): what the game is. Read before a gameplay or balance question.
 - [style-guide.md](style-guide.md): how the menus look. Read before any UI layout or styling change.
 - [contracts/determinism.md](contracts/determinism.md): the simulation contract.

@@ -9,8 +9,8 @@ verified: ee28f0b4
 
 The orchestrator's view: what exists, where it sits, what it may depend on, and
 how data moves, all without opening the code. Each module has a card in
-`docs/systems/`. Work in progress and the stream that owns each path are in
-`docs/restructure.md`.
+`docs/systems/`. Planned work is under **Planned waves** below;
+the Notion Roadmap tracks its progress.
 
 ## The shape
 
@@ -151,6 +151,20 @@ Editor-only assemblies; remaining predefined code can see auto-referenced assemb
 | Match log format and chunk tags | Framing breaks, or a payload changes | `match-log` |
 | Catalog IDs | Never reused; retired instead | `progression` |
 | Settings version | The device preference schema changes | `input` (lives in Settings) |
+
+## Planned waves
+
+The district-grid redesign. Cards name these waves under **Expected**; the Notion
+Roadmap tracks progress.
+
+| Wave | Work |
+|---|---|
+| 1 | `NodeWar.Grid` beside `NodeWar.Simulation`: tiles, map format, footprints, neighbour graph, link routes. Seat-count agnostic; configuration is an instance, never a static. |
+| 2 | Map builder on the map format |
+| 3 | Units, capacity and combat. The grid `GameCommand` carries destinations, never paths. Protocol bump; new log chunk. |
+| 4 | Intent sources (desktop, touch), the resolver and the tile view, which reads state by ID. Match UI is feel-first: a feel spec (immediate, confirmed and refused feedback per interaction, plus tunables) before code; interaction logic in plain C# presenters; greybox visuals with art layered later through UIArt; UI Toolkit only. |
+| 5 | Grid bot and the balance rig |
+| 6 | Cutover: Session and the referee run on Grid; the node model and villager views are deleted. The RL training environment follows. |
 
 ## Top pressure points
 

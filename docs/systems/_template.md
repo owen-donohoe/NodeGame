@@ -34,7 +34,7 @@ One or two lines: what this module does and what breaks without it.
 
 ## Status
 - Done: what exists and works now.
-- Expected: the next change, naming its wave or stream in `docs/restructure.md`.
+- Expected: the next change, naming its wave from **Planned waves** in `docs/map.md`.
 
 ## Pressure points
 At most three lines: known debt or limits a planner must see.

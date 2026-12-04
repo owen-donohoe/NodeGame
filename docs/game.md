@@ -23,7 +23,7 @@ verified: 01aebc96
 
 # Node War
 
-Node War is a 1v1 real-time strategy game on a graph of nodes. Players start at opposing Cores, claim territory, employ workers, equip fighters and trade attackers for breaches of the enemy Core. The board is moving from one node per cell to a tile grid with multi-tile districts (waves in [restructure.md](restructure.md)).
+Node War is a 1v1 real-time strategy game on a graph of nodes. Players start at opposing Cores, claim territory, employ workers, equip fighters and trade attackers for breaches of the enemy Core. The board is moving from one node per cell to a tile grid with multi-tile districts.
 
 The game runs at 10 ticks per second. Numbers are shipped balance where stated, otherwise code defaults; balance and map are match content and can tune them.
 
