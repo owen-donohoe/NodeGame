@@ -8,17 +8,16 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.MapBuilder
 {
-    [RequireComponent(typeof(UIDocument))]
     public sealed class MapBuilderBootstrap : MonoBehaviour
     {
+        [SerializeField] private PanelSettings panelSettings;
+        [SerializeField] private VisualTreeAsset layout;
         private PanelSettings desktopPanel;
         private GameObject toolbar;
 
         private void Awake()
         {
-            // The setup menu uses the built-in document as the scene's asset provider.
-            var assets = GetComponent<UIDocument>();
-            if (assets.panelSettings == null || assets.visualTreeAsset == null)
+            if (panelSettings == null || layout == null)
                 throw new InvalidOperationException("Set up the Map Builder scene from the Node War Editor menu.");
 
             IGameSettingsStore settings = FindSettings();
@@ -40,7 +39,7 @@ namespace NodeWar.MapBuilder
             board.Show(document);
             gridCamera.Frame(document.Width, document.Height, 1f);
 
-            desktopPanel = Instantiate(assets.panelSettings);
+            desktopPanel = Instantiate(panelSettings);
             desktopPanel.scaleMode = PanelScaleMode.ConstantPixelSize;
             desktopPanel.scale = 1f;
             toolbar = new GameObject("Map Builder UI");
@@ -48,7 +47,7 @@ namespace NodeWar.MapBuilder
             toolbar.SetActive(false);
             var ui = toolbar.AddComponent<UIDocument>();
             ui.panelSettings = desktopPanel;
-            ui.visualTreeAsset = assets.visualTreeAsset;
+            ui.visualTreeAsset = layout;
             toolbar.SetActive(true);
 
             var screen = new MapBuilderScreen(ui.rootVisualElement, editor, board);

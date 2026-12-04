@@ -37,11 +37,10 @@ namespace NodeWar.MapBuilder.Editor
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("Map Builder Bootstrap");
             root.SetActive(false);
-            var assets = root.AddComponent<UIDocument>();
-            assets.enabled = false;
-            assets.panelSettings = panel;
-            assets.visualTreeAsset = layout;
-            root.AddComponent<MapBuilderBootstrap>();
+            var bootstrap = new SerializedObject(root.AddComponent<MapBuilderBootstrap>());
+            bootstrap.FindProperty("panelSettings").objectReferenceValue = panel;
+            bootstrap.FindProperty("layout").objectReferenceValue = layout;
+            bootstrap.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(true);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
