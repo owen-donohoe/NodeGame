@@ -34,6 +34,11 @@ namespace NodeWar.View
         private readonly Queue<Vector2> recentFrames = new Queue<Vector2>();
         private float worstFrameMs, nextTimingLog;
 
+        private void Awake()
+        {
+            if (boardConfig == null) throw new System.InvalidOperationException("BoardVisualsBench requires a BoardConfig.");
+        }
+
         private void Start() => ReplayDraft();
 
         private void OnValidate() => ApplyTier();
@@ -50,8 +55,7 @@ namespace NodeWar.View
             if (!Application.isPlaying) return;
             ReleaseBoard();
             ApplyTier();
-            if (boardConfig == null) throw new System.InvalidOperationException("BoardVisualsBench requires a BoardConfig.");
-            // Match GameManager's Create(config) path without editing the shared config asset.
+            // Clone so bench spacing never changes the shared asset.
             runtimeConfig = Instantiate(boardConfig);
             runtimeConfig.nodeScale = boardConfig.nodeScale * Mathf.Max(0.01f, nodeScale);
             runtimeBoard = runtimeConfig.Data;
