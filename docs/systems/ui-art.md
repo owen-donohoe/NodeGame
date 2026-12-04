@@ -25,7 +25,7 @@ sources:
   - Assets/UI/Styles/
   - Assets/UI/Resources/Lobby/
   - Assets/UI/UnityDefaultRuntimeTheme.tss
-verified: ce939fac
+verified: 24cd5ba0
 ---
 
 # UI art
