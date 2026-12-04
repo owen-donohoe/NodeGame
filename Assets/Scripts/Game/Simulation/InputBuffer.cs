@@ -16,10 +16,7 @@ namespace NodeWar.Simulation
             pendingCommands.Add(command);
         }
 
-        /// <summary>
-        /// Returns all pending commands and clears the buffer.
-        /// Called once per tick by TickRunner.
-        /// </summary>
+        /// <summary>Returns pending commands in enqueue order and empties the buffer.</summary>
         public GameCommand[] DrainCommands()
         {
             if (pendingCommands.Count == 0)

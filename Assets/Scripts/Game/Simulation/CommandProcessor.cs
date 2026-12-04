@@ -54,27 +54,8 @@ namespace NodeWar.Simulation
                 state.nodes[nodeID].collectProgress = 0;
         }
 
-        /// <summary>
-        /// Retargets a villager, honouring the edge it is already on.
-        ///
-        /// A villager in transit has no position of its own: currentNodeID is the
-        /// node it last stood on, and how far it has come is moveProgress against
-        /// the leg movePath[movePathIndex] -> movePath[movePathIndex + 1]. Simply
-        /// re-pathing from currentNodeID -- what this used to do -- rewound the
-        /// villager onto that node and threw the crossing away, which let repeated
-        /// orders stall it in place and made turning around free.
-        ///
-        /// So the leg is kept and only its direction is decided. If the new route
-        /// continues through the node being approached, the ground covered still
-        /// counts. If it does not, the villager turns around and re-walks exactly
-        /// the ground it covered -- expressed as forward travel along the reversed
-        /// leg, so the tick loop needs to know nothing about any of this.
-        ///
-        /// A reversal shows up in state as movePath[movePathIndex] !=
-        /// currentNodeID. That is the ONLY case where those two disagree, and it
-        /// reads as "between currentNodeID and the node named at movePathIndex,
-        /// walking back to currentNodeID".
-        /// </summary>
+        // Preserve covered ground so retargeting cannot rewind travel or make turning free.
+        // Only reversal legs have movePath[movePathIndex] != currentNodeID: they walk back to the anchor.
         private static void ProcessMoveCommand(SimulationState state, GameCommand command)
         {
             if (command.playerID < 0 || command.playerID >= state.players.Length) return;
@@ -141,8 +122,7 @@ namespace NodeWar.Simulation
             }
 
             int[] path = Pathfinding.FindPath(state, villager.ownerID, anchor, destination, villager.moveSpeedTicks);
-            // No route: refuse the order and keep the current leg and target, as the
-            // order preview (PendingOrderView) already shows. Supersedes D13's retry.
+            // Refuse impossible routes before changing the current leg or intent.
             if (path.Length < 2) return;
 
             if (path[1] == otherEnd)
@@ -166,9 +146,6 @@ namespace NodeWar.Simulation
                       returnTicks - (villager.moveLegDurationTicks > 0 ? covered : Rescale(covered, legTicks, returnTicks)), destination);
         }
 
-        /// <summary>
-        /// The plain case: a villager standing on a node, ordered somewhere else.
-        /// </summary>
         private static void RepathFromNode(SimulationState state, int villagerIndex,
                                            int ownerID, int fromNode, int destination)
         {
@@ -192,7 +169,6 @@ namespace NodeWar.Simulation
             ApplyMove(state, villagerIndex, path, 0, destination);
         }
 
-        // Same question the order preview asks: is there any route at all?
         private static bool HasRoute(SimulationState state, VillagerData villager, int fromNode, int destination)
         {
             return Pathfinding.FindPath(state, villager.ownerID, fromNode, destination, villager.moveSpeedTicks).Length >= 2;
@@ -213,23 +189,13 @@ namespace NodeWar.Simulation
             state.villagers[villagerIndex].combatTargetID = -1;
         }
 
-        /// <summary>
-        /// Ticks needed to cross a leg. Never zero -- progress against a zero-tick
-        /// leg would be meaningless, and the division in Rescale would fault.
-        /// </summary>
+        // A zero-tick leg would make progress meaningless and fault Rescale's division.
         private static int GetLegTicks(SimulationState state, int ownerID, int fromNode, int toNode, int moveSpeedTicks)
         {
             return GameSimulation.CalculateLegTicks(state, ownerID, fromNode, toNode, moveSpeedTicks);
         }
 
-        /// <summary>
-        /// Carries a tick count from one leg clock onto another. Integer only,
-        /// multiplying before dividing so the rounding is the same on both peers.
-        ///
-        /// Every authored board uses a single uniform edge weight, so the two
-        /// clocks match and this returns covered untouched. It exists so that a
-        /// board with mixed weights cannot quietly gain or lose ground at a turn.
-        /// </summary>
+        // Multiply before integer division for identical peer rounding; mixed-weight turns must preserve covered ground.
         private static int Rescale(int covered, int fromTicks, int toTicks)
         {
             if (fromTicks == toTicks) return covered;
@@ -321,17 +287,14 @@ namespace NodeWar.Simulation
             if (!bal.TryGetSuitStats(requestedSuit, suitEra, out SuitStats stats)) return;
             if (state.players[command.playerID].food < stats.foodCost) return;
             if (state.players[command.playerID].materials < stats.materialCost) return;
-            // Apply costs
             state.players[command.playerID].food -= stats.foodCost;
             state.players[command.playerID].materials -= stats.materialCost;
-            // Apply suit
             state.villagers[vid].suit = requestedSuit;
             state.villagers[vid].attackDamage = stats.attackDamage;
             state.villagers[vid].moveSpeedTicks = stats.moveSpeedTicks;
             state.villagers[vid].attackCooldownMax = stats.attackCooldownMax;
             state.villagers[vid].attackCooldownRemaining = stats.attackCooldownMax;
             state.villagers[vid].fightPriority = stats.fightPriority;
-            // Apply civilian HP plus the equipped suit bonus.
             int newMaxHP = bal.baseHP + stats.bonusHP;
 
             state.villagers[vid].maxHP = newMaxHP;
@@ -356,7 +319,6 @@ namespace NodeWar.Simulation
             if (villager.isConsumed) return;
             int finalCost = GetRespawnCost(state, command.playerID);
             if (state.players[command.playerID].food < finalCost) return;
-            // Apply
             state.players[command.playerID].food -= finalCost;
             if (state.players[command.playerID].paidRespawns < int.MaxValue)
                 state.players[command.playerID].paidRespawns++;

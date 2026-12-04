@@ -2,11 +2,7 @@ using System;
 
 namespace NodeWar.Simulation
 {
-    /// <summary>
-    /// What one player brings to a match: the suit and district types their
-    /// loadout resolved to. Resolving lobby loadouts (string IDs) into these is
-    /// the caller's job, because lobby data is not simulation data.
-    /// </summary>
+    /// <summary>Resolved simulation types; callers translate lobby IDs before construction.</summary>
     public struct PlayerSetup
     {
         public int[] suits; // (int)SuitType values
@@ -26,29 +22,10 @@ namespace NodeWar.Simulation
         }
     }
 
-    /// <summary>
-    /// Builds a match's starting <see cref="SimulationState"/> without Unity.
-    ///
-    /// The live game, the match-log referee and headless play (bot training,
-    /// balance runs) all start a match here, so there is one copy of the rules
-    /// for what a board looks like at tick 0. A second copy would be free to
-    /// drift, and a referee whose starting board differed from the players'
-    /// would reject every honest log.
-    ///
-    /// The board is sparse. Only traversable cells become nodes: every resolved Land
-    /// cell, and unresolved Lake once a Pier is drafted on it. Node IDs are
-    /// assigned to those cells in ascending cell order, so they follow the
-    /// board's row-major authoring order with the gaps closed up. A board or
-    /// draft that is not legal is refused with an <see cref="ArgumentException"/>
-    /// before any state is touched; nothing is guessed or defaulted.
-    ///
-    /// The simulation still reads its balance and path costs from statics, so
-    /// <see cref="Configure"/> must run before <see cref="Build"/> and before
-    /// any tick, and two matches cannot run at once in one process.
-    /// </summary>
+    /// <summary>Canonical tick-0 builder; Configure installs process statics, prohibiting concurrent matches.</summary>
     public static class MatchFactory
     {
-        /// <summary>Sets every static the simulation reads for a match.</summary>
+        // Compact node IDs follow ascending cell order so every consumer builds the same sparse board.
         public static void Configure(GameBalanceData balance, BoardConfigData board)
         {
             GameSimulation.SetBalance(balance);
@@ -61,10 +38,6 @@ namespace NodeWar.Simulation
             Pathfinding.EnemyOwnedMultiplier = board.enemyOwnedMultiplier;
         }
 
-        /// <summary>
-        /// A drafted match at tick 0: the board's fixed placements, then the
-        /// draft's, then both players and their starting villagers.
-        /// </summary>
         public static SimulationState Build(GameBalanceData balance, BoardConfigData board,
             DraftPlacement[] draft, PlayerSetup[] players)
         {
@@ -73,11 +46,7 @@ namespace NodeWar.Simulation
             return state;
         }
 
-        /// <summary>
-        /// <see cref="Build"/> into a state the caller already holds. The live
-        /// game creates its state before the draft, and hands the same object
-        /// to everything that reads it. A refused board leaves it untouched.
-        /// </summary>
+        /// <summary>Fills the existing instance retained by views; refuses invalid boards before mutation.</summary>
         public static void Fill(SimulationState state, GameBalanceData balance, BoardConfigData board,
             DraftPlacement[] draft, PlayerSetup[] players)
         {
@@ -90,10 +59,6 @@ namespace NodeWar.Simulation
             InitializeVillagers(state, balance, board);
         }
 
-        /// <summary>
-        /// Throws <see cref="ArgumentException"/> unless the board can be built
-        /// and every draft placement is legal on it.
-        /// </summary>
         public static void RequireBuildable(BoardConfigData board, DraftPlacement[] draft)
         {
             if (!MapAuthoringRules.ValidateBoard(board, out string error) ||
@@ -101,11 +66,7 @@ namespace NodeWar.Simulation
                 throw new ArgumentException(error);
         }
 
-        /// <summary>
-        /// For every board cell, the ID of the node standing on it, or -1 where
-        /// there is none: ocean, open lake, and any Lake cell no Pier was drafted
-        /// on. IDs run in ascending cell order. The board must be buildable.
-        /// </summary>
+        /// <summary>Resolves terrain after drafting raises land; preserves undrafted Lake cells.</summary>
         public static TerrainType[] ResolveTerrain(BoardConfigData board, DraftPlacement[] placed, bool draftComplete)
         {
             var resolved = (TerrainType[])board.terrain.Clone();
@@ -149,7 +110,6 @@ namespace NodeWar.Simulation
             return cellToNode;
         }
 
-        /// <summary>The cell each node stands on: the inverse of <see cref="CellToNode"/>.</summary>
         public static int[] NodeToCell(int[] cellToNode)
         {
             int count = 0;
@@ -235,12 +195,7 @@ namespace NodeWar.Simulation
             }
         }
 
-        /// <summary>
-        /// Left, right, down, up: the order the live game has always used, and
-        /// link order is part of the simulation (pathfinding visits links in it).
-        /// A neighbour with no node (ocean, open lake, an unbuilt Pier slot) is
-        /// skipped, never jumped: a link only ever joins adjacent cells.
-        /// </summary>
+        /// <summary>Links adjacent nodes left, right, down, up; pathfinding depends on this order.</summary>
         public static Link[] CellLinks(int x, int z, int cols, int rows, int weight, int[] cellToNode)
         {
             Link[] links = new Link[4];
@@ -262,11 +217,7 @@ namespace NodeWar.Simulation
             return count + 1;
         }
 
-        /// <summary>
-        /// Both players on a built board. Cores are found by position, not by
-        /// the board's ownerID values, and then forced to belong to their
-        /// player, so a misconfigured board cannot hand a player the wrong core.
-        /// </summary>
+        /// <summary>Assigns Core ownership by position, overriding authored owner IDs.</summary>
         public static void InitializePlayers(SimulationState state, GameBalanceData balance,
             BoardConfigData board, PlayerSetup[] players)
         {
@@ -301,12 +252,7 @@ namespace NodeWar.Simulation
             state.nodes[p1Core].claimBar = -balance.claimThreshold;
         }
 
-        /// <summary>
-        /// P0 owns the highest-Z core and P1 the lowest. There must be exactly
-        /// two Cores on different rows; anything else throws
-        /// <see cref="InvalidOperationException"/>. There is no default core to
-        /// fall back on: a state without two Cores is not a board.
-        /// </summary>
+        /// <summary>P0 takes the highest-Z Core, P1 the lowest; requires exactly two on different rows.</summary>
         public static int FindCoreNodeID(SimulationState state, int playerID)
         {
             int cores = 0;

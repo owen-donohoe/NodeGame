@@ -11,11 +11,7 @@ namespace NodeWar.Simulation
         public static int EnemyPartiallyOwnedMultiplier = 150;
         public static int EnemyOwnedMultiplier = 200;
 
-        /// <summary>
-        /// Dijkstra's algorithm from startNode to endNode using edge weights.
-        /// Returns array of node IDs representing the path (inclusive of start and end).
-        /// Returns empty array if no path found.
-        /// </summary>
+        /// <summary>Returns the inclusive node-ID route, or an empty array if unreachable.</summary>
         public static int[] FindPath(SimulationState state, int askingOwnerId, int startNode, int endNode, int moveSpeedTicks)
         {
             if (startNode == endNode)

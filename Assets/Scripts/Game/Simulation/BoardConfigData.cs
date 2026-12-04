@@ -1,16 +1,6 @@
 namespace NodeWar.Simulation
 {
-    /// <summary>
-    /// Everything about a board that does not change during a match: its grid,
-    /// what each cell is made of, which cells may take a district, the fixed
-    /// placements, each player's base draft pool, and the starting and path-cost
-    /// numbers. Plain data with no Unity reference; <see cref="MatchFactory"/>
-    /// turns it into a tick-0 <see cref="SimulationState"/>.
-    ///
-    /// <see cref="terrain"/> and <see cref="districtSlots"/> hold exactly
-    /// gridCols * gridRows entries, row-major (cell = z * gridCols + x). A board
-    /// without them is history data only: a new match refuses it.
-    /// </summary>
+    /// <summary>Immutable board data; terrain and slots are row-major and required for new matches.</summary>
     [System.Serializable]
     public struct BoardConfigData
     {

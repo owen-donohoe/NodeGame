@@ -1,23 +1,12 @@
 namespace NodeWar.Simulation
 {
-    /// <summary>
-    /// Pure checks on a board, in two strengths. <see cref="ValidateBoard"/> and
-    /// <see cref="ValidateDraft"/> are what <see cref="MatchFactory"/> needs
-    /// before it will allocate anything: a board that can be built at all.
-    /// <see cref="ValidateAuthoredMap"/> is the stricter bar a shipped map
-    /// clears: mirrored, sized for the game, connected by land. Tiny test
-    /// fixtures meet the first and are not expected to meet the second.
-    ///
-    /// Every method returns false and an error naming the cell rather than
-    /// throwing, so a server can refuse a hostile log without an exception.
-    /// </summary>
+    /// <summary>Refuses invalid input without throwing; authored maps meet stricter rules than buildable fixtures.</summary>
     public static class MapAuthoringRules
     {
         /// <summary>Bounds on the maximum node count, counting Land, shoals and Lake slots once.</summary>
         public const int MinNodes = 14;
         public const int MaxNodes = 20;
 
-        // --- what the factory needs ---
 
         public static bool ValidateBoard(BoardConfigData board, out string error)
         {
@@ -100,7 +89,6 @@ namespace NodeWar.Simulation
             return true;
         }
 
-        // --- what a shipped map must also be ---
 
         public static bool ValidateAuthoredMap(BoardConfigData board, out string error)
         {

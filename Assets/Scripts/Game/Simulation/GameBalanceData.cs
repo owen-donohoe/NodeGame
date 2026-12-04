@@ -19,20 +19,7 @@ namespace NodeWar.Simulation
         public int fightPriority;
     }
 
-    /// <summary>
-    /// One era's variant of a district: every number the simulation reads that
-    /// belongs to that district rather than to the game as a whole. A field a
-    /// district does not use stays 0. Each district type fills only its own:
-    ///   Farm, Mine, Forge  productionTicks
-    ///   Storehouse         productionTicks (alternating bank output)
-    ///   Market             historical productionTicks / secondaryProductionTicks
-    ///   Town               townBonusVillagers (Village bonusVillagersOnClaim is historical)
-    ///   Workshop           forgeCooldownTicks
-    ///   Shrine             healIntervalTicks
-    ///   Fortress           healthMax, healthRegenPerTick, fortressMaterialsCosts, fortressMetalCosts, fortressResistancePercent
-    ///   Watchtower         claimRateNumerator / claimRateDenominator
-    ///   Sanctuary          respawnBoostPerWorker, respawnCostReductionPercent
-    /// </summary>
+    /// <summary>Per-era district tuning; unused fields stay zero.</summary>
     [System.Serializable]
     public struct DistrictStats
     {
@@ -244,11 +231,7 @@ namespace NodeWar.Simulation
             return breachThreshold;
         }
 
-        /// <summary>
-        /// Escalate first, then subtract the integer-floor Infirmary discount.
-        /// Preserve the one-food minimum; saturate unrepresentable prices.
-        /// Shared arithmetic for command validation and read-only UI pricing.
-        /// </summary>
+        /// <summary>Escalates then discounts with integer floor, a one-food minimum and saturation.</summary>
         public int PaidRespawnCost(int paidRespawns, int reductionPercent)
         {
             long cost = (long)respawnCostFood * (System.Math.Max(0, paidRespawns) + 1L);
@@ -451,10 +434,7 @@ namespace NodeWar.Simulation
             };
         }
 
-        /// <summary>
-        /// Every district that has numbers of its own, at every era, all eras
-        /// playing the same. Eras differ once someone tunes them.
-        /// </summary>
+        /// <summary>Copies district tuning across eras until explicit variants are authored.</summary>
         public static DistrictStats[] UniformDistrictStats(
             int farmTicks, int mineTicks, int forgeTicks, int marketFoodTicks, int marketMaterialTicks,
             int villageBonus, int shrineHealInterval,
@@ -505,10 +485,7 @@ namespace NodeWar.Simulation
             return all;
         }
 
-        /// <summary>
-        /// The suit table with a copy of each era-0 entry for every later era
-        /// that has none, placed after the suit's own entries.
-        /// </summary>
+        /// <summary>Appends era-0 copies only for missing suit eras, preserving explicit entries.</summary>
         public static SuitStats[] WithEveryEra(SuitStats[] suits)
         {
             if (suits == null) return null;
@@ -574,10 +551,7 @@ namespace NodeWar.Simulation
             return false;
         }
 
-        /// <summary>
-        /// The district's stats at that era, else at era 0, else all zero: a
-        /// district with no entry produces nothing and grants nothing.
-        /// </summary>
+        /// <summary>Falls back to era 0, then zero stats; absent districts grant no effects.</summary>
         public DistrictStats GetDistrictStats(DistrictType type, int era)
         {
             if (districtStats != null)

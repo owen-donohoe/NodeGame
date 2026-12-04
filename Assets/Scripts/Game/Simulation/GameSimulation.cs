@@ -12,7 +12,6 @@ namespace NodeWar.Simulation
             bal = balance;
         }
 
-        // ===== MAIN TICK =====
 
         /// <summary>
         /// Advances the simulation by one tick. Called at fixed rate (10hz).
@@ -78,7 +77,6 @@ namespace NodeWar.Simulation
             }
         }
 
-        // ===== STEP 2: MOVEMENT =====
 
         private static void TickAllMovement(SimulationState state, TickEventLog log)
         {
@@ -168,14 +166,12 @@ namespace NodeWar.Simulation
 
             if (v.moveProgress >= ticksForEdge)
             {
-                // Advance to next node in path
                 v.previousNodeID = v.movePath[v.movePathIndex];
                 v.movePathIndex++;
                 ClearLeg(ref v);
 
                 v.currentNodeID = v.movePath[v.movePathIndex];
 
-                // --- Check for combat interruption or breach on EVERY node arrival ---
                 int enemyCoreID = state.players[1 - v.ownerID].coreNodeID;
 
                 bool enemiesPresent = HasLivingEnemiesOnNode(state, v.currentNodeID, v.ownerID);
@@ -222,7 +218,6 @@ namespace NodeWar.Simulation
                     v.state = VillagerState.Moving;
                     BeginLeg(state, ref v);
                 }
-                // --- Normal arrival logic (no enemies) ---
                 if (v.movePathIndex >= v.movePath.Length - 1)
                 {
                     v.movePath = new int[0];
@@ -242,20 +237,7 @@ namespace NodeWar.Simulation
             state.villagers[villagerIndex] = v;
         }
 
-        /// <summary>
-        /// Drops a half-walked reversal leg, leaving the villager standing on
-        /// currentNodeID with the rest of its route intact.
-        ///
-        /// A reversing villager is between currentNodeID and movePath[movePathIndex],
-        /// walking back -- the one case where those two disagree. Anything that
-        /// zeroes moveProgress, combat above all, would otherwise place it at the
-        /// far end of that leg: a node it turned around before ever reaching, and
-        /// which it would then walk the whole leg back from.
-        ///
-        /// Cancelling the return instead is both correct and what a player expects.
-        /// A fight breaking out where you are standing ends the retreat you were
-        /// in the middle of; it does not teleport you to where you were headed.
-        /// </summary>
+        // A reversal path starts at the abandoned node; collapse it before resetting progress to avoid teleporting there.
         private static void CollapseReversalLeg(SimulationState state, int villagerIndex)
         {
             VillagerData v = state.villagers[villagerIndex];
@@ -283,11 +265,6 @@ namespace NodeWar.Simulation
             state.villagers[villagerIndex].movePathIndex = 0;
         }
 
-        /// <summary>
-        /// Applies suit assignment, production timer, and state for a villager
-        /// that has arrived at a node (end of path or post-combat with no path).
-        /// Directly modifies state.villagers[villagerIndex].
-        /// </summary>
         internal static void ApplyArrivalState(SimulationState state, int villagerIndex)
         {
             VillagerData v = state.villagers[villagerIndex];
@@ -299,10 +276,7 @@ namespace NodeWar.Simulation
             int nodeID = v.currentNodeID;
             NodeData node = state.nodes[nodeID];
 
-            // Core nodes: always Idle.
-            // Non-combat suits (Farmer, Miner, Smelter) are free and re-assigned on arrival
-            // at production nodes, so reverting them here is harmless and keeps things clean.
-            // Soldier suit is PERMANENT until death â€” do not strip it.
+            // Free worker suits can be reassigned on arrival; combat suits persist until death.
             if (node.districtType == DistrictType.Core)
             {
                 if (!GameBalanceData.IsCombatSuit(v.suit))
@@ -316,7 +290,6 @@ namespace NodeWar.Simulation
                 return;
             }
 
-            // Own node
             if (node.ownerID == v.ownerID)
             {
                 if (GameBalanceData.IsCombatSuit(v.suit))
@@ -340,7 +313,6 @@ namespace NodeWar.Simulation
                     return;
                 }
 
-                // Barracks, Rampart, Village, None â€” strip non-combat suit, go Idle
                 if (!GameBalanceData.IsCombatSuit(v.suit))
                 {
                     state.villagers[villagerIndex].suit = SuitType.None;
@@ -357,7 +329,6 @@ namespace NodeWar.Simulation
                 ApplyGateState(state, villagerIndex);
                 return;
             }
-            // Not own node: Claiming logic
             int friendlyClaimers = CountFriendlyClaimersOnNode(state, nodeID, v.ownerID);
             if (friendlyClaimers < bal.maxClaimersPerNode)
                 state.villagers[villagerIndex].state = VillagerState.Claiming;
@@ -365,7 +336,6 @@ namespace NodeWar.Simulation
                 state.villagers[villagerIndex].state = VillagerState.Idle;
         }
 
-        // ===== STEP 3: COMBAT =====
 
         private static void TickCombat(SimulationState state, TickEventLog log)
         {
@@ -477,10 +447,7 @@ namespace NodeWar.Simulation
             }
         }
 
-        /// <summary>
-        /// Assigns round-robin combat targets for all nodes with active combat.
-        /// Called after setting Fighting states and after deaths.
-        /// </summary>
+        // Refresh after Fighting states are assigned and again after deaths so targets reflect the current combatants.
         private static void AssignAllCombatTargets(SimulationState state)
         {
             // Array-backed per-node chains preserve ascending villager ID in one pass.
@@ -530,14 +497,12 @@ namespace NodeWar.Simulation
                 p0Targets.Sort(compareTargets);
                 p1Targets.Sort(compareTargets);
 
-                // Assign round-robin: P0 attackers -> P1 targets
                 for (int i = 0; i < p0Fighters.Count; i++)
                 {
                     int targetIndex = i % p1Targets.Count;
                     state.villagers[p0Fighters[i]].combatTargetID = p1Targets[targetIndex];
                 }
 
-                // Assign round-robin: P1 attackers -> P0 targets
                 for (int i = 0; i < p1Fighters.Count; i++)
                 {
                     int targetIndex = i % p0Targets.Count;
@@ -546,14 +511,11 @@ namespace NodeWar.Simulation
             }
         }
 
-        // ===== STEP 4: CLAIMING =====
 
         private static void TickClaiming(SimulationState state, int[] ownersAtTickStart, int[] resistancePercent, TickEventLog log)
         {
-            // Re-evaluate Idle/Claiming states based on current ownership
             UpdateVillagerClaimStates(state);
 
-            // Process claim bars per node
             for (int nodeIndex = 0; nodeIndex < state.nodes.Length; nodeIndex++)
             {
                 NodeData node = state.nodes[nodeIndex];
@@ -581,7 +543,6 @@ namespace NodeWar.Simulation
 
                 if (p0Claimers == 0 && p1Claimers == 0) continue;
 
-                // --- Player 0 claiming ---
                 if (p0Claimers > 0 && node.ownerID != 0)
                 {
                     long rate = ClaimRate(state, nodeIndex, 0, p0Claimers, ownersAtTickStart, resistancePercent);
@@ -607,7 +568,6 @@ namespace NodeWar.Simulation
                     }
                 }
 
-                // --- Player 1 claiming ---
                 if (p1Claimers > 0 && node.ownerID != 1)
                 {
                     long rate = ClaimRate(state, nodeIndex, 1, p1Claimers, ownersAtTickStart, resistancePercent);
@@ -639,7 +599,6 @@ namespace NodeWar.Simulation
             UpdateVillagerClaimStates(state);
         }
 
-        // ===== STEP 5: PRODUCTION =====
 
         public static long FrontierPercent(SimulationState state, int nodeID, int attackerID, int[] ownersAtTickStart)
         {
@@ -776,12 +735,6 @@ namespace NodeWar.Simulation
             }
         }
 
-        /// <summary>
-        /// Every tick, decrements production timers for Working villagers.
-        /// When a timer reaches 0: awards the appropriate resource to the owner
-        /// and resets the timer for the next cycle.
-        /// Farm -> +1 Food, Mine -> +1 Material, Forge -> +1 Metal (costs 1 Material, requires allocation > 0).
-        /// </summary>
         private static void TickProduction(SimulationState state)
         {
             for (int idx = 0; idx < state.villagers.Length; idx++)
@@ -811,7 +764,6 @@ namespace NodeWar.Simulation
                             break;
 
                         case DistrictType.Forge:
-                            // Convert only with allocation, materials, and room for the metal.
                             if (state.nodes[nodeID].materialAllocation > 0 &&
                                 state.players[ownerID].materials >= 1 &&
                                 GameBalanceData.HasResourceRoom(state.players[ownerID].metal, bal.metalCap))
@@ -823,7 +775,6 @@ namespace NodeWar.Simulation
                             break;
                     }
 
-                    // Reset timer for next production cycle
                     state.villagers[idx].productionTicksRemaining += state.villagers[idx].productionTicksMax;
                 }
             }
@@ -835,7 +786,6 @@ namespace NodeWar.Simulation
             {
                 VillagerData v = state.villagers[idx];
 
-                // Only re-evaluate Idle, Claiming, and Working villagers
                 if (v.state != VillagerState.Idle && v.state != VillagerState.Claiming && v.state != VillagerState.Working) continue;
                 if (v.isConsumed) continue;
                 if (!NodeActionRules.IsBody(v))
@@ -854,7 +804,6 @@ namespace NodeWar.Simulation
 
                 NodeData node = state.nodes[v.currentNodeID];
 
-                // Core nodes: always Idle
                 if (node.districtType == DistrictType.Core)
                 {
                     if (v.state != VillagerState.Idle)
@@ -862,10 +811,8 @@ namespace NodeWar.Simulation
                     continue;
                 }
 
-                // === OWN NODE ===
                 if (node.ownerID == v.ownerID)
                 {
-                    // Soldiers never work, just Idle
                     if (GameBalanceData.IsCombatSuit(v.suit))
                     {
                         if (v.state != VillagerState.Idle)
@@ -873,16 +820,13 @@ namespace NodeWar.Simulation
                         continue;
                     }
 
-                    // Is this a production node?
                     SuitType expectedSuit = GetExpectedSuit(node.districtType);
 
                     if (expectedSuit != SuitType.None)
                     {
-                        // Production node: assign suit if needed
                         if (v.suit != expectedSuit)
                             state.villagers[idx].suit = expectedSuit;
 
-                        // Try Working if not already
                         if (v.state != VillagerState.Working || node.districtType == DistrictType.Infirmary || !BankRules.HasWorkerSlot(state, idx, bal))
                         {
                             if (node.districtType == DistrictType.Infirmary ? InfirmaryWorkerSlot(state, idx) : BankRules.HasWorkerSlot(state, idx, bal))
@@ -896,11 +840,9 @@ namespace NodeWar.Simulation
                                 state.villagers[idx].state = VillagerState.Idle;
                             }
                         }
-                        // If already Working, stay Working
                     }
                     else
                     {
-                        // Non-production node (Barracks, Village, None): Idle
                         if (v.state != VillagerState.Idle)
                             state.villagers[idx].state = VillagerState.Idle;
                     }
@@ -913,7 +855,6 @@ namespace NodeWar.Simulation
                     ApplyGateState(state, idx);
                     continue;
                 }
-                // === NOT OWN NODE ===
                 if (v.state != VillagerState.Claiming)
                 {
                     int friendlyClaimers = CountFriendlyClaimersOnNode(state, v.currentNodeID, v.ownerID);
@@ -967,7 +908,6 @@ namespace NodeWar.Simulation
                     ? state.players[playerID].DistrictEra(upgrade)
                     : 0;
 
-                // Reset non-combat workers â€” node type just changed
                 for (int i = 0; i < state.villagers.Length; i++)
                 {
                     if (state.villagers[i].currentNodeID != nodeIndex) continue;
@@ -1008,7 +948,6 @@ namespace NodeWar.Simulation
 
         internal static void SpawnBonusVillagers(SimulationState state, int nodeID, int playerID, int count, SuitType suit = SuitType.None)
         {
-            // Count how many villagers this player currently has (including dead, excluding consumed)
             int playerVillagerCount = 0;
             for (int i = 0; i < state.villagers.Length; i++)
             {
@@ -1016,7 +955,6 @@ namespace NodeWar.Simulation
                     playerVillagerCount++;
             }
 
-            // Enforce per-player cap
             int maxAllowed = bal.maxVillagersPerPlayer - playerVillagerCount;
             if (maxAllowed <= 0) return;
             if (count > maxAllowed) count = maxAllowed;
@@ -1064,12 +1002,7 @@ namespace NodeWar.Simulation
             state.villagers = newArray;
         }
 
-        // ===== STEP 6 =: HEALING =====
 
-        /// <summary>
-        /// Heal damaged, living, non-fighting villagers by 1 HP on their applicable
-        /// interval: ordinary healing or stationary owned-Infirmary healing, once per tick.
-        /// </summary>
         private static void TickHealing(SimulationState state)
         {
             // District regeneration belongs to healing, after production; ascending node IDs.
@@ -1105,7 +1038,6 @@ namespace NodeWar.Simulation
             }
         }
 
-        // ===== STEP 6: RESPAWNS =====
 
         private static void TickRespawns(SimulationState state, TickEventLog log)
         {
@@ -1157,7 +1089,6 @@ namespace NodeWar.Simulation
             state.villagers[vid].productionTicksMax = 0;
         }
 
-        // ===== STEP 8: WIN CONDITION =====
 
         private static void TickWinCondition(SimulationState state, bool[] breachedThisTick)
         {
@@ -1179,14 +1110,12 @@ namespace NodeWar.Simulation
                 if (state.players[p].breachCount >= bal.breachThreshold)
                 {
                     state.gameOver = true;
-                    // The winner is the OTHER player (the one who breached this player's core)
                     state.winnerID = 1 - p;
                     return;
                 }
             }
         }
 
-        // ===== STEP 9: ORDER RESUME =====
 
         // Resolve surviving intent once, after all rule passes. Work, claim and travel
         // begun here cannot contribute until the next tick. Replan from current state.
@@ -1222,8 +1151,7 @@ namespace NodeWar.Simulation
                         state.villagers[i] = v;
                         continue;
                     }
-                    // No route: drop the intent rather than keep an unreachable target
-                    // (D48), then resolve the node it stands on like any arrival.
+                    // An unreachable target must release intent so arrival rules can resume local work.
                     v.movePath = new int[0];
                     v.targetNodeID = -1;
                 }
@@ -1319,16 +1247,13 @@ namespace NodeWar.Simulation
             return breachedThisTick;
         }
 
-        // ===== BREACH PROCESSING =====
 
         private static void ProcessBreach(SimulationState state, int villagerIndex, VillagerData v, TickEventLog log)
         {
-            // Increment breach count for the defending player
             int defendingPlayer = 1 - v.ownerID;
             state.players[defendingPlayer].breachCount++;
             log?.Add(TickEventType.Breach, v.currentNodeID, villagerIndex, defendingPlayer, 0);
 
-            // Consume the breaching villager permanently
             state.villagers[villagerIndex].state = VillagerState.Dead;
             state.villagers[villagerIndex].isConsumed = true;
             state.villagers[villagerIndex].hp = 0;
@@ -1339,12 +1264,7 @@ namespace NodeWar.Simulation
             state.villagers[villagerIndex].combatTargetID = -1;
         }
 
-        // ===== HELPER FUNCTIONS =====
 
-        /// <summary>
-        /// Returns true if there are any living enemy villagers on the specified node.
-        /// Living means: not Dead, not isConsumed.
-        /// </summary>
         private static bool HasLivingEnemiesOnNode(SimulationState state, int nodeID, int myOwnerID)
         {
             for (int v = 0; v < state.villagers.Length; v++)
@@ -1359,10 +1279,6 @@ namespace NodeWar.Simulation
             return false;
         }
 
-        /// <summary>
-        /// Counts friendly villagers in Claiming state on a given node.
-        /// Used for MAX_CLAIMERS_PER_NODE enforcement.
-        /// </summary>
         private static int CountFriendlyClaimersOnNode(SimulationState state, int nodeID, int ownerID)
         {
             int count = 0;
@@ -1377,10 +1293,6 @@ namespace NodeWar.Simulation
             return count;
         }
 
-        /// <summary>
-        /// Returns the production tick duration for a given district type.
-        /// Returns 0 for non-production districts.
-        /// </summary>
         private static int GetProductionTicks(DistrictType district, int era)
         {
             switch (district)
@@ -1394,10 +1306,6 @@ namespace NodeWar.Simulation
             }
         }
 
-        /// <summary>
-        /// Counts friendly villagers in Working state on a given node.
-        /// Used for MAX_WORKERS_PER_NODE enforcement.
-        /// </summary>
         private static int CountFriendlyWorkersOnNode(SimulationState state, int nodeID, int ownerID)
         {
             int count = 0;
@@ -1412,10 +1320,6 @@ namespace NodeWar.Simulation
             return count;
         }
 
-        /// <summary>
-        /// Returns the expected suit for a given production district.
-        /// Returns SuitType.None for non-production districts.
-        /// </summary>
         private static SuitType GetExpectedSuit(DistrictType district)
         {
             switch (district)
@@ -1429,11 +1333,7 @@ namespace NodeWar.Simulation
             }
         }
 
-        /// <summary>
-        /// Gets the edge weight between two connected nodes.
-        /// Returns state.defaultLinkWeight if no direct edge is found.
-        /// Public for View layer access (interpolation).
-        /// </summary>
+        /// <summary>Returns the default link weight when no direct link exists.</summary>
         public static int GetLinkWeight(SimulationState state, int fromNode, int toNode)
         {
             Link[] links = state.nodes[fromNode].links;
@@ -1463,15 +1363,6 @@ namespace NodeWar.Simulation
             return bestTarget;
         }
 
-        /// <summary>
-        /// A claim rate with the watchtower bonus applied, when a friendly
-        /// working watchtower is adjacent. The first such tower in edge order
-        /// decides the era; one tower's bonus applies, never several.
-        /// </summary>
-        /// <summary>
-        /// How many extra ticks a dead villager of this player respawns by each
-        /// tick: each working Infirmary worker adds its Infirmary era's boost.
-        /// </summary>
         private static int InfirmaryRespawnBoost(SimulationState state, int playerID)
         {
             int boost = 0;

@@ -8,14 +8,7 @@ namespace NodeWar.Simulation
         /// <summary>(x, z) trades with (cols-1-x, rows-1-z).</summary>
         HalfTurn = 1
     }
-    /// <summary>
-    /// The shipped map definitions, as plain data. The one map today is
-    /// <see cref="Hourglass01Id"/>; the live game, the rig and the Cloud Code
-    /// referee all build their board here, so there is a single copy of the
-    /// terrain to disagree with.
-    ///
-    /// Each call returns a fresh board, so a caller may mutate what it gets.
-    /// </summary>
+    /// <summary>Canonical shipped maps; returns fresh data so callers cannot mutate the catalog.</summary>
     public static class PremadeMaps
     {
         public const string Hourglass01Id = "hourglass-01";
@@ -43,10 +36,7 @@ namespace NodeWar.Simulation
             }
         }
 
-        /// <summary>
-        /// How a map maps onto itself when the two players trade places. Declared
-        /// per map: hourglass-01 is mirrored top to bottom, not rotated a half turn.
-        /// </summary>
+        /// <summary>Map-specific seat-swap symmetry; hourglass-01 reflects across Z.</summary>
         public static MapSymmetry SymmetryOf(string mapId)
         {
             if (mapId == Hourglass01Id) return MapSymmetry.FlipZ;
