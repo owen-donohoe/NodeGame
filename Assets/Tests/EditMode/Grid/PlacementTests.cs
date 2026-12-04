@@ -43,6 +43,24 @@ namespace NodeWar.Grid.Tests
             foreach (int tile in new[] { 9, 10, 17, 18 }) Assert.That(board.HeightAt(tile), Is.EqualTo(expected));
             Assert.That(map.Terrain[9], Is.EqualTo(a));
         }
+        [Test]
+        public void EitherLayoutFlattensLandWithoutRaisingLake()
+        {
+            var map = Fixtures.Map();
+            map.Terrain[9] = 0;
+            map.Terrain[10] = 3;
+            map.Terrain[17] = 2;
+            map.Terrain[18] = 3;
+            var rules = new GridRules(new[] {
+                DistrictLayout.Standard(0, 1, 1),
+                new DistrictLayout(1, 2, 2, AllowedTerrain.Either) });
+            var board = GridBoard.Create(map, rules);
+            board.Place(0, 1, 1, 1);
+            Assert.That(board.HeightAt(9), Is.EqualTo(TerrainLevel.Lake));
+            Assert.That(board.HeightAt(10), Is.EqualTo(3));
+            Assert.That(board.HeightAt(17), Is.EqualTo(3));
+            Assert.That(board.HeightAt(18), Is.EqualTo(3));
+        }
         [Test] public void LakeBridgeKeepsLakeAndOnlyEndGates()
         {
             var map = Fixtures.Map(); map.Terrain[10] = map.Terrain[18] = map.Terrain[26] = 0;
@@ -78,4 +96,3 @@ namespace NodeWar.Grid.Tests
         }
     }
 }
-

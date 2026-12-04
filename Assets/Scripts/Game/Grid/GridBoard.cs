@@ -140,7 +140,7 @@ namespace NodeWar.Grid
             for (int dz = 0; dz < layout.Height; dz++) for (int dx = 0; dx < layout.Width; dx++)
             {
                 int tile = (z + dz) * Width + x + dx;
-                if (mode > 0) heights[tile] = mode;
+                if (TerrainLevel.IsLand(heights[tile])) heights[tile] = mode;
                 districtLayer[tile] = id;
             }
             districts.Add(new PlacedDistrict { Id = id, OwnerSeat = seat, TypeId = typeId, X = x, Z = z });
