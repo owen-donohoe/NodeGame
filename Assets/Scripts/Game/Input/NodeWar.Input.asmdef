@@ -1,0 +1,11 @@
+{
+    "name": "NodeWar.Input",
+    "references": [
+        "NodeWar.Simulation",
+        "NodeWar.Contracts",
+        "NodeWar.Settings",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true
+}

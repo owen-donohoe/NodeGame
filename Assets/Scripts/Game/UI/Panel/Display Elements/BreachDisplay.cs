@@ -5,11 +5,6 @@ using DG.Tweening;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Horizontal health bar representing one player's breach status.
-    /// Full bar = 0 breaches (safe). Empty bar = breach threshold reached (lost).
-    /// Animates fill depletion and punches scale on breach increment.
-    /// </summary>
     public class BreachDisplay : MonoBehaviour
     {
         [Header("References (assign in prefab)")]

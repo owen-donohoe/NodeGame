@@ -3,20 +3,6 @@ using NodeWar.Simulation;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Farm, Mine and Market. DistrictPanelPolicy.HasSheet only opens this for
-    /// the node's own owner, so unlike Forge and Core there is no enemy view to
-    /// account for -- the sheet either shows your own production or, if the
-    /// node changed hands while it was open, says so and stops.
-    ///
-    /// No action bar: these districts take no command, so Actions stays empty.
-    ///
-    /// Shares its dial-per-worker shape with ForgeContent, but the label under
-    /// each dial and the caption's resource line depend on the district, and a
-    /// single instance of this class is reused across all three districts (see
-    /// NodeSheet.ContentFor) -- so both are read from SimulationState in
-    /// Refresh rather than baked in OnBind.
-    /// </summary>
     public class ProductionContent : NodeSheetContent
     {
         private VisualElement gauges;
@@ -40,11 +26,9 @@ namespace NodeWar.UI
         // A few lines and at most two dials, and nothing to press.
         public override bool Compact { get { return true; } }
 
-        /// <summary>
-        /// Farm, Mine and Market share this content, so which resources it is
-        /// about depends on the node it is currently bound to rather than
-        /// being fixed per class.
-        /// </summary>
+        // Farm, Mine and Market share this content, so which resources it is
+        // about depends on the node it is currently bound to rather than
+        // being fixed per class.
         public override ResourceKind InvolvedResources
         {
             get
@@ -164,11 +148,6 @@ namespace NodeWar.UI
                 SetResourceText(workingCaption, working + "/" + cap + " working · " + DistrictInfoFacts.ProductionCycleText(node.districtType));
             }
         }
-
-        /// <summary>
-        /// One dial per working villager of the node's owner, the same loop
-        /// ForgeContent.RefreshDials uses.
-        /// </summary>
         private int RefreshDials(int nodeOwner)
         {
             int cap = dials.Length;

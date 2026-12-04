@@ -8,8 +8,8 @@
     command:
 
       - each named system's card, whole (frontmatter stripped);
-      - for every neighbour named in their "Connects to" sections, only the
-        Purpose and Interface sections;
+      - for every neighbour named in their Inputs and Outputs sections, only
+        its Purpose, Inputs and Outputs;
       - the determinism contract, when any named system lives in Simulation/.
 
     An orchestrator pastes the output into a brief. An engineer may run it
@@ -78,7 +78,7 @@ foreach ($s in $Systems) {
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("# Context pack: $($Systems -join ', ')")
 [void]$sb.AppendLine("")
-[void]$sb.AppendLine("Full cards for the systems in scope, then neighbours by interface only. Anything not here is out of scope; ask rather than explore.")
+[void]$sb.AppendLine("Full cards for the systems in scope, then neighbours by Inputs and Outputs only. Anything not here is out of scope; ask rather than explore.")
 [void]$sb.AppendLine("")
 
 $neighbours = New-Object System.Collections.Generic.List[string]
@@ -87,7 +87,7 @@ foreach ($s in $Systems) {
     [void]$sb.AppendLine("<!-- card: $s -->")
     [void]$sb.AppendLine($body)
     [void]$sb.AppendLine("")
-    $connects = Get-Section $body 'Connects to'
+    $connects = (Get-Section $body "Inputs") + (Get-Section $body "Outputs")
     if ($connects) {
         foreach ($m in [regex]::Matches($connects, '`([a-z0-9-]+)`')) {
             $n = $m.Groups[1].Value
@@ -99,13 +99,13 @@ foreach ($s in $Systems) {
 }
 
 if ($neighbours.Count -gt 0) {
-    [void]$sb.AppendLine("# Neighbours (interface only)")
+    [void]$sb.AppendLine("# Neighbours (Inputs and Outputs only)")
     [void]$sb.AppendLine("")
     foreach ($n in $neighbours) {
         $body = Get-Body $cards[$n]
         [void]$sb.AppendLine("<!-- neighbour: $n -->")
         [void]$sb.AppendLine("## $n")
-        foreach ($h in @('Purpose', 'Interface')) {
+        foreach ($h in @("Purpose", "Inputs", "Outputs")) {
             $sec = Get-Section $body $h
             if ($sec) { [void]$sb.AppendLine(($sec -replace '(?m)^## ', '### ')) }
         }

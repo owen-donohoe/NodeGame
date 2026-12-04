@@ -68,7 +68,7 @@ namespace NodeWar.Backend
 
         public LocalPlayerStateService(IPlayerRecordStore store, Func<PlayerState, bool> updateInventory = null)
         {
-            this.store = store;
+            this.store = store ?? throw new ArgumentNullException(nameof(store));
             this.updateInventory = updateInventory;
         }
 

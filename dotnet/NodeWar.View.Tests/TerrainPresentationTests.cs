@@ -84,7 +84,7 @@ namespace NodeWar.View.Tests
         [Test]
         public void RuntimeEntryPathsBuildTerrainAndUseTheFactory()
         {
-            string game = Source("Assets/Scripts/Game/Core/GameManager.cs");
+            string game = Source("Assets/Scripts/Game/Core/MatchSession.cs");
             Assert.IsFalse(game.Contains("InitializeNodes"), "Testing must not retain a second board generator.");
             Assert.IsTrue(game.Contains("DraftPlanner.TestingPlacements"));
             Assert.IsTrue(game.Contains("BoardTerrainView.Create"), "Code-only terrain needs an actual runtime owner.");
@@ -115,7 +115,7 @@ namespace NodeWar.View.Tests
             Assert.IsTrue(At(cells, 1, 3).bridge);
             Assert.IsTrue(At(cells, 1, 3).hasNodeTarget);
             // The runtime fallback must not cover the bridge with the default land node.
-            string game = Source("Assets/Scripts/Game/Core/GameManager.cs");
+            string game = Source("Assets/Scripts/Game/Core/MatchSession.cs");
             Assert.IsTrue(game.Contains("BoardTerrainView.CreatePierNode"));
             string terrain = Source("Assets/Scripts/Game/View/BoardTerrainView.cs");
             Assert.IsTrue(terrain.Contains("PierDeck_"));

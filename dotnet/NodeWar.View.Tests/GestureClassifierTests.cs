@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NodeWar.Input;
 using NodeWar.Lobby;
 using NUnit.Framework;
+using NodeWar.Settings;
 
 namespace NodeWar.View.Tests
 {

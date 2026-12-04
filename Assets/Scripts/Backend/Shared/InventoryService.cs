@@ -61,7 +61,7 @@ namespace NodeWar.Backend
 
         public LocalInventoryService(IPlayerRecordStore store, IEnumerable<string> baseIds)
         {
-            this.store = store;
+            this.store = store ?? throw new ArgumentNullException(nameof(store));
             bases = new HashSet<string>(baseIds, StringComparer.Ordinal);
         }
 

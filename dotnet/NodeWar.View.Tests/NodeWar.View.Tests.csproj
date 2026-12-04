@@ -48,18 +48,18 @@
     <Compile Include="SelectionRulesTests.cs" />
     <Compile Include="../../Assets/Scripts/Game/Input/GestureClassifier.cs" Link="Input/GestureClassifier.cs" />
     <Compile Include="../../Assets/Scripts/Game/Input/SelectionRules.cs" Link="Input/SelectionRules.cs" />
-    <Compile Include="../../Assets/Scripts/Lobby/Data/InputBindings.cs" Link="Lobby/InputBindings.cs" />
-    <Compile Include="../../Assets/Scripts/Lobby/Data/GameSettingsData.cs" Link="Lobby/GameSettingsData.cs" />
+    <Compile Include="../../Assets/Scripts/Settings/**/*.cs"
+             Link="Settings/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="ViewSideTests.cs" />
     <Compile Include="DistrictFallbackTests.cs" />
-    <Compile Include="../../Assets/Scripts/Game/View/DistrictFallback.cs" Link="View/DistrictFallback.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/DistrictFallback.cs" Link="View/DistrictFallback.cs" />
     <Compile Include="BoardFramingTests.cs" />
     <Compile Include="BoardArtRulesTests.cs" />
-    <Compile Include="../../Assets/Scripts/Game/View/BoardArtRules.cs" Link="View/BoardArtRules.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/BoardArtRules.cs" Link="View/BoardArtRules.cs" />
     <Compile Include="../../Assets/Scripts/Game/View/WorkPositionNames.cs" Link="View/WorkPositionNames.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Core/BoardFraming.cs" Link="Core/BoardFraming.cs" />
+    <Compile Include="../../Assets/Scripts/Game/View/BoardFraming.cs" Link="Core/BoardFraming.cs" />
     <Compile Include="EmoteRateLimiterTests.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Core/EmoteRateLimiter.cs"
+    <Compile Include="../../Assets/Scripts/Game/UI/EmoteRateLimiter.cs"
              Link="Core/EmoteRateLimiter.cs" />
     <Compile Include="../../Assets/Scripts/Game/View/ViewSide.cs"
              Link="View/ViewSide.cs" />
@@ -99,18 +99,18 @@
     <Compile Include="LobbyIconDrawerTests.cs" />
     <Compile Include="LobbyIconUsageTests.cs" />
     <Compile Include="LobbyIconContextCompatibilityTests.cs" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyIconUsage.cs" Link="UI/LobbyIconUsage.cs" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyIconKind.cs" Link="UI/LobbyIconKind.cs" />
-    <None Include="../../Assets/UI/Scripts/LobbyIcon.cs" Link="Sources/LobbyIcon.cs.txt" CopyToOutputDirectory="PreserveNewest" />
-    <Compile Include="../../Assets/UI/Scripts/LobbyIconContext.cs" Link="UI/LobbyIconContext.cs" />
-    <Compile Include="../../Assets/UI/Scripts/UIArtLookup.cs" Link="UI/UIArtLookup.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyIconUsage.cs" Link="UI/LobbyIconUsage.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyIconKind.cs" Link="UI/LobbyIconKind.cs" />
+    <None Include="../../Assets/UI/Scripts/Art/LobbyIcon.cs" Link="Sources/LobbyIcon.cs.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../Assets/UI/Scripts/Art/LobbyIconContext.cs" Link="UI/LobbyIconContext.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/UIArtLookup.cs" Link="UI/UIArtLookup.cs" />
     <Compile Include="UiRequiredNamesTests.cs" />
-    <Compile Include="../../Assets/UI/Scripts/UiRequiredNames.cs" Link="UI/UiRequiredNames.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/UiRequiredNames.cs" Link="UI/UiRequiredNames.cs" />
     <None Include="../../Assets/UI/Layouts/GameplayHUD.uxml" Link="Layouts/GameplayHUD.uxml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/UI/Layouts/SettingsPage.uxml" Link="Layouts/SettingsPage.uxml" CopyToOutputDirectory="PreserveNewest" />
-    <Compile Include="../../Assets/UI/Scripts/UiArtMath.cs" Link="UI/UiArtMath.cs" />
+    <Compile Include="../../Assets/UI/Scripts/Art/UiArtMath.cs" Link="UI/UiArtMath.cs" />
     <Compile Include="PlaytestDebugMathTests.cs" />
-    <Compile Include="../../Assets/Scripts/Game/Debug/PlaytestDebugMath.cs" Link="Debug/PlaytestDebugMath.cs" />
+    <Compile Include="../../Assets/Scripts/Game/Core/PlaytestDebugMath.cs" Link="Debug/PlaytestDebugMath.cs" />
     <Compile Include="../../Assets/UI/Scripts/Gameplay/SheetResourceMath.cs" Link="UI/SheetResourceMath.cs" />
     <Compile Include="../../Assets/UI/Scripts/Gameplay/ResourceHudMath.cs"
              Link="Gameplay/ResourceHudMath.cs" />

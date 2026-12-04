@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace NodeWar.View
 {
-    /// <summary>GFX Testing scene harness; never constructs or mutates simulation state.</summary>
     public sealed class BoardVisualsBench : MonoBehaviour
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -51,11 +50,7 @@ namespace NodeWar.View
             if (!Application.isPlaying) return;
             ReleaseBoard();
             ApplyTier();
-            if (boardConfig == null)
-            {
-                Debug.LogWarning("BoardVisualsBench needs a BoardConfig.", this);
-                return;
-            }
+            if (boardConfig == null) throw new System.InvalidOperationException("BoardVisualsBench requires a BoardConfig.");
             // Match GameManager's Create(config) path without editing the shared config asset.
             runtimeConfig = Instantiate(boardConfig);
             runtimeConfig.nodeScale = boardConfig.nodeScale * Mathf.Max(0.01f, nodeScale);

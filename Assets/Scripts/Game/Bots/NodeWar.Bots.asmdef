@@ -1,0 +1,9 @@
+{
+    "name": "NodeWar.Bots",
+    "references": [
+        "NodeWar.Simulation",
+        "NodeWar.Contracts"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

@@ -3,28 +3,10 @@ using UnityEngine.UIElements;
 using NodeWar.Simulation;
 using NodeWar.Input;
 using NodeWar.Lobby;
+using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// The node panel, as a bottom sheet, after ingame-prototype.html. The UI
-    /// Toolkit counterpart to NodePanelManager's sliding panel.
-    ///
-    /// A SHEET, NOT A TAKEOVER. Settled 2026-09-02: the opponent keeps acting
-    /// while this is open, so the board must stay visible behind it. It covers
-    /// the bottom of the screen and no more, and a scrim would defeat the point.
-    ///
-    /// IT DOES NOT DECIDE WHEN TO OPEN. NodePanelManager already owns that -
-    /// TapRouter arbitrates taps, DistrictPanelPolicy decides which districts
-    /// are worth a sheet, and the camera focus session hangs off the same call.
-    /// Duplicating any of that would give the game two things racing to answer
-    /// one tap. So the old manager keeps the input path and, when suppressed,
-    /// tells this what to show instead of showing it itself.
-    ///
-    /// Four contents cover it: three for the six functional districts, plus
-    /// ProductionContent for the Farm, Mine and Market a sheet now opens for
-    /// their own owner. See NodeSheetContent and DistrictPanelPolicy.HasSheet.
-    /// </summary>
     public class NodeSheet
     {
         // How far the handle must be pulled down to dismiss. In panel units,
@@ -73,7 +55,7 @@ namespace NodeWar.UI
 
         private SimulationState state;
         private InputBuffer input;
-        private NodeWar.Core.ITickProvider ticks;
+        private NodeWar.Contracts.ITickProvider ticks;
         private GameBalanceData balance;
 
         private NodeSheetContent current;
@@ -93,8 +75,6 @@ namespace NodeWar.UI
         private float dragStartY;
 
         public bool IsOpen { get { return nodeID >= 0; } }
-
-        /// <summary>Raised when the player closes the sheet from its own button or handle.</summary>
         public event System.Action Closed;
 
         public NodeSheet(VisualTreeAsset layout)
@@ -177,26 +157,17 @@ namespace NodeWar.UI
         }
 
         public void Bind(SimulationState simulationState, InputBuffer inputBuffer,
-                         NodeWar.Core.ITickProvider tickProvider, GameBalanceData balanceData)
+                         NodeWar.Contracts.ITickProvider tickProvider, GameBalanceData balanceData)
         {
             state = simulationState;
             input = inputBuffer;
             ticks = tickProvider;
             balance = balanceData;
         }
-
-        /// <summary>Keeps the action bar clear of the home indicator. Per frame.</summary>
         public void UpdateSafeArea()
         {
             if (bottomInset != null) bottomInset.Update();
         }
-
-        /// <summary>
-        /// Shows the sheet for a node. Called by the controller when
-        /// NodePanelManager decides a panel should open, so every guard that
-        /// manager applies - unclaimed nodes, informational districts - has
-        /// already run.
-        /// </summary>
         public void Open(int node, int controlledPID)
         {
             if (state == null) return;
@@ -256,11 +227,9 @@ namespace NodeWar.UI
             if (Closed != null) Closed();
         }
 
-        /// <summary>
-        /// Per-frame while open. The simulation moves under this at 10Hz and
-        /// nothing announces a change, so the sheet re-reads rather than
-        /// subscribing.
-        /// </summary>
+        // Per-frame while open. The simulation moves under this at 10Hz and
+        // nothing announces a change, so the sheet re-reads rather than
+        // subscribing.
         public void Update(int controlledPID)
         {
             if (!IsOpen || state == null) return;
@@ -292,12 +261,6 @@ namespace NodeWar.UI
             RefreshResourceChips(controlledPID);
             actionHost.EnableInClassList("sheet__actions--empty", !HasVisibleChild(actionHost));
         }
-
-        /// <summary>
-        /// Live amount and emphasis for each resource chip. Emphasis comes
-        /// from the open content, not a district lookup here - see
-        /// NodeSheetContent.InvolvedResources.
-        /// </summary>
         private void RefreshResourceChips(int controlledPID)
         {
             if (current == null) return;
@@ -405,7 +368,7 @@ namespace NodeWar.UI
 
             // A monogram tile, tinted from the district's ID the same way the
             // lobby tints its cards, so a district looks alike in both scenes.
-            string tint = ItemTint.ClassFor(NodeWar.Lobby.LoadoutTypes.LobbyIdForDistrict(node.districtType));
+            string tint = ItemTint.ClassFor(NodeWar.Contracts.LoadoutIds.LobbyIdForDistrict(node.districtType));
             if (thumb != null && tint != thumbTint)
             {
                 if (thumbTint != null) thumb.RemoveFromClassList(thumbTint);
@@ -446,19 +409,15 @@ namespace NodeWar.UI
                 ownerMarkLabel.text = node.ownerID < 0 ? "-" : (node.ownerID + 1).ToString();
         }
 
-        /// <summary>
-        /// The claim bar, drawn as a tug of war rather than a progress bar.
-        ///
-        /// claimBar is a signed number: positive is player 0, negative is player
-        /// 1, and zero is neutral - the value crosses through zero on its way
-        /// from one owner to the other, where ownership is lost. A
-        /// one-directional fill would say a node is "80% claimed" without
-        /// saying by whom, and would show a node being pulled back toward
-        /// neutral as progress.
-        ///
-        /// Shown only while the node is not fully held: a secure node has
-        /// nothing to report, and hiding the strip gives its content the room.
-        /// </summary>
+        // The claim bar, drawn as a tug of war rather than a progress bar.
+        // claimBar is a signed number: positive is player 0, negative is player
+        // 1, and zero is neutral - the value crosses through zero on its way
+        // from one owner to the other, where ownership is lost. A
+        // one-directional fill would say a node is "80% claimed" without
+        // saying by whom, and would show a node being pulled back toward
+        // neutral as progress.
+        // Shown only while the node is not fully held: a secure node has
+        // nothing to report, and hiding the strip gives its content the room.
         private void RefreshClaim(NodeData node)
         {
             int threshold = balance.claimThreshold;
@@ -499,8 +458,6 @@ namespace NodeWar.UI
                 claimNote.text = faster + "With both sides standing on it, a node holds still until the fight ends.";
             }
         }
-
-        // ===== DRAG TO DISMISS =====
 
         private void OnGrabDown(PointerDownEvent evt)
         {

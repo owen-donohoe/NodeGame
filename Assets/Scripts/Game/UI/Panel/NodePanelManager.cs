@@ -5,17 +5,13 @@ using TMPro;
 using DG.Tweening;
 using NodeWar.Simulation;
 using NodeWar.Input;
-using NodeWar.Debugging;
+using NodeWar.Contracts;
 using NodeWar.View;
 using UnityEngine.UI;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Controls the sliding node panel. Opens on left-click of owned/enemy node
-    /// (no villagers selected). Populates content based on district type.
-    /// </summary>
-    public class NodePanelManager : MonoBehaviour
+    public class NodePanelManager : MonoBehaviour, NodeWar.Input.INodeInspector, NodeWar.Input.INodeInspectionSource
     {
         [Header("Panel References")]
         [SerializeField] private RectTransform panelRect;
@@ -63,8 +59,8 @@ namespace NodeWar.UI
         private SimulationState simState;
         private InputBuffer inputBuffer;
         private SelectionSystem selectionSystem;
-        private DebugPlayerSwitch debugPlayerSwitch;
-        private NodeWar.Core.ITickProvider tickProvider;
+        private IControlledPlayerSource controlledPlayerSource;
+        private NodeWar.Contracts.ITickProvider tickProvider;
         private GameBalanceData balance;
 
         private int currentNodeID = -1;
@@ -80,19 +76,19 @@ namespace NodeWar.UI
         private LayerMask villagerLayer;
 
         public void Initialize(SimulationState state, InputBuffer buffer,
-                                SelectionSystem selection, DebugPlayerSwitch debugSwitch,
-                                 NodeWar.Core.ITickProvider provider,
+                                SelectionSystem selection, IControlledPlayerSource playerSource,
+                                 NodeWar.Contracts.ITickProvider provider,
                                  GameBalanceData balanceData)
         {
-            simState = state;
-            inputBuffer = buffer;
-            selectionSystem = selection;
-            debugPlayerSwitch = debugSwitch;
-            tickProvider = provider;
+            simState = state ?? throw new System.ArgumentNullException(nameof(state));
+            inputBuffer = buffer ?? throw new System.ArgumentNullException(nameof(buffer));
+            selectionSystem = selection ?? throw new System.ArgumentNullException(nameof(selection));
+            controlledPlayerSource = playerSource ?? throw new System.ArgumentNullException(nameof(playerSource));
+            tickProvider = provider ?? throw new System.ArgumentNullException(nameof(provider));
             balance = balanceData;
             mainCam = Camera.main;
             nodeLayer = LayerMask.GetMask("Nodes");
-            villagerLayer = LayerMask.GetMask("Villagers");  // add this
+            villagerLayer = LayerMask.GetMask("Villagers");
 
             SetupSheetGeometry();
             basePanelHeight = panelRect.rect.height;
@@ -103,9 +99,6 @@ namespace NodeWar.UI
             if (closeButton != null)
                 closeButton.onClick.AddListener(ClosePanel);
         }
-
-        // ===== SHEET GEOMETRY =====
-        //
         // Anchoring is done from code rather than authored, so moving the panel
         // to the bottom edge needs no prefab edit and can be reverted with the
         // useBottomSheet toggle. What code cannot do is re-lay-out the panel's
@@ -114,21 +107,17 @@ namespace NodeWar.UI
 
         private bool isPeeking;
 
-        /// <summary>
-        /// Deliberately does not touch anchors, pivot or size.
-        ///
-        /// An earlier version forced anchorMin (0,0) / anchorMax (1,0) here,
-        /// which destroys an anchor-driven height: authoring the sheet as
-        /// min (0,0) max (1,0.2) means its height is 20% of the screen, and
-        /// rewriting anchorMax.y to 0 converts that to a sizeDelta-driven
-        /// panel whose sizeDelta.y is 0. The sheet disappears at runtime and
-        /// the Editor still shows it correctly, which is the worst way for
-        /// this to fail.
-        ///
-        /// Layout is authored; this component only slides what it is given.
-        /// CurrentHeight reads the resolved rect, so anchor-driven and
-        /// size-driven heights both work without the code knowing which.
-        /// </summary>
+        // Deliberately does not touch anchors, pivot or size.
+        // An earlier version forced anchorMin (0,0) / anchorMax (1,0) here,
+        // which destroys an anchor-driven height: authoring the sheet as
+        // min (0,0) max (1,0.2) means its height is 20% of the screen, and
+        // rewriting anchorMax.y to 0 converts that to a sizeDelta-driven
+        // panel whose sizeDelta.y is 0. The sheet disappears at runtime and
+        // the Editor still shows it correctly, which is the worst way for
+        // this to fail.
+        // Layout is authored; this component only slides what it is given.
+        // CurrentHeight reads the resolved rect, so anchor-driven and
+        // size-driven heights both work without the code knowing which.
         private void SetupSheetGeometry()
         {
             if (panelRect == null || !useBottomSheet) return;
@@ -140,62 +129,38 @@ namespace NodeWar.UI
                           " resolved height " + CurrentHeight);
         }
 
-        /// <summary>
-        /// Height read at call time, never cached -- the sheet's height varies
-        /// with its content and the old panelWidth field is the cautionary tale.
-        /// </summary>
         private float CurrentHeight => panelRect != null ? panelRect.rect.height : 0f;
 
         private Vector2 OpenPosition =>
             useBottomSheet
                 ? new Vector2(0f, 0f)
                 : new Vector2(0f, panelRect.anchoredPosition.y);
-
-        /// <summary>
-        /// Gone. Nothing left on screen.
-        ///
-        /// Closing and swiping away are different intents and were briefly the
-        /// same position, which made every close after the first stop short and
-        /// look like it had failed. Close means closed.
-        /// </summary>
         private Vector2 HiddenPosition =>
             useBottomSheet
                 ? new Vector2(0f, -CurrentHeight)
                 : new Vector2(panelWidth, panelRect.anchoredPosition.y);
 
-        /// <summary>
-        /// Swiped away, with the grab handle left on screen so the sheet can be
-        /// pulled back up. Only a swipe rests here -- the close button, a tap
-        /// on empty ground and game over all hide it completely.
-        /// </summary>
+        // Swiped away, with the grab handle left on screen so the sheet can be
+        // pulled back up. Only a swipe rests here -- the close button, a tap
+        // on empty ground and game over all hide it completely.
         private Vector2 HandleRestPosition =>
             useBottomSheet
                 ? new Vector2(0f, -(CurrentHeight - handleRestHeight))
                 : HiddenPosition;
 
-        /// <summary>True while the sheet is parked at the handle rather than fully hidden.</summary>
+        // True while the sheet is parked at the handle rather than fully hidden.
         private bool handleResting;
 
-        /// <summary>
-        /// The node whose panel was last shown. Kept after dismissal so pulling
-        /// the handle back up restores that panel rather than nothing.
-        /// </summary>
+        // The node whose panel was last shown. Kept after dismissal so pulling
+        // the handle back up restores that panel rather than nothing.
         private int lastNodeID = -1;
 
         public bool IsOpen => isOpen;
-
-        /// <summary>Reopens the last panel. Called by an upward drag on the handle.</summary>
         public void ReopenLast()
         {
             if (isOpen || lastNodeID < 0) return;
             OpenForNode(lastNodeID);
         }
-
-        /// <summary>
-        /// Collapsed, not dismissed. Panning means the player wants to see the
-        /// board, not that they are finished with the node -- the selection and
-        /// its outline persist, and the sheet is one tap from full again.
-        /// </summary>
         private Vector2 PeekPosition =>
             useBottomSheet
                 ? new Vector2(0f, -(CurrentHeight - peekHeight))
@@ -207,20 +172,6 @@ namespace NodeWar.UI
             slideTween = panelRect.DOAnchorPos(target, slideDuration).SetEase(ease);
             return slideTween;
         }
-
-        /// <summary>
-        /// Collapses to peek on a pan. Deliberately does not move the camera:
-        /// the two-state rule allows only "moved to clear the panel" or "did
-        /// not", and peeking un-occluding the node must not start a chase.
-        /// </summary>
-        /// <summary>
-        /// Springs the sheet back to whichever state it is logically in, after
-        /// a drag that did not go far enough to dismiss.
-        ///
-        /// The sheet's transform can be moved directly by a swipe, so its
-        /// position and its state can disagree; this resolves that in favour of
-        /// the state.
-        /// </summary>
         public void ReturnToRestingPosition()
         {
             if (!isOpen)
@@ -322,11 +273,9 @@ namespace NodeWar.UI
             }
         }
 
-        /// <summary>
-        /// When true, a TapRouter decides when the panel opens and this
-        /// component stops raycasting on its own. Gated rather than deleted so
-        /// the legacy path stays available while the gesture stack is tuned.
-        /// </summary>
+        // When true, a TapRouter decides when the panel opens and this
+        // component stops raycasting on its own. Gated rather than deleted so
+        // the legacy path stays available while the gesture stack is tuned.
         public void SetGestureRouted(bool routed)
         {
             gestureRouted = routed;
@@ -334,11 +283,9 @@ namespace NodeWar.UI
 
         private bool gestureRouted = false;
 
-        /// <summary>
-        /// Starting a lasso closes the panel -- the player has moved on to
-        /// selecting, and the sheet would otherwise sit over the area they are
-        /// drawing in.
-        /// </summary>
+        // Starting a lasso closes the panel -- the player has moved on to
+        // selecting, and the sheet would otherwise sit over the area they are
+        // drawing in.
         public void SetGestureSource(NodeWar.Input.PointerGestureSource source)
         {
             if (gestureSource != null)
@@ -356,11 +303,9 @@ namespace NodeWar.UI
             }
         }
 
-        /// <summary>
-        /// A pan collapses the sheet rather than dismissing it. The player is
-        /// looking around, not finished with the node -- so the selection and
-        /// its outline survive, and the sheet returns on the next selection.
-        /// </summary>
+        // A pan collapses the sheet rather than dismissing it. The player is
+        // looking around, not finished with the node -- so the selection and
+        // its outline survive, and the sheet returns on the next selection.
         private void HandlePanBegin(Vector2 _)
         {
             CollapseToPeek();
@@ -376,30 +321,12 @@ namespace NodeWar.UI
             cameraController = controller;
         }
 
-        /// <summary>Node views by ID, so the panel can locate the node it is covering.</summary>
+        // Node views by ID, so the panel can locate the node it is covering.
         public void SetNodeViews(NodeWar.View.NodeView[] views)
         {
             nodeViews = views;
         }
 
-        /// <summary>
-        /// The panel's rect in screen pixels, measured where the panel will be
-        /// once open rather than where it currently sits.
-        ///
-        /// This distinction is the whole thing. Clearance is requested from
-        /// OpenPanel, which runs the frame the slide-in tween is *created* --
-        /// the panel is still parked off-screen at that moment, so measuring it
-        /// in place returns a rect that contains nothing and the camera
-        /// concludes it has no work to do.
-        ///
-        /// So the panel is moved to its open anchor, measured, and put back,
-        /// all within this call. No frame renders in between.
-        ///
-        /// Size is read at call time and never cached: panel height varies with
-        /// content, and a size captured once at Initialize is exactly what the
-        /// old panelWidth field got wrong. On a Screen Space Overlay canvas the
-        /// world corners are already screen coordinates.
-        /// </summary>
         private Rect GetPanelScreenRect()
         {
             if (panelRect == null) return Rect.zero;
@@ -428,28 +355,15 @@ namespace NodeWar.UI
         {
             if (isOpen) ClosePanel();
         }
-
-        /// <summary>
-        /// Raised when a node should be shown, and by which node. The UI Toolkit
-        /// sheet listens; nothing else does.
-        /// </summary>
         public event System.Action<int> NodeOpened;
-
-        /// <summary>Raised when whatever was showing should stop.</summary>
         public event System.Action NodeClosed;
 
-        /// <summary>
-        /// Raised whenever inspection moves to a different node, or to nothing
-        /// (-1). Fires for every tap that reaches OpenForNode, whether or not
-        /// that tap also earns a sheet -- inspection is what the outline
-        /// follows, and a node with nothing to show still deserves an outline.
-        /// </summary>
+        // Raised whenever inspection moves to a different node, or to nothing
+        // (-1). Fires for every tap that reaches OpenForNode, whether or not
+        // that tap also earns a sheet -- inspection is what the outline
+        // follows, and a node with nothing to show still deserves an outline.
         public event System.Action<int> NodeInspected;
-
-        /// <summary>The node currently inspected, or -1 when nothing is.</summary>
         public int InspectedNodeID { get; private set; } = -1;
-
-        /// <summary>Raises NodeInspected only when the value actually changes.</summary>
         private void SetInspected(int nodeID)
         {
             if (InspectedNodeID == nodeID) return;
@@ -457,18 +371,15 @@ namespace NodeWar.UI
             if (NodeInspected != null) NodeInspected(nodeID);
         }
 
-        /// <summary>
-        /// Stops this manager sliding its own uGUI sheet, leaving it as the
-        /// arbiter of when a panel should be up without being the thing that
-        /// draws it.
-        ///
-        /// Everything worth keeping is upstream of the drawing: TapRouter sends
-        /// every tap here, DistrictPanelPolicy decides which districts deserve a
-        /// sheet, and the camera focus session is started and ended by the same
-        /// calls. Reimplementing that in the new stack would give the game two
-        /// things racing to answer one tap, so instead the new sheet subscribes
-        /// and this stays in charge.
-        /// </summary>
+        // Stops this manager sliding its own uGUI sheet, leaving it as the
+        // arbiter of when a panel should be up without being the thing that
+        // draws it.
+        // Everything worth keeping is upstream of the drawing: TapRouter sends
+        // every tap here, DistrictPanelPolicy decides which districts deserve a
+        // sheet, and the camera focus session is started and ended by the same
+        // calls. Reimplementing that in the new stack would give the game two
+        // things racing to answer one tap, so instead the new sheet subscribes
+        // and this stays in charge.
         public void SetSuppressed(bool value)
         {
             if (suppressed == value) return;
@@ -481,21 +392,17 @@ namespace NodeWar.UI
 
         private bool suppressed;
 
-        /// <summary>
-        /// Opens the panel for a node identified by ID, applying the same
-        /// ownership rule the click path used: an unclaimed node has nothing to
-        /// show, so the tap closes any open sheet instead of opening a new one.
-        ///
-        /// Inspection is set for any valid node before any of that is decided,
-        /// and survives every early return below -- a tap outlines the node it
-        /// hit even when there is nothing to open.
-        ///
-        /// Which nodes earn a sheet differs by path. The suppressed path (the
-        /// UI Toolkit sheet) asks DistrictPanelPolicy.HasSheet, which lets a
-        /// Farm, Mine or Market through for its own owner. The unsuppressed
-        /// uGUI path keeps the older IsFunctional-only rule -- that path is
-        /// being deleted later, so it is never taught the new one.
-        /// </summary>
+        // Opens the panel for a node identified by ID, applying the same
+        // ownership rule the click path used: an unclaimed node has nothing to
+        // show, so the tap closes any open sheet instead of opening a new one.
+        // Inspection is set for any valid node before any of that is decided,
+        // and survives every early return below -- a tap outlines the node it
+        // hit even when there is nothing to open.
+        // Which nodes earn a sheet differs by path. The suppressed path (the
+        // UI Toolkit sheet) asks DistrictPanelPolicy.HasSheet, which lets a
+        // Farm, Mine or Market through for its own owner. The unsuppressed
+        // uGUI path keeps the older IsFunctional-only rule -- that path is
+        // being deleted later, so it is never taught the new one.
         public void OpenForNode(int nodeID)
         {
             if (simState == null) return;
@@ -514,7 +421,7 @@ namespace NodeWar.UI
 
             if (suppressed)
             {
-                int controlledPID = debugPlayerSwitch != null ? debugPlayerSwitch.GetCurrentPlayerID() : 0;
+                int controlledPID = controlledPlayerSource.GetCurrentPlayerID();
 
                 if (!DistrictPanelPolicy.HasSheet(node, controlledPID))
                 {
@@ -544,11 +451,9 @@ namespace NodeWar.UI
             OpenPanel(nodeID);
         }
 
-        /// <summary>
-        /// Closes whichever sheet is showing -- suppressed or not -- without
-        /// touching the inspection. Shared by OpenForNode's early returns, so a
-        /// node with nothing to open still keeps its outline.
-        /// </summary>
+        // Closes whichever sheet is showing -- suppressed or not -- without
+        // touching the inspection. Shared by OpenForNode's early returns, so a
+        // node with nothing to open still keeps its outline.
         private void CloseSheetKeepingInspection()
         {
             if (isOpen) Dismiss(HiddenPosition, restingAtHandle: false);
@@ -571,7 +476,7 @@ namespace NodeWar.UI
 
             currentNodeID = nodeID;
             NodeData node = simState.nodes[nodeID];
-            int controlledPID = debugPlayerSwitch != null ? debugPlayerSwitch.GetCurrentPlayerID() : 0;
+            int controlledPID = controlledPlayerSource.GetCurrentPlayerID();
 
             // Header
             headerText.text = GetDistrictName(node.districtType);
@@ -644,15 +549,12 @@ namespace NodeWar.UI
             RequestCameraClearance(nodeID);
         }
 
-        /// <summary>
-        /// Asks the camera to lift the node clear of the panel, but only if the
-        /// panel actually covers it. A node already visible beside or above the
-        /// sheet does not move the camera at all.
-        ///
-        /// The layout is rebuilt synchronously first: content was instantiated
-        /// moments ago and Unity would not resolve its size until end of frame,
-        /// so the occlusion test would otherwise run against a stale rect.
-        /// </summary>
+        // Asks the camera to lift the node clear of the panel, but only if the
+        // panel actually covers it. A node already visible beside or above the
+        // sheet does not move the camera at all.
+        // The layout is rebuilt synchronously first: content was instantiated
+        // moments ago and Unity would not resolve its size until end of frame,
+        // so the occlusion test would otherwise run against a stale rect.
         private void RequestCameraClearance(int nodeID)
         {
             if (cameraController == null)
@@ -694,11 +596,6 @@ namespace NodeWar.UI
             cameraController.BeginFocusSession();
             cameraController.FocusToClearPanel(view.transform.position, panelScreen);
         }
-
-        /// <summary>
-        /// Closes the sheet completely. The close button, a tap on empty
-        /// ground, Escape and game over all end here.
-        /// </summary>
         public void ClosePanel()
         {
             SetInspected(-1);
@@ -712,11 +609,6 @@ namespace NodeWar.UI
 
             Dismiss(HiddenPosition, restingAtHandle: false);
         }
-
-        /// <summary>
-        /// Puts the sheet away but leaves the grab handle on screen, so an
-        /// upward drag can bring it back. Only a downward swipe ends here.
-        /// </summary>
         public void DismissToHandle()
         {
             Dismiss(HandleRestPosition, restingAtHandle: true);
@@ -765,7 +657,7 @@ namespace NodeWar.UI
             if (actions != null)
             {
                 actions.Initialize(simState, inputBuffer, tickProvider, balance, currentNodeID,
-                    () => debugPlayerSwitch != null ? debugPlayerSwitch.GetCurrentPlayerID() : 0);
+                    () => controlledPlayerSource.GetCurrentPlayerID());
                 return;
             }
             // Try each content type
@@ -797,11 +689,9 @@ namespace NodeWar.UI
                              "ForgePanelContent, CorePanelContent, BarracksPanelContent.");
         }
 
-        /// <summary>
-        /// Six functional districts, three prefabs. Only functional districts
-        /// reach here -- OpenForNode filters the rest -- so an unmapped type is
-        /// a bug rather than a case to absorb silently.
-        /// </summary>
+        // Six functional districts, three prefabs. Only functional districts
+        // reach here -- OpenForNode filters the rest -- so an unmapped type is
+        // a bug rather than a case to absorb silently.
         private static bool UsesNodeActions(DistrictType type) => type == DistrictType.Village ||
             type == DistrictType.Workshop ||
             type == DistrictType.Town || type == DistrictType.Infirmary || type == DistrictType.Fortress ||

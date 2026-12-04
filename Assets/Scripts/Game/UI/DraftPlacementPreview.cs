@@ -4,18 +4,6 @@ using NodeWar.View;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Self-describing component on preview prefabs (ghost and confirmed variants).
-    /// Exposes direct references to its own renderers -- no hierarchy searching.
-    /// Both the ghost preview (during drag) and confirmed placeholder prefabs carry this.
-    ///
-    /// Turns with the camera: the sticker is authored reading upright from
-    /// side 0, so the piece takes the camera's yaw, and follows it if the POV
-    /// changes while the piece is on the board. Each piece is one SortingGroup
-    /// -- ordered against its neighbours by the camera's sort axis -- with the
-    /// sticker one height above the cube, so the sticker is always drawn on top
-    /// of it, including through the ghost's transparent cube.
-    /// </summary>
     public class DraftPlacementPreview : MonoBehaviour
     {
         // The sticker sits on the cube; only its height above it matters.

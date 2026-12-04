@@ -1,123 +1,78 @@
 ---
 system: ui-art
-summary: Resolves shared UI icons, district thumbnails and procedural gauge styling from an Inspector-authored theme.
+summary: Shared UI theme, icons, tokens and reusable UI Toolkit components, with procedural fallbacks for missing art.
 sources:
+  - Assets/UI/Scripts/Art/
+  - Assets/UI/Scripts/ItemFamily.cs
+  - docs/style-guide.md
   - Assets/Scripts/Lobby/Stage/StageArt.cs
   - Assets/Scripts/Lobby/Stage/StagePaperArt.cs
   - Assets/Scripts/Lobby/Stage/PaperRasterizer.cs
   - Assets/UI/Editor/UIArtThemeIconEntryDrawer.cs
   - Assets/UI/Fonts/
   - Assets/UI/Resources/UIArtTheme.asset
-  - Assets/UI/Scripts/ItemFamily.cs
-  - Assets/UI/Scripts/ItemTint.cs
   - Assets/UI/Scripts/ProfileViews.cs
-  - docs/style-guide.md
-  - Assets/UI/Resources/Lobby/
   - Assets/UI/Scripts/MkCard.cs
-  - Assets/UI/Scripts/Settings/
   - Assets/UI/Scripts/MkPanel.cs
   - Assets/UI/Scripts/MkSheet.cs
-  - Assets/UI/Scripts/LobbyMotion.cs
+  - Assets/UI/Scripts/MkPlayerRow.cs
+  - Assets/UI/Scripts/Settings/
   - Assets/UI/Scripts/SegmentedSwitch.cs
   - Assets/UI/Scripts/SegmentedSwitchMath.cs
-  - Assets/UI/Scripts/LobbyToggle.cs
   - Assets/UI/Scripts/LobbyElementMotion.cs
-  - Assets/UI/Scripts/MkPlayerRow.cs
   - Assets/UI/Scripts/PaperCard.cs
   - Assets/UI/Scripts/PaperButton.cs
-  - Assets/UI/Scripts/PaperMath.cs
-  - Assets/UI/Scripts/InkPen.cs
-  - Assets/UI/Scripts/LobbyIcon.cs
-  - Assets/UI/Scripts/LobbyIconContext.cs
-  - Assets/UI/Scripts/LobbyIconKind.cs
-  - Assets/UI/Scripts/LobbyIconUsage.cs
-  - Assets/UI/Scripts/UIArtLookup.cs
-  - Assets/UI/Scripts/UiArtMath.cs
-  - Assets/UI/Scripts/UIArtTheme.cs
-  - Assets/UI/Scripts/UiRequired.cs
-  - Assets/UI/Scripts/UiRequiredNames.cs
-  - Assets/UI/Styles/Components.uss
-  - Assets/UI/Styles/Home.uss
-  - Assets/UI/Styles/Lobby.uss
-  - Assets/UI/Styles/Profile.uss
-  - Assets/UI/Styles/RankedQueue.uss
-  - Assets/UI/Styles/SceneTransition.uss
-  - Assets/UI/Styles/Settings.uss
-  - Assets/UI/Styles/Shop.uss
-  - Assets/UI/Styles/Social.uss
-  - Assets/UI/Styles/Tokens.uss
-  - Assets/UI/Styles/Workshop.uss
-  - Assets/UI/Resources/Lobby/Workshop.uss
+  - Assets/UI/Styles/
+  - Assets/UI/Resources/Lobby/
   - Assets/UI/UnityDefaultRuntimeTheme.tss
-verified: 16c9d4eb
+verified: ce939fac
 ---
 
 # UI art
 
 ## Purpose
-Shared art themes serve lobby, draft and match UI without changing behavior; procedural fallbacks keep missing art usable.
+One theme, icon set and component kit for lobby, draft and match UI. Missing art falls back to drawn or generated placeholders, so screens stay usable.
 
-## Interface
-Create a `NodeWar > UI Art Theme` ScriptableObject named `UIArtTheme` at `Assets/UI/Resources/UIArtTheme.asset`. `UIArt.Theme` loads `Resources.Load<UIArtTheme>("UIArtTheme")` once per play session; restart Play Mode after reference/entry changes.
+## Owns
+- `Assets/UI/Styles/` shared and lobby sheets (match sheets belong to `match-ui`), `Fonts/`, the runtime theme, `UIArtTheme.asset`, the theme drawer.
+- `Assets/UI/Scripts/Art/` holds shared theme, icons, district art, motion, safe-area and toggle helpers. Lobby component wrappers remain top-level; paper stage art stays in `Lobby/Stage/`.
+- `NodeWar.UIArt` references only Simulation, Contracts and Settings; Lobby wrappers compile in `NodeWar.Lobby`.
 
-`UIArtTheme.icons` is an ordered `IconEntry[]` of `{ LobbyIconKind kind, LobbyIconContext context, Sprite sprite, bool keepOriginalColours }`. `TryIcon(kind, context, out entry)` uses pure `UIArtLookup.SpriteIndex(entries, kind, context, kindOf, contextOf, hasSprite)` to resolve overrides. `districtVisuals` references `DistrictVisualTable`; its per-type `DistrictVisual.icon` supplies node-sheet art and `StickerOrIcon` supplies draft art before fallback mappings. Workshop uses generated paper buildings/villagers, with monograms as fallback.
+## Inputs
+- Simulation/Contracts district identity and Settings schemas: read-only presentation vocabulary; district art definitions/table/fallback belong to UIArt.
+- Theme entries authored in the Inspector from `tooling` setup and drawer: kind and context pairs.
+- Reduced motion and layout names from `lobby-ui`, `match-ui`: layouts keep the names and types listed in `UiRequiredNames`.
 
-`LobbyIcon : VisualElement` has independently mutable `Kind` and `Context`, constructors `LobbyIcon()` and `LobbyIcon(kind, context = Anywhere)`, and `SetResourceTint(Color)`. UXML accepts `kind="Tv" context="PageHeader"`. Attached lobby icons load white Phosphor Bold SVG VectorImages from `Resources/Lobby/Icons/Phosphor`, tinted by USS. Shop and non-lobby surfaces retain themed sprites and cached Painter2D glyphs.
+## Outputs
+- `UIArt.Theme`, `UIArtTheme.TryIcon` to `match-ui`, `lobby-ui`: loaded once per play session from `Resources/UIArtTheme`; null theme means defaults.
+- `LobbyIcon` (`Kind`, `Context`, `SetResourceTint`; UXML attributes) to `lobby-ui`, `match-ui`: always draws something; unknown kinds get a placeholder, `None` draws nothing.
+- `ItemFamily` and `ItemTint` to `lobby-ui`: stable grouping, eight-colour placeholder tint and monogram. `DistrictVisualTable`, `DistrictFallback` and `BoardArtRules` serve shared district art to View and both UIs.
+- Components `MkCard`, `MkPanel`, `MkSheet`, `MkPlayerRow`, `SegmentedSwitch`, `LobbyToggle`, `PaperCard`, `PaperButton`, settings rows, `LobbyMotion` to `lobby-ui`, `match-ui`: reduced motion supported.
+- `UiRequired` to `lobby-ui`, `match-ui`: reports missing behaviour elements in editor and development builds without aborting binding.
+- `Tokens.uss`, `Components.uss` to all UI Toolkit panels through `UnityDefaultRuntimeTheme.tss`.
 
-`Tokens.uss` `:root` stays the match and draft values; lobby colour, type and edge overrides live in its `.lb-root` block. It adds lobby-only `--p2/--p3`; the board has no four-player colours.
-
-`LobbyIconUsage.All`, `For(kind)`, `IsUsed(kind, context)`, `IsValidThemePair` and `WhereChoices(kind)` supply semantic groups, labels and valid locations to Inspector/runtime validation.
-
-Contexts are Anywhere, TopBar, PageHeader, NavBar, HeadsUpDisplay, NodeSheet, InlineText, EmotePicker, EmoteBubble, OffScreenIndicator, ShopCard, Workshop, Profile, Home. Context value 11 is reserved for the retired tree location and never matches. Retired kind values remain reserved.
-
-`ItemFamily.ForDistrict/NoteFor/ClassFor/SortKey` maps district IDs to Round/Square/Triangle/Combat grouping and fallback shapes; unknown districts use Square. `ItemTint.IndexFor/ClassFor/MonogramFor` provides stable eight-color item placeholders independent of list order.
-
-Gauge USS properties: `--res-thickness`, `--res-stop-0` through `--res-stop-5` customize rings and sheet readouts; stops override compatible `--ring-critical` through `--ring-rich`. `--dial-thickness`, `--dial-track-color`, `--dial-fill-color` customize `ProgressDial`. `UiArtMath.Geometry(value, fallback, min, max)` bounds procedural dimensions. `.sheet__res-readout-tint` opacity affects only the background, with expanded-bar overrides under `.sheet__res-readout--bar`.
-
-`MkCard` supplies mk-card; `MkPlayerRow.SetPlayer` supplies avatar/name/status and Trailing. `MkSheet.SetScrollable` selects lists; Header/Footer pin controls outside scrolling content. Short sheets spring from 240px up to 85%; Reduced snaps height. Item sheets retain fixed size. Opening resets offsets; bounds handling remains. `MkPanel` owns centered modals and router Back. Both share mk-close and 20px Phosphor icons; Settings enlarges its close target to 48px. `LobbyMotion` supplies 120ms fades, 140ms panel closing and 180ms sheet closing. Fullscreen surfaces are square/unoutlined.
-
-`PaperCard` and `PaperButton` retain UXML types and bindings. Attached lobby surfaces use USS panels and pressables, grain and bottom-edge lips; their procedural underlays are suppressed. Shop and non-lobby surfaces retain seeded paper drawing through `--paper-card-*`, `Seed` and `RotatePaper`. `PaperMath` is UnityEngine-free.
-
-`SegmentedSwitch.Select/Changed` slides one face; `LobbyToggle` (the one binary control, also in the match HUD) slides a knob; `LobbyToggleMath` fixes travel. Both tick only while moving; segment colours crossfade. `--mk-private` colours Private; `--mk-mode-other` colours Other groups.
-
-`SettingsSection`, `SwitchRow`, `SegmentedRow`, `PickerRow`, `SliderRow`, `ChecklistAccordion`, `NavRow`/`NavCard` and `DangerRow` compose settings with st- modifier classes in Components.uss. Pickers use LobbySheet radio rows; dependent controls stay visible and disabled. Pages expand 0.94 to 1 over 200ms and close over 140ms; Reduced fades 80ms. Missing art uses placeholders.
-
-`UiRequired` and shared `UiRequiredNames` report missing/wrong behavior-bearing elements in Editor/development builds without aborting binding. Art/layout edits must preserve those names and element types.
-
-## Connects to
-- `lobby-ui`: semantic chrome/item icons, district cards, family/tint placeholders and fonts style pages.
-- `match-ui`: resources, sheet headers, indicators, emotes and draft stickers resolve through the same theme.
-- `world-view`: `DistrictVisualTable` shares district art references with board presentation; UI does not consume district accent color.
-- `tooling`: Inspector drawer and setup commands author assets and serialized root wiring through Unity.
+## Files
+- `UIArtTheme`, `UIArtLookup`, `UiArtMath`: theme asset, exact-then-Anywhere lookup, bounded gauge geometry.
+- `LobbyIcon`, `LobbyIconKind`, `LobbyIconContext`, `LobbyIconUsage`, `InkPen`: icons, usage table for Inspector and runtime warnings.
+- `Art/`: shared helpers and district art; `FrameRateCap` uses Settings. Top-level `Mk*`, `SegmentedSwitch*`, `LobbyElementMotion`, `Settings/` stay with Lobby.
+- `PaperCard`, `PaperButton`, `PaperMath` (pure), `StagePaperArt`, `PaperRasterizer`: paper drawing and generated Workshop art.
+- `Styles/`, `Resources/Lobby/`: sheets, Phosphor SVGs, paper grain.
 
 ## Invariants
-Never renumber surviving serialized enum values or reuse retired values. Context defaults to numeric zero/Anywhere for existing entries. First duplicate pair wins, including an empty first entry. Art cannot alter gameplay, element picking or command bindings. Keep environment/player ownership cues distinct from item-family/tint placeholders.
+- Never renumber or reuse serialized `LobbyIconKind` or `LobbyIconContext` values; value 11 is retired. Context zero is `Anywhere`.
+- Lobby surfaces use bundled Phosphor SVGs tinted by USS, ahead of theme sprites; Shop and match use theme sprites, then drawn glyphs. First duplicate theme pair wins, even if empty.
+- Layout-imported screen USS overrides theme rules regardless of specificity: shared tokens and `ui-` classes go in the theme.
+- Lobby colour, type and edge overrides live in the `.lb-root` token block; `:root` stays the match and draft values, with Shop keeping its own type.
+- Art never alters gameplay, picking or bindings; keep player ownership colours distinct from item tints.
+- Gauge skinning is by `--res-*` and `--dial-*` USS properties.
 
-## How it works
-Lobby SVG lookup precedes the theme, except within Shop or ShopCard context. Elsewhere lookup tries exact kind/context, then the same kind/Anywhere, then generated glyph. An empty first exact entry permits Anywhere fallback but never a later exact duplicate; empty first Anywhere falls through to glyph. Original-color sprites use white tint; other sprites retain glyph tint. Images fit centered with letterboxing. Unknown kinds get a placeholder; None draws nothing.
-
-`UIArtThemeIconEntryDrawer` groups icons and filters contexts. Kind changes reset incompatible contexts; retired choices remain for existing rows. Validation warns on duplicate/unused pairs and unlisted runtime usages.
-
-`UnityDefaultRuntimeTheme.tss` imports Unity defaults, then `Tokens.uss`, then `Components.uss`. Lobby, HUD and Draft have separate PanelSettings. Layout-imported screen USS overrides theme rules regardless of specificity; shared tokens and `ui-` components go in the theme, screen rules in page sheets.
-
-Lobby-scoped tokens use Lilita One for display text and Fredoka SemiBold for body/meta, with 0.6px tracking. Shared root font tokens keep the match Fredoka cuts; Shop retains Kalam. Text outlines are zero except the stamped 34px page title. Icons use authored images or generated glyphs. `Assets/UI/Editor/UIToolkitLobbySetup`, `UIToolkitHUDSetup`, `UIToolkitDraftSetup` create roots/PanelSettings and connect layouts via Tools menus; the theme drawer authors icon rows, not scene YAML.
-
-World UI uses screen-plane text, integer-pixel anchors, constant offsets and distance scale clamped to 0.85 to 1. Lobby content insets are 12px; panels clear the top band and pill nav.
-
-`Components.uss` supplies the lobby panel language: outer/inner/light edges, 2px outlines with 7px panel bottoms or 5px pressable bottoms and flat gold nav. Ledgers have 56px rows and 40px avatars. Live cards are 48px with a 46×58 VS.  item sheets place dots inside the preview, 52px skins and ten flexible histogram cells below it.
-
-## Decisions
-- Resolve lobby icons from a shared Phosphor mapping; retain semantic theme overrides elsewhere.
-- Preserve procedural glyph/gauge fallbacks rather than require a complete art pack to run.
-- Share a runtime theme with separate panels rather than duplicate tokens or couple panel tuning.
-- Scope Lilita One/Fredoka panel styling to the lobby so Shop and match styling remain independent.
+## Status
+- Done: theme lookup, icon set, component kit, settings controls, paper fallbacks. Theme icon entries are empty; gauge skins and Addressables are absent.
+- Done: shared types compile in `NodeWar.UIArt`; Lobby page identity/direction mapping stays internal to Lobby. Shared motion has no Lobby dependency.
 
 ## Pressure points
-Icon theme entries are empty. `StagePaperArt.Bake` generates buildings/villagers through `PaperRasterizer`; `LobbyPaperArt` caches Workshop and sheet previews, with monogram fallback. Unknown IDs are uncached; textures cap at 512px. Gauge skins and Addressables are absent.
-
-## Change recipes
-- Add an icon: append its stable kind, provide fallback drawing and usage locations/labels, set context at call sites and extend coverage tests; assign sprites through the Inspector.
-- Reskin a screen: edit theme entries/tokens/page USS, preserve names/types/picking and test missing-art fallback. Use connected Unity for asset/root wiring.
+Generated paper textures cap at 512px; unknown IDs are uncached.
+Visual contract is `docs/ui/panel-language.html`; build rules are the `game-ui` skill.
 
 ## Tests
-`NodeWar.Lobby.Tests` guards icon usage/labels/context compatibility, lookup order and pure art math; View/Lobby tests cover gauge math and required XML contracts. Compile-check covers drawers/runtime painters. Inspector menus, tint, clipping, font weight and device rendering need manual Unity checks.
+`NodeWar.View.Tests`: icon usage, labels, context compatibility, drawer, lookup order, art maths, required names. `NodeWar.Lobby.Tests`: item family and tint, paper, motion, toggle maths. Tint, clipping, font weight, Inspector menus and device rendering need Unity.

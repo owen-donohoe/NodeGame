@@ -3,22 +3,6 @@ using UnityEngine.EventSystems;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Drag the sheet down to dismiss it.
-    ///
-    /// This cannot go through PointerGestureSource: a press that begins over UI
-    /// is latched Blocked and publishes nothing, which is what stops a tap on a
-    /// button from also selecting the world behind it. So the sheet listens for
-    /// Unity's own UI drag events instead.
-    ///
-    /// Attach to the grab handle for handle-only dismissal, or to the sheet
-    /// root for drag-anywhere. Either works -- buttons do not consume drag
-    /// events, so a drag starting on one bubbles up to whichever ancestor
-    /// handles it.
-    ///
-    /// Requires a raycastable Graphic on the same object; an Image with any
-    /// alpha is enough.
-    /// </summary>
     public class PanelSwipeDismiss : MonoBehaviour,
         IBeginDragHandler, IDragHandler, IEndDragHandler
     {
@@ -54,16 +38,6 @@ namespace NodeWar.UI
             if (sheet == null) sheet = GetComponentInParent<RectTransform>();
             canvas = GetComponentInParent<Canvas>();
         }
-
-        /// <summary>
-        /// Screen pixels per canvas unit.
-        ///
-        /// PointerEventData.position is in screen pixels; anchoredPosition is in
-        /// canvas units. Under a ScaleWithScreenSize CanvasScaler those differ
-        /// by scaleFactor, so assigning a raw pixel delta moves the sheet a
-        /// fraction of the distance the finger travelled and reads as lag.
-        /// Dividing by it makes the sheet track the finger exactly.
-        /// </summary>
         private float ScaleFactor
         {
             get

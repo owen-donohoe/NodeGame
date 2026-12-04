@@ -23,14 +23,6 @@ namespace NodeWar.UI
         private static readonly Color affordColor = new Color(0.20f, 0.25f, 0.35f, 1f);
         private static readonly Color cantAffordColor = new Color(0.18f, 0.18f, 0.18f, 1f);
 
-        /// <summary>
-        /// Returns false if required references are missing.
-        ///
-        /// The suit is passed in rather than assumed. It used to be hardcoded
-        /// to Warrior, which a Sanctuary never accepts -- CanEquipSuitAtNode
-        /// allows only Medic there -- so that panel offered a button the
-        /// simulation silently threw away.
-        /// </summary>
         public bool Initialize(SimulationState state, InputBuffer buffer, int vid, int pid,
                                SuitType equipSuit, SuitStats stats)
         {
@@ -55,18 +47,6 @@ namespace NodeWar.UI
             return true;
         }
 
-        /// <summary>
-        /// Recomputes whether this entry's equip would actually be accepted.
-        ///
-        /// Each entry answers for its own suit. The previous version was handed
-        /// a single shared bool built from a hardcoded "food >= 2 && materials
-        /// >= 1", which matched no suit in particular and could present a button
-        /// as affordable that CommandProcessor then rejected on cost.
-        ///
-        /// Mirrors the gates in ProcessEquipCommand that depend on player
-        /// resources and draft, so the button reflects the same answer the
-        /// simulation will give.
-        /// </summary>
         public void Refresh()
         {
             if (!initialized || simState == null) return;
@@ -81,11 +61,9 @@ namespace NodeWar.UI
             buttonImage.color = enabled ? affordColor : cantAffordColor;
         }
 
-        /// <summary>
-        /// Replicates CommandProcessor.PlayerHasSuitDrafted, which is private.
-        /// It reads only public state, so this is a View-side read rather than
-        /// a duplicated rule -- but it will drift if that gate ever changes.
-        /// </summary>
+        // Replicates CommandProcessor.PlayerHasSuitDrafted, which is private.
+        // It reads only public state, so this is a View-side read rather than
+        // a duplicated rule -- but it will drift if that gate ever changes.
         private bool HasSuitDrafted()
         {
             int[] drafted = simState.players[controlledPID].draftedSuits;

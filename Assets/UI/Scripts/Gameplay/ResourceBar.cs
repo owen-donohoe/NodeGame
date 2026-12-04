@@ -3,20 +3,6 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// A plain horizontal segmented bar for metal: one segment per unit up to the cap, filled
-    /// in the colour the value falls in (the ring's colour stops), with a faint track so the
-    /// capacity reads. Where the rings draw only what is held, a bar is read as "x of y", so
-    /// it keeps its empty segments.
-    ///
-    /// Full (at the cap) it behaves like a full ring: a pulse toward white and a white wave
-    /// that sweeps along the bar, right end to left, fading as it travels, repeating every
-    /// ~1.8 s; steady brighter tint and no motion under reduced motion. The maths is
-    /// ResourceHudMath, shared with the ring so the two cannot disagree about what full is.
-    ///
-    /// Drawn with Painter2D like ResourceRing, and the colours come from the same custom
-    /// properties (the host carries the hud__res-ring class), read the same way.
-    /// </summary>
     public class ResourceBar : VisualElement
     {
         private const float SegmentGap = 3f;
@@ -96,8 +82,6 @@ namespace NodeWar.UI
             reducedMotion = reduced;
             UpdateFullState();
         }
-
-        /// <summary>The player's in-flight metal, nearest to landing first. Same contract as ResourceRing.</summary>
         public void SetProduction(float[] fractions, int count)
         {
             if (fractions == null) count = 0;

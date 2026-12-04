@@ -1,4 +1,3 @@
-using NodeWar.Lobby;
 using NodeWar.Simulation;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -9,9 +8,10 @@ using System.Threading.Tasks;
 
 namespace NodeWar.View
 {
-    /// <summary>Owns the runtime water resources; terrain is copied, never modified.</summary>
     public sealed class WaterSurfaceView : MonoBehaviour
     {
+        private IShoreReadiness shore;
+
         private static readonly ProfilerMarker BakeMarker = new ProfilerMarker("Water.ShoreBake");
         private static readonly ProfilerMarker UploadMarker = new ProfilerMarker("Water.ShoreUpload");
         private static readonly ProfilerMarker MeshMarker = new ProfilerMarker("Water.MeshRebuild");
@@ -30,7 +30,6 @@ namespace NodeWar.View
         private TerrainType[] terrain;
         private MaterialPropertyBlock properties;
         private Vector4 shoreST;
-        private BoardTerrainView boardView;
         private Mesh mesh;
         private MeshFilter filter;
         private MeshRenderer surfaceRenderer;
@@ -45,7 +44,7 @@ namespace NodeWar.View
         private bool bakingFull;
         public static string LastBakePath { get; private set; } = "pending";
 
-        private static bool ReducedMotion => PlayerProfile.Instance != null && PlayerProfile.Instance.Settings.reducedMotion;
+        private static bool ReducedMotion => WaterQuality.Settings.reducedMotion;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRegistry() => active.Clear();
@@ -76,8 +75,9 @@ namespace NodeWar.View
             if (terrain != null) RebuildMesh(terrain);
         }
 
-        public void Initialize(int columns, int rowCount, float cellScale, float y, int skirtCells = 40, ShoreRectangle[] landRectangles = null)
+        public void Initialize(IShoreReadiness shore, int columns, int rowCount, float cellScale, float y, int skirtCells = 40, ShoreRectangle[] landRectangles = null)
         {
+            this.shore = shore ?? throw new System.ArgumentNullException(nameof(shore));
             if (!ownsSharedResources)
             {
                 WaterMaterialFactory.RetainResources();
@@ -87,7 +87,6 @@ namespace NodeWar.View
             // An owner that chose a layer keeps its camera-mask choice.
             int waterLayer = LayerMask.NameToLayer("Water");
             if (waterLayer >= 0 && gameObject.layer == 0) gameObject.layer = waterLayer;
-            boardView = GetComponentInParent<BoardTerrainView>();
             cols = columns; rows = rowCount; scale = cellScale; surfaceY = y;
             this.skirtCells = skirtCells;
             shoreWorkspace = new ShoreField.Workspace(cols, rows, rectangles: landRectangles);
@@ -101,7 +100,7 @@ namespace NodeWar.View
             properties = new MaterialPropertyBlock();
             filter = gameObject.AddComponent<MeshFilter>();
             surfaceRenderer = gameObject.AddComponent<MeshRenderer>();
-            surfaceRenderer.sortingOrder = TerrainPresentation.WaterSortingOrder;
+            surfaceRenderer.sortingOrder = WaterRenderOrder.SortingOrder;
             surfaceRenderer.shadowCastingMode = ShadowCastingMode.Off;
             RefreshQuality();
         }
@@ -163,7 +162,7 @@ namespace NodeWar.View
         private void PollBake()
         {
             if (bakeTask == null || !bakeTask.IsCompleted) return; // Never wait on a frame.
-            if (!bakeTask.IsFaulted && bakingVersion == requestVersion && boardView != null && !boardView.ShoreReady) return;
+            if (!bakeTask.IsFaulted && bakingVersion == requestVersion && !shore.ShoreReady) return;
             Task<double> finished = bakeTask;
             bakeTask = null;
             if (finished.IsFaulted)

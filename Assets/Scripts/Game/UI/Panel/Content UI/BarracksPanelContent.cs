@@ -36,7 +36,6 @@ namespace NodeWar.UI
             controlledPID = pid;
             isOwned = owned;
 
-
             if (!owned)
             {
                 noVillagersLabel.SetActive(true);

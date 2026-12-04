@@ -6,11 +6,6 @@ using NodeWar.Simulation;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Drag up/down wheel for Forge material allocation.
-    /// Value range: 0 to player's current material count.
-    /// Sends SetAllocation command on value change.
-    /// </summary>
     public class AllocationWheel : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDragHandler
     {
         [Header("References (assign in prefab)")]

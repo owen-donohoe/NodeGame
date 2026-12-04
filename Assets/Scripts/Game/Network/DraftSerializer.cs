@@ -1,19 +1,13 @@
+using NodeWar.Contracts;
 namespace NodeWar.Network
 {
-    /// <summary>
-    /// Serializes and deserializes draft-phase packets.
-    /// Follows the same byte-level pattern as InputSerializer.
-    /// </summary>
     public static class DraftSerializer
     {
-        /// <summary>
-        /// MatchSetup: [type:1][idLen:1][mapId:utf8 x idLen][boardHash:4][sim:2][balance:4]
-        /// MatchSetupAck: the same body, then [accepted:1] (0 or 1).
-        ///
-        /// Sent by the host before the draft and answered by the guest; see
-        /// <see cref="SetupAgreement"/>. Added in protocol 5. Both are exact
-        /// length: anything shorter or longer than the layout says is refused.
-        /// </summary>
+        // MatchSetup: [type:1][idLen:1][mapId:utf8 x idLen][boardHash:4][sim:2][balance:4]
+        // MatchSetupAck: the same body, then [accepted:1] (0 or 1).
+        // Sent by the host before the draft and answered by the guest; see
+        // SetupAgreement. Both are exact
+        // length: anything shorter or longer than the layout says is refused.
         public static byte[] SerializeMatchSetup(NodeWar.Simulation.MatchSetup setup)
         {
             return WriteSetup(PacketType.MatchSetup, setup, 0);
@@ -78,9 +72,7 @@ namespace NodeWar.Network
             return true;
         }
 
-        /// <summary>
-        /// DraftReady: [type:1][playerID:4] = 5 bytes
-        /// </summary>
+        // DraftReady: [type:1][playerID:4] = 5 bytes
         public static byte[] SerializeDraftReady(int playerID)
         {
             byte[] data = new byte[5];
@@ -94,9 +86,7 @@ namespace NodeWar.Network
             return ReadInt(data, 1);
         }
 
-        /// <summary>
-        /// DraftPlacement: [type:1][playerID:4][districtType:4][gridX:4][gridZ:4][wasTimeout:1] = 18 bytes
-        /// </summary>
+        // DraftPlacement: [type:1][playerID:4][districtType:4][gridX:4][gridZ:4][wasTimeout:1] = 18 bytes
         public static byte[] SerializeDraftPlacement(
             int playerID, int districtType, int gridX, int gridZ, bool wasTimeout)
         {
@@ -124,30 +114,24 @@ namespace NodeWar.Network
             wasTimeout = data[offset] != 0;
         }
 
-        /// <summary>
-        /// DraftLoadout: [type:1][playerID:4]
-        ///               [suitCount:1][ (len:1)(utf8:len) x suitCount ]
-        ///               [nodeCount:1][ (len:1)(utf8:len) x nodeCount ]
-        ///               [suitEraCount:1][ era:1 x suitEraCount ]
-        ///               [districtEraCount:1][ era:1 x districtEraCount ]
-        ///               [skinCount:1][ (len:1)(utf8:len) x skinCount ]
-        ///
-        /// The era tables and skins were added in protocol 2. Eras are a byte
-        /// each (there are six); skins are catalog IDs, cosmetic only.
-        ///
-        /// Variable length. String IDs are length-prefixed UTF8, and each array
-        /// is count-prefixed. Protocol 7 accepts only canonical (3,5) pairs,
-        /// including blanks, so each peer retains the opponent's capacity mode.
-        ///
-        /// One byte per length caps an ID at 255 bytes; IDs are short ASCII
-        /// like "suit_warrior", and an over-long one is clamped rather than
-        /// allowed to corrupt the offset of everything after it.
-        /// </summary>
-        public static byte[] SerializeDraftLoadout(int playerID, NodeWar.Lobby.LoadoutData loadout)
+        // DraftLoadout: [type:1][playerID:4]
+        // [suitCount:1][ (len:1)(utf8:len) x suitCount ]
+        // [nodeCount:1][ (len:1)(utf8:len) x nodeCount ]
+        // [suitEraCount:1][ era:1 x suitEraCount ]
+        // [districtEraCount:1][ era:1 x districtEraCount ]
+        // [skinCount:1][ (len:1)(utf8:len) x skinCount ]
+        // Skins are catalog IDs, cosmetic only.
+        // Variable length. String IDs are length-prefixed UTF8, and each array
+        // is count-prefixed. Protocol 7 accepts only canonical (3,5) pairs,
+        // including blanks, so each peer retains the opponent's capacity mode.
+        // One byte per length caps an ID at 255 bytes; IDs are short ASCII
+        // like "suit_warrior", and an over-long one is clamped rather than
+        // allowed to corrupt the offset of everything after it.
+        public static byte[] SerializeDraftLoadout(int playerID, NodeWar.Contracts.LoadoutData loadout)
         {
             // Normalize first, so a default-constructed or foreign-shaped
             // loadout still produces a well-formed packet.
-            loadout = NodeWar.Lobby.LoadoutData.Normalized(loadout);
+            loadout = NodeWar.Contracts.LoadoutData.Normalized(loadout);
 
             byte[][] suitBytes = EncodeAll(loadout.suitIDs);
             byte[][] nodeBytes = EncodeAll(loadout.districtIDs);
@@ -175,13 +159,13 @@ namespace NodeWar.Network
         }
 
         public static void DeserializeDraftLoadout(byte[] data,
-            out int playerID, out NodeWar.Lobby.LoadoutData loadout)
+            out int playerID, out NodeWar.Contracts.LoadoutData loadout)
         {
             if (!HasValidLoadoutLayout(data)) throw new System.FormatException("Malformed draft loadout.");
             int offset = 1; // skip type byte
             playerID = ReadInt(data, ref offset);
 
-            loadout = new NodeWar.Lobby.LoadoutData
+            loadout = new NodeWar.Contracts.LoadoutData
             {
                 suitIDs = ReadStringArray(data, ref offset),
                 districtIDs = ReadStringArray(data, ref offset),
@@ -192,23 +176,21 @@ namespace NodeWar.Network
 
             foreach (string id in loadout.districtIDs)
             {
-                int source = NodeWar.Backend.DistrictMigration.SourceType(id);
+                int source = LoadoutIds.SourceType(id);
                 if (source != 0 && !NodeWar.Simulation.DistrictRoster.IsActive((NodeWar.Simulation.DistrictType)source))
                     throw new System.FormatException("Inactive loadout district.");
             }
             // Preserve the validated opponent mode, regardless of the local rank.
-            loadout = NodeWar.Lobby.LoadoutData.Normalized(loadout);
+            loadout = NodeWar.Contracts.LoadoutData.Normalized(loadout);
         }
 
-        /// <summary>
-        /// Reads a loadout packet only if its whole layout is well formed:
-        /// suits and districts, then the optional era tables and skins, ending
-        /// exactly at the packet's end. A malformed packet returns false rather
-        /// than throwing into the draft loop. The layout check lives here, beside
-        /// the writer, so a new section cannot be added to one and not the other.
-        /// </summary>
+        // Reads a loadout packet only if its whole layout is well formed:
+        // suits and districts, then the optional era tables and skins, ending
+        // exactly at the packet's end. A malformed packet returns false rather
+        // than throwing into the draft loop. The layout check lives here, beside
+        // the writer, so a new section cannot be added to one and not the other.
         public static bool TryDeserializeDraftLoadout(byte[] data,
-            out int playerID, out NodeWar.Lobby.LoadoutData loadout)
+            out int playerID, out NodeWar.Contracts.LoadoutData loadout)
         {
             playerID = -1;
             loadout = default;
@@ -227,7 +209,7 @@ namespace NodeWar.Network
             if (!SkipStringArray(data, ref offset) || offset >= data.Length) return false;
             int districts = data[offset];
             // Save migration is never a wire rule.
-            if (!NodeWar.Backend.LoadoutCapacityPolicy.IsHighShape(suits, districts)) return false;
+            if (!LoadoutShapePolicy.IsHighShape(suits, districts)) return false;
             if (!SkipStringArray(data, ref offset)) return false;
             if (offset < data.Length && !SkipBytes(data, ref offset)) return false;
             if (offset < data.Length && !SkipBytes(data, ref offset)) return false;
@@ -244,7 +226,6 @@ namespace NodeWar.Network
             return true;
         }
 
-        /// <summary>One count-prefixed run of bytes: a string's UTF-8, or an era table.</summary>
         private static bool SkipBytes(byte[] data, ref int offset)
         {
             if (offset >= data.Length) return false;
@@ -253,8 +234,6 @@ namespace NodeWar.Network
             offset += length;
             return true;
         }
-
-        // ===== LENGTH-PREFIXED STRING ARRAYS =====
 
         private const int MaxStringBytes = 255;
 
@@ -299,7 +278,7 @@ namespace NodeWar.Network
             }
         }
 
-        /// <summary>A count byte caps an array at 255 entries.</summary>
+        // A count byte caps an array at 255 entries.
         private static string[] Capped(string[] values)
         {
             if (values == null || values.Length <= 255) return values ?? new string[0];
@@ -315,10 +294,8 @@ namespace NodeWar.Network
                 buffer[offset++] = (byte)eras[i];
         }
 
-        /// <summary>
-        /// An era table, or null when the packet ends first. Null reads as all
-        /// era 0 once LoadoutData.Normalized has run.
-        /// </summary>
+        // An era table, or null when the packet ends first. Null reads as all
+        // era 0 once LoadoutData.Normalized has run.
         private static int[] ReadEras(byte[] buffer, ref int offset)
         {
             if (offset >= buffer.Length) return null;
@@ -356,10 +333,7 @@ namespace NodeWar.Network
 
         private static void WriteInt(byte[] buffer, ref int offset, int value)
         {
-            buffer[offset] = (byte)(value);
-            buffer[offset + 1] = (byte)(value >> 8);
-            buffer[offset + 2] = (byte)(value >> 16);
-            buffer[offset + 3] = (byte)(value >> 24);
+            WriteInt(buffer, offset, value);
             offset += 4;
         }
 
@@ -373,10 +347,7 @@ namespace NodeWar.Network
 
         private static int ReadInt(byte[] buffer, ref int offset)
         {
-            int value = buffer[offset]
-                      | (buffer[offset + 1] << 8)
-                      | (buffer[offset + 2] << 16)
-                      | (buffer[offset + 3] << 24);
+            int value = ReadInt(buffer, offset);
             offset += 4;
             return value;
         }

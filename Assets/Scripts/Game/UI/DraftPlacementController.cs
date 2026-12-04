@@ -6,24 +6,6 @@ using NodeWar.Core;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Draft placement state machine and input handler.
-    /// Manages the lifecycle of drag --> preview --> confirm --> place.
-    ///
-    /// State flow: Idle --> Dragging --> Placed --> (Repositioning --> Dragging) or Confirmed
-    ///
-    /// Responsibilities:
-    ///   - Reading mouse input and screen-zone detection
-    ///   - Creating/destroying ghost preview instances
-    ///   - Controlling drag proxy visibility and position
-    ///   - Showing/hiding confirm button at correct timing
-    ///   - Calling DraftManager.ConfirmLocalPlacement on confirm
-    ///
-    /// Does NOT own: bar, timer, turn display, persistent placeholders, sticker data.
-    /// Those live on DraftUI.
-    ///
-    /// Lives on the DraftUI root GameObject. Initialized by DraftUI.
-    /// </summary>
     public class DraftPlacementController : MonoBehaviour
     {
         [Header("Screen Zones (fraction of screen height)")]
@@ -52,7 +34,7 @@ namespace NodeWar.UI
         [SerializeField] private DraftConfirmPresenter confirmPresenter;
 
         // Injected at runtime
-        private DraftManager draftManager;
+        private IDraftInteraction draftManager;
         private DraftState draftState;
         private Camera mainCam;
 
@@ -78,12 +60,10 @@ namespace NodeWar.UI
         public System.Action<int> OnDragStarted;
         public System.Action OnDragCancelled;
 
-        // ===== INITIALIZATION =====
-
-        public void Initialize(DraftManager manager, int playerID,
+        public void Initialize(IDraftInteraction manager, int playerID,
             System.Func<DistrictType, Sprite> stickerFunc)
         {
-            draftManager = manager;
+            draftManager = manager ?? throw new System.ArgumentNullException(nameof(manager));
             mainCam = Camera.main;
             stickerLookup = stickerFunc;
 
@@ -91,20 +71,10 @@ namespace NodeWar.UI
             if (confirmPresenter != null)
                 confirmPresenter.Hide();
         }
-
-        /// <summary>
-        /// Called each time turn changes - controller needs fresh DraftState reference.
-        /// </summary>
         public void SetDraftState(DraftState state)
         {
             draftState = state;
         }
-
-        // ===== PUBLIC API =====
-
-        /// <summary>
-        /// Called by DraftUI when a slot is clicked. Enters Dragging state.
-        /// </summary>
         public void BeginDrag(int slotIndex, DistrictType districtType)
         {
             if (!draftManager.IsLocalPlayerTurn()) return;
@@ -147,14 +117,12 @@ namespace NodeWar.UI
 
         public bool IsActive => dragMode != DragMode.Idle;
 
-        /// <summary>
-        /// The placement the player has parked but not confirmed, if there is
-        /// one. DraftManager asks at timeout: a piece sitting on a cell awaiting
-        /// Confirm is already the answer to "where", and throwing it away for a
-        /// random cell punishes the player for the clock rather than for the
-        /// decision. Only Placed counts - mid-drag the pointer is still moving
-        /// and nothing has been chosen.
-        /// </summary>
+        // The placement the player has parked but not confirmed, if there is
+        // one. DraftManager asks at timeout: a piece sitting on a cell awaiting
+        // Confirm is already the answer to "where", and throwing it away for a
+        // random cell punishes the player for the clock rather than for the
+        // decision. Only Placed counts - mid-drag the pointer is still moving
+        // and nothing has been chosen.
         public bool TryGetPendingPlacement(out int slotIndex, out int gridX, out int gridZ)
         {
             slotIndex = activeSlotIndex;
@@ -166,8 +134,6 @@ namespace NodeWar.UI
                    previewOnValidCell &&
                    previewGridX >= 0 && previewGridZ >= 0;
         }
-
-        // ===== UPDATE =====
 
         private void Update()
         {
@@ -252,10 +218,8 @@ namespace NodeWar.UI
                 CancelDrag();
         }
 
-        /// <summary>
-        /// Only reached from UpdateDragging's release path, which already guarantees
-        /// previewOnValidCell, so the confirm button can always be shown here.
-        /// </summary>
+        // Only reached from UpdateDragging's release path, which already guarantees
+        // previewOnValidCell, so the confirm button can always be shown here.
         private void EnterPlacedState()
         {
             dragMode = DragMode.Placed;
@@ -264,8 +228,6 @@ namespace NodeWar.UI
             // Show confirm immediately - the spring animation provides visual delay
             ShowConfirm();
         }
-
-        // ===== CONFIRM =====
 
         private void ShowConfirm()
         {
@@ -295,8 +257,6 @@ namespace NodeWar.UI
 
             OnDragCancelled?.Invoke(); // signals slot undim
         }
-
-        // ===== PREVIEW =====
 
         private void EnsurePreviewExists()
         {
@@ -362,8 +322,6 @@ namespace NodeWar.UI
             previewComponent.SetAlpha(alpha);
         }
 
-        // ===== DRAG PROXY =====
-
         private void ShowDragProxy()
         {
             if (dragProxy == null) return;
@@ -398,12 +356,6 @@ namespace NodeWar.UI
 
             dragProxyCanvasGroup.alpha = alpha;
         }
-
-        // ===== HELPERS =====
-
-        /// <summary>
-        /// World-space grid-cell check - zoom-agnostic.
-        /// </summary>
         private bool IsPointerOnPreviewCell(Vector2 screenPos)
         {
             if (previewGridX < 0 || previewGridZ < 0) return false;

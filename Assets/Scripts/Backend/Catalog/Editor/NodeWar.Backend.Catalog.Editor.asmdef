@@ -1,0 +1,7 @@
+{
+    "name": "NodeWar.Backend.Catalog.Editor",
+    "references": ["NodeWar.Backend", "NodeWar.Backend.Shared", "NodeWar.Contracts"],
+    "overrideReferences": true,
+    "precompiledReferences": ["Newtonsoft.Json.dll"],
+    "includePlatforms": ["Editor"]
+}

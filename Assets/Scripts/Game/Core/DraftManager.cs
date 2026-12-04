@@ -4,29 +4,11 @@ using NodeWar.Config;
 using NodeWar.Network;
 using System.Collections.Generic;
 using static NodeWar.Config.BoardConfig;
+using NodeWar.Contracts;
 
 namespace NodeWar.Core
 {
-    /// <summary>
-    /// Orchestrates the pre-game node drafting phase.
-    /// Created at runtime by GameManager. Runs a turn-based state machine in Update().
-    /// Produces a DraftResult on completion and invokes OnDraftComplete.
-    /// 
-    /// Lifecycle:
-    ///   1. GameManager creates GameObject, adds this component
-    ///   2. GameManager calls Initialize() with match configuration
-    ///   3. DraftManager runs phases: WaitingForReady -> InitialReveal -> ActiveDraft -> Complete
-    ///   4. On completion, fires OnDraftComplete with placement results. Networked,
-    ///      it first waits in Complete until the peer has everything (see DELIVERY)
-    ///   5. GameManager destroys this GameObject
-    ///
-    /// Networking: uses the same NetworkManager/packet system as gameplay, which
-    /// delivers nothing reliably on either transport. Every packet the peer must
-    /// see is retained and resent until the peer acknowledges it, and every
-    /// receive handler treats a repeat as a no-op.
-    /// Bot matches: bot places after a configurable delay, choosing closest-to-core cells.
-    /// </summary>
-    public class DraftManager : MonoBehaviour
+    public class DraftManager : MonoBehaviour, NodeWar.UI.IDraftInteraction
     {
         [Header("Timing")]
         [Tooltip("Duration of the initial reveal phase (cores dropping in) before turns begin.")]
@@ -56,8 +38,8 @@ namespace NodeWar.Core
         private GameObject placementGridCellPrefab;
 
         // Loadout exchange
-        private NodeWar.Lobby.LoadoutData localLoadout;
-        private NodeWar.Lobby.LoadoutData remoteLoadout;
+        private NodeWar.Contracts.LoadoutData localLoadout;
+        private NodeWar.Contracts.LoadoutData remoteLoadout;
         private bool remoteLoadoutReceived;
 
         // Map and rules agreement. A networked draft does nothing until it holds: the host
@@ -95,30 +77,30 @@ namespace NodeWar.Core
 
         private NodeWar.View.BoardTerrainView terrainView;
         private int highlightedPick = -1;
-
-        // Events
         public System.Action<DraftResult> OnDraftComplete;
         public System.Action OnDraftDisconnect;
 
         public DraftState State => draftState;
         public int LocalPlayerID => localPlayerID;
 
-        // ===== INITIALIZATION =====
-
         public void Initialize(BoardConfig config, NetworkManager netManager,
                     int playerID, bool networked, bool botMatch,
                     CameraController camController, GameObject gridCellPrefab,
-                    NodeWar.Lobby.LoadoutData loadout, NodeWar.View.BoardTerrainView terrain)
+                    NodeWar.Contracts.LoadoutData loadout, NodeWar.View.BoardTerrainView terrain)
         {
-            boardConfig = config;
+            boardConfig = config ?? throw new System.ArgumentNullException(nameof(config));
+            if (networked && !botMatch && netManager == null)
+                throw new System.ArgumentNullException(nameof(netManager));
+            if (draftUI == null)
+                throw new System.InvalidOperationException("Attach the draft presenter before initialization.");
             networkManager = netManager;
             localPlayerID = playerID;
             isNetworked = networked;
             isBotMatch = botMatch;
-            cameraController = camController;
+            cameraController = camController ?? throw new System.ArgumentNullException(nameof(camController));
             placementGridCellPrefab = gridCellPrefab;
             localLoadout = loadout;
-            remoteLoadout = NodeWar.Lobby.LoadoutData.CreateEmpty();
+            remoteLoadout = NodeWar.Contracts.LoadoutData.CreateEmpty();
             remoteLoadoutReceived = false;
 
             float now = Time.time;
@@ -131,15 +113,12 @@ namespace NodeWar.Core
             // The draft state holds the board, with the Cores already standing. Every question
             // about where a district may go is answered by it, through PlacementLegality.
             draftState = new DraftState(config.Data);
-            terrainView = terrain;
+            terrainView = terrain ?? throw new System.ArgumentNullException(nameof(terrain));
 
             // Each player drafts looking at their own half, from the side the
             // match will give them.
-            if (cameraController != null)
-            {
-                cameraController.SetDraftMode(true,
-                    cameraController.ResolveViewer(NodeWar.View.ViewerMode.Player, localPlayerID));
-            }
+            cameraController.SetDraftMode(true,
+                cameraController.ResolveViewer(NodeWar.View.ViewerMode.Player, localPlayerID));
 
             // Networked matches require ready handshake; local/bot skip straight to reveal
             if (!isNetworked || isBotMatch)
@@ -153,7 +132,7 @@ namespace NodeWar.Core
             else
             {
                 draftState.phase = DraftPhase.WaitingForReady;
-                if (draftUI != null) draftUI.ShowWaiting(true);
+                draftUI.ShowWaiting(true);
                 localReady = false;
                 remoteReady = false;
                 remoteLoadoutReceived = false;
@@ -170,10 +149,8 @@ namespace NodeWar.Core
 
         public void SetDraftUI(IDraftPresenter ui)
         {
-            draftUI = ui;
+            draftUI = ui ?? throw new System.ArgumentNullException(nameof(ui));
         }
-
-        // ===== UPDATE LOOP =====
 
         private void Update()
         {
@@ -205,21 +182,18 @@ namespace NodeWar.Core
             }
         }
 
-        // ===== PHASE: INITIAL REVEAL =====
-
         private void BeginInitialReveal()
         {
             draftState.phase = DraftPhase.InitialReveal;
             revealTimer = 0f;
 
-            if (draftUI != null) draftUI.ShowWaiting(false);
+            draftUI.ShowWaiting(false);
 
             // Both loadouts are now known - rebuild slots with full information
             draftState.player0Picks = BuildPlayerPicks(0);
             draftState.player1Picks = BuildPlayerPicks(1);
 
-            if (draftUI != null)
-                draftUI.ShowInitialReveal(boardConfig.Data.initialPlacements);
+            draftUI.ShowInitialReveal(boardConfig.Data.initialPlacements);
         }
 
         private void UpdateInitialReveal()
@@ -228,8 +202,6 @@ namespace NodeWar.Core
             if (revealTimer >= initialRevealDuration)
                 BeginActiveDraft();
         }
-
-        // ===== PHASE: ACTIVE DRAFT =====
 
         private void BeginActiveDraft()
         {
@@ -251,8 +223,7 @@ namespace NodeWar.Core
             turnTimer = boardConfig.draftTurnDuration;
             RefreshHighlights();
 
-            if (draftUI != null)
-                draftUI.SweepIn(draftState, localPlayerID);
+            draftUI.SweepIn(draftState, localPlayerID);
         }
 
         private void UpdateActiveDraft()
@@ -263,8 +234,7 @@ namespace NodeWar.Core
 
             turnTimer -= Time.deltaTime;
 
-            if (draftUI != null)
-                draftUI.UpdateTimer(turnTimer, boardConfig.draftTurnDuration);
+            draftUI.UpdateTimer(turnTimer, boardConfig.draftTurnDuration);
 
             bool isMyTurn = (draftState.currentTurnPlayerID == localPlayerID);
 
@@ -290,12 +260,6 @@ namespace NodeWar.Core
                     turnTimer = 0f;
             }
         }
-
-        // ===== PLACEMENT LOGIC =====
-
-        /// <summary>
-        /// Called by DraftUI when the local player confirms a placement.
-        /// </summary>
         public void ConfirmLocalPlacement(int slotIndex, int gridX, int gridZ)
         {
             if (!IsLocalPlayerTurn()) return;
@@ -317,12 +281,11 @@ namespace NodeWar.Core
             // from the parked placement too, not just the cell - a parked Forge belongs on
             // that cell, and placing the first pick there would be a different move than
             // the one on screen.
-            //
             // Only the local player can have one: HandleTimeout runs on the peer whose turn
             // it is, and the result is sent as a placement packet, so the two sides never
             // have to agree on this independently.
             int parkedSlot = -1, parkedX = -1, parkedZ = -1;
-            if (activePlayer == localPlayerID && draftUI != null &&
+            if (activePlayer == localPlayerID &&
                 !draftUI.TryGetPendingPlacement(out parkedSlot, out parkedX, out parkedZ))
                 parkedSlot = -1;
 
@@ -372,12 +335,6 @@ namespace NodeWar.Core
 
             ApplyPlacement(botPlayer, slotIndex, bestX, bestZ, false);
         }
-
-        /// <summary>
-        /// Central placement application. Called for local, remote, bot, and timeout placements,
-        /// all of which have already been accepted by DraftState. Updates state, checks timeout
-        /// disconnect rules, notifies UI, advances turn.
-        /// </summary>
         private void ApplyPlacement(int playerID, int slotIndex, int gridX, int gridZ, bool wasTimeout)
         {
             DraftPlacement placement = draftState.Apply(playerID, slotIndex, gridX, gridZ, wasTimeout);
@@ -396,14 +353,11 @@ namespace NodeWar.Core
                 }
             }
 
-            if (draftUI != null)
-                draftUI.OnPlacementConfirmed(placement);
+            draftUI.OnPlacementConfirmed(placement);
             RefreshHighlights();
 
             AdvanceTurn();
         }
-
-        // ===== TURN MANAGEMENT =====
 
         private void AdvanceTurn()
         {
@@ -427,8 +381,7 @@ namespace NodeWar.Core
             turnTimer = boardConfig.draftTurnDuration;
             RefreshHighlights();
 
-            if (draftUI != null)
-                draftUI.OnTurnChanged(draftState, localPlayerID);
+            draftUI.OnTurnChanged(draftState, localPlayerID);
         }
 
         private void CompleteDraft()
@@ -450,8 +403,7 @@ namespace NodeWar.Core
                 placements = draftState.confirmedPlacements.ToArray()
             };
 
-            if (draftUI != null)
-                draftUI.SweepOut();
+            draftUI.SweepOut();
 
             // Stop this component before handing off. ReceiveAll() drains the
             // shared inbound queue destructively, so if this Update() keeps
@@ -464,11 +416,8 @@ namespace NodeWar.Core
             OnDraftComplete?.Invoke(result);
         }
 
-        // ===== NETWORKING =====
-
         private void ProcessIncomingPackets()
         {
-            if (networkManager == null) return;
 
             byte[][] packets = networkManager.ReceiveAll(deferTickInputs: true);
             for (int i = 0; i < packets.Length; i++)
@@ -493,7 +442,7 @@ namespace NodeWar.Core
                     // Nothing about the draft is honoured before the map and rules are agreed.
                     bool draftPacket = type == PacketType.DraftReady || type == PacketType.DraftPlacement
                         || type == PacketType.DraftLoadout || type == PacketType.DraftAck;
-                    if (draftPacket && (setupAgreement == null || !setupAgreement.AcceptsDraftPackets)) continue;
+                    if (draftPacket && !setupAgreement.AcceptsDraftPackets) continue;
 
                     switch (type)
                     {
@@ -527,7 +476,6 @@ namespace NodeWar.Core
 
         private void HandleSetupPacket(byte[] data)
         {
-            if (setupAgreement == null) return;
             byte[] reply = setupAgreement.Receive(data);
             if (reply != null) networkManager.Send(reply);
 
@@ -550,19 +498,15 @@ namespace NodeWar.Core
 
         private void SendSetupIfPending()
         {
-            if (setupAgreement == null || networkManager == null) return;
             byte[] pending = setupAgreement.NextToSend();
             if (pending != null) networkManager.Send(pending);
         }
 
         private void HandleRemoteLoadout(byte[] data)
         {
-            // The serializer validates the whole layout, eras and skins included.
-            // This check used to stop after the two ID arrays, so once eras and
-            // skins were added to the packet every loadout was silently dropped
-            // and a networked draft never left WaitingForReady.
+
             if (!DraftSerializer.TryDeserializeDraftLoadout(data, out int playerID,
-                    out NodeWar.Lobby.LoadoutData loadout))
+                    out NodeWar.Contracts.LoadoutData loadout))
             {
                 Debug.LogWarning("[DraftManager] Dropped a malformed loadout packet (" + data.Length + " bytes).");
                 return;
@@ -577,7 +521,6 @@ namespace NodeWar.Core
         }
         private void SendDraftLoadout()
         {
-            if (networkManager == null) return;
             pendingLoadout = DraftSerializer.SerializeDraftLoadout(localPlayerID, localLoadout);
             networkManager.Send(pendingLoadout);
         }
@@ -617,12 +560,9 @@ namespace NodeWar.Core
 
         private void SendDraftReady()
         {
-            if (networkManager == null) return;
             pendingReady = DraftSerializer.SerializeDraftReady(localPlayerID);
             networkManager.Send(pendingReady);
         }
-
-        // ===== DELIVERY =====
 
         private void SendDraftPlacement(DistrictType district, int gridX, int gridZ, bool wasTimeout)
         {
@@ -656,7 +596,7 @@ namespace NodeWar.Core
                 pendingPlacement = null;
                 // Both presenters rebuild card interactivity on turn changes.
                 // Refresh when delivery releases a consecutive local turn.
-                if (draftState.phase == DraftPhase.ActiveDraft && draftUI != null)
+                if (draftState.phase == DraftPhase.ActiveDraft)
                     draftUI.OnTurnChanged(draftState, localPlayerID);
             }
         }
@@ -674,7 +614,6 @@ namespace NodeWar.Core
         private void SendHeartbeatIfNeeded()
         {
             if (Time.time - lastHeartbeatTime < heartbeatInterval) return;
-            if (networkManager == null) return;
             networkManager.Send(InputSerializer.SerializeHeartbeat());
             lastHeartbeatTime = Time.time;
         }
@@ -698,14 +637,10 @@ namespace NodeWar.Core
             return false;
         }
 
-        // ===== PLACEMENT GRID =====
-
         private void SpawnPlacementGrid()
         {
             RefreshHighlights();
         }
-
-        /// <summary>Both presenters report their held pick through this one highlight path.</summary>
         public void SetHighlightedPick(int slotIndex)
         {
             highlightedPick = slotIndex;
@@ -714,7 +649,7 @@ namespace NodeWar.Core
 
         private void RefreshHighlights()
         {
-            if (terrainView == null || draftState == null) return;
+            if (draftState == null) return;
             DraftPick[] picks = draftState.GetPlayerPicks(localPlayerID);
             bool hasPick = IsLocalPlayerTurn() && picks != null && highlightedPick >= 0 &&
                 highlightedPick < picks.Length && draftState.IsPlayable(picks[highlightedPick]);
@@ -732,8 +667,6 @@ namespace NodeWar.Core
         {
             SetHighlightedPick(-1);
         }
-
-        // ===== SLOT BUILDING =====
 
         private DraftPick[] BuildPlayerPicks(int playerID)
         {
@@ -777,15 +710,13 @@ namespace NodeWar.Core
             return slots.ToArray();
         }
 
-        private NodeWar.Lobby.LoadoutData GetLoadoutForPlayer(int playerID)
+        private NodeWar.Contracts.LoadoutData GetLoadoutForPlayer(int playerID)
         {
             if (playerID == localPlayerID)
                 return localLoadout;
             else
                 return remoteLoadout;
         }
-
-        // ===== PUBLIC API FOR UI =====
 
         public bool IsLocalPlayerTurn()
         {
@@ -800,10 +731,6 @@ namespace NodeWar.Core
                 0f,
                 gridZ * boardConfig.nodeScale);
         }
-
-        /// <summary>
-        /// Snaps world position to nearest grid cell. Returns false if out of bounds.
-        /// </summary>
         public bool WorldToGrid(Vector3 worldPos, out int gridX, out int gridZ)
         {
             gridX = Mathf.RoundToInt(worldPos.x / boardConfig.nodeScale);
@@ -814,7 +741,7 @@ namespace NodeWar.Core
         }
 
         public float NodeScale => boardConfig.nodeScale;
-        public NodeWar.Lobby.LoadoutData GetRemoteLoadout() => remoteLoadout;
-        public NodeWar.Lobby.LoadoutData GetLocalLoadout() => localLoadout;
+        public NodeWar.Contracts.LoadoutData GetRemoteLoadout() => remoteLoadout;
+        public NodeWar.Contracts.LoadoutData GetLocalLoadout() => localLoadout;
     }
 }

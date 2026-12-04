@@ -2,7 +2,6 @@ using NodeWar.Simulation;
 
 namespace NodeWar.UI
 {
-    /// <summary>Why ProcessEquipCommand would drop an Equip, in the order it checks.</summary>
     public enum EquipRefusal
     {
         None,
@@ -18,8 +17,6 @@ namespace NodeWar.UI
         NotDrafted,
         CannotAfford
     }
-
-    /// <summary>Why ProcessRespawnCommand would drop a Respawn, in the order it checks.</summary>
     public enum RespawnRefusal
     {
         None,
@@ -29,8 +26,6 @@ namespace NodeWar.UI
         Consumed,
         CannotAfford
     }
-
-    /// <summary>Why ProcessSetAllocation would drop a SetAllocation, in the order it checks.</summary>
     public enum AllocationRefusal
     {
         None,
@@ -40,32 +35,8 @@ namespace NodeWar.UI
         Negative
     }
 
-    /// <summary>
-    /// Whether the simulation would accept a command, and if not, why - asked
-    /// before the command is sent.
-    ///
-    /// WHY THIS EXISTS. CommandProcessor drops a command it will not run
-    /// without a word, so a button that is enabled when the command would be
-    /// refused looks exactly like a bug, and a price shown that differs from
-    /// the price charged is one. Every check here restates a check in
-    /// CommandProcessor, in the same order, so the first refusal named is the
-    /// one the simulation acts on.
-    ///
-    /// Restating rules is how UIs drift from simulations, so this file is held
-    /// to the real thing: NodeWar.Lobby.Tests runs every answer here against
-    /// CommandProcessor itself over a grid of states, and fails the moment the
-    /// two disagree. Change a check in CommandProcessor and that suite says
-    /// which line here to change.
-    ///
-    /// Read-only and free of UnityEngine, so it compiles outside Unity. It
-    /// never writes state; the UI still only changes the game by sending a
-    /// GameCommand.
-    /// </summary>
     public static class CommandEligibility
     {
-        // ===== EQUIP =====
-
-        /// <summary>The full ProcessEquipCommand check for one villager and suit.</summary>
         public static EquipRefusal Equip(SimulationState state, GameBalanceData balance,
                                          int playerID, int villagerID, SuitType suit)
         {
@@ -81,11 +52,6 @@ namespace NodeWar.UI
 
             return EquipSuit(state, balance, playerID, suit);
         }
-
-        /// <summary>
-        /// The checks that depend only on the villager: whether it could take a
-        /// suit at all. Used for a roster row, before any suit is chosen.
-        /// </summary>
         public static EquipRefusal EquipVillager(SimulationState state, int playerID, int villagerID)
         {
             if (villagerID < 0 || villagerID >= state.villagers.Length) return EquipRefusal.NoSuchVillager;
@@ -99,11 +65,6 @@ namespace NodeWar.UI
 
             return EquipRefusal.None;
         }
-
-        /// <summary>
-        /// The checks that depend only on the player and the suit: drafted, and
-        /// affordable. Used for a suit card, before any villager is chosen.
-        /// </summary>
         public static EquipRefusal EquipSuit(SimulationState state, GameBalanceData balance,
                                              int playerID, SuitType suit)
         {
@@ -128,17 +89,6 @@ namespace NodeWar.UI
 
             return false;
         }
-
-        // ===== RESPAWN =====
-
-        /// <summary>
-        /// What a respawn costs this player right now. The same integer
-        /// arithmetic as ProcessRespawnCommand: base times (paidRespawns + 1),
-        /// then each Infirmary worker takes its
-        /// Infirmary era's percentage off, where the worker is the player's,
-        /// working, not consumed, and standing on a Infirmary the player owns -
-        /// floor 1.
-        /// </summary>
         public static int RespawnCost(SimulationState state, GameBalanceData balance, int playerID)
         {
             int reductionPercent = InfirmaryReductionPercent(state, balance, playerID);
@@ -158,14 +108,6 @@ namespace NodeWar.UI
 
             return RespawnRefusal.None;
         }
-
-        /// <summary>
-        /// Which dead villager a single Respawn button should bring back: the one
-        /// with the longest wait left, lowest ID on a tie, or -1 when none is
-        /// waiting. A respawned villager returns with base stats and no suit,
-        /// so dead villagers differ only in their wait - paying to skip the
-        /// longest is always the best use of the food.
-        /// </summary>
         public static int RespawnTarget(SimulationState state, int playerID)
         {
             int best = -1;
@@ -194,13 +136,9 @@ namespace NodeWar.UI
             return percent;
         }
 
-        // ===== ALLOCATION =====
-
-        /// <summary>
-        /// The ProcessSetAllocation check. Floor 0 and no ceiling: the simulation
-        /// accepts any non-negative allocation, so the UI must not invent a
-        /// maximum.
-        /// </summary>
+        // The ProcessSetAllocation check. Floor 0 and no ceiling: the simulation
+        // accepts any non-negative allocation, so the UI must not invent a
+        // maximum.
         public static AllocationRefusal Allocation(SimulationState state, int playerID, int nodeID, int value)
         {
             if (nodeID < 0 || nodeID >= state.nodes.Length) return AllocationRefusal.NoSuchNode;

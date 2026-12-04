@@ -10,6 +10,7 @@ using NUnit.Framework;
 using Unity.Services.CloudCode.Apis.Matchmaker;
 using Unity.Services.Matchmaker.Model;
 using MatchmakingResults = Unity.Services.CloudCode.Apis.Matchmaker.MatchmakingResults;
+using NodeWar.Contracts;
 
 namespace NodeWar.Cloud.Tests
 {

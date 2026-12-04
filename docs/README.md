@@ -11,14 +11,15 @@ Load a slice, not the set. Each line says when to read the file.
 - Editing docs: the `system-docs` skill.
 
 ## Project level
-- [map.md](map.md): every system and connector, the three flows, versions and
-  boundaries, the top pressure points. Read before planning.
+- [map.md](map.md): every module, its assembly and allowed references, the three
+  flows, versions and boundaries. Read before planning.
 - [game.md](game.md): what the game is. Read before a gameplay or balance question.
 - [style-guide.md](style-guide.md): how the menus look. Read before any UI layout or styling change.
 - [contracts/determinism.md](contracts/determinism.md): the simulation contract.
   `context.ps1` includes it automatically for simulation systems.
 
-## System cards (`docs/systems/`)
+## Module cards (`docs/systems/`)
+Each card: owned paths, inputs, outputs, files, invariants, status.
 Match rules (all in `Simulation/`):
 - [systems/simulation.md](systems/simulation.md): state, tick loop, movement, combat, claiming, win, hashing.
 - [systems/economy.md](systems/economy.md): resources, production, districts, banks, recruiting, minions.
@@ -50,6 +51,6 @@ Around the match:
 ## Procedures
 - `docs/skills/`: how to run things (tests, the Editor CLI).
 - `docs/computations/`, `docs/attesters/`: the determinism baseline CI runs.
-- `docs/design-history/`: the original design document, the lobby mockup and panel-language contract, and point-in-time lobby audits. Historical except `panel-language.html`, which the `game-ui` skill treats as the visual contract.
+- `docs/ui/`: the panel-language visual contract (`game-ui` skill) and the lobby mockup.
 
 Future work is never in this folder: it is the Notion Roadmap.

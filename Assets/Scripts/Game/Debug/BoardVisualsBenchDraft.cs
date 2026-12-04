@@ -2,7 +2,6 @@ using NodeWar.Simulation;
 
 namespace NodeWar.View
 {
-    /// <summary>Presentation-only sample for the shipped hourglass, in replay order.</summary>
     public static class BoardVisualsBenchDraft
     {
         public static DraftPlacement[] Create()
@@ -15,8 +14,6 @@ namespace NodeWar.View
                 Place(0, DistrictType.Pier, 1, 3)
             };
         }
-
-        /// <summary>A runtime-only cluster, excluding every draft slot and sample placement.</summary>
         public static BoardConfigData IncludeDeepLake(BoardConfigData board)
         {
             board.terrain = (TerrainType[])board.terrain.Clone();

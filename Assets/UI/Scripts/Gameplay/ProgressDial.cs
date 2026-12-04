@@ -3,15 +3,6 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// A ring that fills clockwise from the top - the Forge's cycle gauge.
-    ///
-    /// USS has no conic gradient, so the prototype's dial is drawn with
-    /// Painter2D arcs. The colours still come from the stylesheet: the fill is
-    /// the element's resolved color and the track its background-image tint,
-    /// so the dial restyles with the theme like everything else and no colour
-    /// is written here.
-    /// </summary>
     public class ProgressDial : VisualElement
     {
         private const float Thickness = 7f;
@@ -19,8 +10,6 @@ namespace NodeWar.UI
         private Color? trackColor, fillColor;
 
         private float progress;
-
-        /// <summary>How full the ring is, 0 to 1.</summary>
         public float Progress
         {
             get { return progress; }

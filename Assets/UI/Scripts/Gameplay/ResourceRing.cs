@@ -3,70 +3,13 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Three concentric segmented semicircles for one resource - outer 1-10,
-    /// middle 11-20, inner 21-30 - drawn with Painter2D the way ProgressDial
-    /// draws its single arc. Each ring is the upper half of a circle, flat
-    /// side down: all three share one centre sitting on the host's bottom
-    /// edge, so every ring's flat base lines up along it. Segment counts, the
-    /// colour stop and both animation curves come from ResourceRingMath; only
-    /// the HSV shade per ring (middle darker and more saturated, inner darker
-    /// and more saturated again) lives here, since it is a rendering detail
-    /// rather than presentation maths worth testing in isolation.
-    ///
-    /// NOTHING IS DRAWN BEHIND THE VALUE. There is no unlit track: a segment
-    /// the resource has not reached is not drawn at all, so the ring is the
-    /// amount and the sheet behind it is the background.
-    ///
-    /// THREE THINGS IN ONE ARC. Lit, production, spend ghost - all of them
-    /// ResourceRingMath.SegmentFraction asked per segment, which is what keeps
-    /// the gaps between them intact - a gain of two sweeps in as two separate
-    /// sections rather than one merged arc. See DrawRing for the stacking
-    /// order and why the ghost goes on last.
-    ///
-    ///   A GAIN sweeps. The arc eases from where it stood up to the new value
-    ///   over ResourceRingMath.FillSeconds.
-    ///
-    ///   PRODUCTION shows what is on its way, in a dimmer white, one job per
-    ///   segment above the current value - four food with two farms half done
-    ///   puts both segments five and six at half. It is not animated here at
-    ///   all: ResourceProduction reads the simulation's own timers, so the
-    ///   fill moves at the rate the thing it reports moves at, and a job that
-    ///   stops before landing simply stops being reported.
-    ///
-    ///   A SPEND lands at once and leaves white behind it. The lit arc snaps
-    ///   to the new value - the pop belongs to the host, see
-    ///   GameplayHUDController's ResourceReadout - and a white band is left
-    ///   standing where the spent amount was, holding nearly still for six
-    ///   tenths of a second and then closing fast-to-slow. That is the breach
-    ///   wall's ghost, in a curve rather than a USS transition because
-    ///   Painter2D cannot be transitioned.
-    ///
-    ///   FULL. At or over its cap the whole semicircle pulses a little whiter, and a white
-    ///   wave crosses all three rings together, right end to left, fading as it goes, again
-    ///   every ~1.8 s. Under reduced motion it is a steady brighter tint and nothing moves.
-    ///   The maths is ResourceHudMath; this only draws it.
-    ///
-    /// The two animated ones run off one scheduled tick that pauses the moment
-    /// nothing is moving, so a ring at rest costs a repaint only when its value
-    /// changes - production, which changes every frame it exists, repaints
-    /// through SetProduction instead.
-    ///
-    /// Colours are read from the stylesheet via CustomStyleResolvedEvent, the
-    /// same as ProgressDial, so the ring restyles with the theme rather than
-    /// hard-coding a palette here. The six-stop read and blend are
-    /// ResourceRingColors, shared with NodeSheet's ResourceChip; only the
-    /// two whites, which nothing else draws, are read directly here.
-    /// </summary>
     public class ResourceRing : VisualElement
     {
         private const float SegmentGapDegrees = 5f;
         private float skinThickness;
-
-        /// <summary>Slices a segment is cut into for the wave, so a line narrower than a segment shows.</summary>
         private const int WaveSlices = 3;
 
-        /// <summary>Tick period while something is moving. Paused otherwise.</summary>
+        // Tick period while something is moving. Paused otherwise.
         private const long TickMilliseconds = 16;
 
         // Middle ring: value x0.85, saturation x1.15. Inner: x0.7 / x1.3.
@@ -83,8 +26,6 @@ namespace NodeWar.UI
         private Color colorRich = Color.gray;
         private Color colorGhost = new Color(1f, 1f, 1f, 0.6f);
         private Color colorPending = new Color(1f, 1f, 1f, 0.3f);
-
-        /// <summary>The real value. Colour and both animations aim at this.</summary>
         private int currentValue;
         private bool hasValue;
 
@@ -146,23 +87,12 @@ namespace NodeWar.UI
 
             MarkDirtyRepaint();
         }
-
-        /// <summary>
-        /// Sets the resource amount the rings show. A rise sweeps in, a fall
-        /// lands at once and leaves a ghost. <paramref name="snap"/> skips
-        /// both and draws the new value flat - for the first render and for a
-        /// viewer switch, where the number changed but nothing happened in the
-        /// match, the same cases GameplayHUDController holds its pop for.
-        /// </summary>
-        /// <summary>The count at which this resource is full. Set from the balance data.</summary>
         public void SetCap(int value)
         {
             if (value == cap) return;
             cap = value;
             UpdateFullState();
         }
-
-        /// <summary>Reduced motion: a steady brighter tint when full, no pulse and no wave.</summary>
         public void SetReducedMotion(bool value)
         {
             if (value == reducedMotion) return;
@@ -231,18 +161,15 @@ namespace NodeWar.UI
             UpdateFullState();
         }
 
-        /// <summary>
-        /// The player's in-flight production for this resource, nearest to
-        /// landing first - see ResourceProduction. Job 0 fills the segment
-        /// that will light next, job 1 the one after it, and so on.
-        ///
-        /// Nothing is eased here. The fraction is the simulation's own timer
-        /// read through the tick alpha, so the fill moves at exactly the rate
-        /// the thing it reports moves at; inventing a curve on top would make
-        /// it lie about when the resource lands. A job that stops - the
-        /// villager moved, died, or a forge ran out of materials - simply
-        /// stops being reported and its white goes.
-        /// </summary>
+        // The player's in-flight production for this resource, nearest to
+        // landing first - see ResourceProduction. Job 0 fills the segment
+        // that will light next, job 1 the one after it, and so on.
+        // Nothing is eased here. The fraction is the simulation's own timer
+        // read through the tick alpha, so the fill moves at exactly the rate
+        // the thing it reports moves at; inventing a curve on top would make
+        // it lie about when the resource lands. A job that stops - the
+        // villager moved, died, or a forge ran out of materials - simply
+        // stops being reported and its white goes.
         public void SetProduction(float[] fractions, int count)
         {
             if (fractions == null) count = 0;
@@ -380,22 +307,18 @@ namespace NodeWar.UI
             }
         }
 
-        /// <summary>
-        /// One ring, segment by segment. Each segment draws up to three things
-        /// stacked in the same arc, and asking per segment rather than per ring
-        /// is what keeps the gaps between them unpainted by any of the three.
-        ///
-        ///   THE LIT HEAD, in the resource's colour: what the player has.
-        ///   PRODUCTION, dim white: what is on its way, one job per segment,
-        ///     filling at the rate its timer is actually running at.
-        ///   THE SPEND GHOST, solid white: what just left.
-        ///
-        /// The ghost goes on last, so where a spend covers a segment that is
-        /// also producing, the heavier white wins - and as the ghost closes it
-        /// uncovers the dimmer one underneath rather than hiding it for the
-        /// whole beat. Leaving is louder than arriving, which is the right way
-        /// round.
-        /// </summary>
+        // One ring, segment by segment. Each segment draws up to three things
+        // stacked in the same arc, and asking per segment rather than per ring
+        // is what keeps the gaps between them unpainted by any of the three.
+        //   THE LIT HEAD, in the resource's colour: what the player has.
+        //   PRODUCTION, dim white: what is on its way, one job per segment,
+        //     filling at the rate its timer is actually running at.
+        //   THE SPEND GHOST, solid white: what just left.
+        // The ghost goes on last, so where a spend covers a segment that is
+        // also producing, the heavier white wins - and as the ghost closes it
+        // uncovers the dimmer one underneath rather than hiding it for the
+        // whole beat. Leaving is louder than arriving, which is the right way
+        // round.
         private void DrawRing(Painter2D painter, Vector2 centre, float radius, int ring, Color litColor,
             float waveProgress)
         {
@@ -432,20 +355,16 @@ namespace NodeWar.UI
             }
         }
 
-        /// <summary>
-        /// The in-flight job sitting on this segment, if there is one. Segments
-        /// are counted in whole units from zero, so the segment at unit
-        /// currentValue holds job 0 - the next one to land - and the queue runs
-        /// upward from there.
-        /// </summary>
+        // The in-flight job sitting on this segment, if there is one. Segments
+        // are counted in whole units from zero, so the segment at unit
+        // currentValue holds job 0 - the next one to land - and the queue runs
+        // upward from there.
         private float PendingFor(int ring, int segment)
         {
             int job = ring * ResourceRingMath.SegmentsPerRing + segment - currentValue;
             if (job < 0 || job >= productionCount) return 0f;
             return production[job];
         }
-
-        /// <summary>Strokes the from..to fraction of one segment's arc.</summary>
         private static void StrokeArc(Painter2D painter, Vector2 centre, float radius,
             float segmentStart, float segmentSweep, float from, float to, Color color)
         {

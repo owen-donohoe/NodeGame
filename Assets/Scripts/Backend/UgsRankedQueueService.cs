@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NodeWar.Network;
+using NodeWar.Contracts;
 using Unity.Services.Authentication;
 using Unity.Services.Matchmaker;
 using Unity.Services.Matchmaker.Models;
@@ -12,7 +12,13 @@ namespace NodeWar.Backend
     public sealed class UgsRankedQueueService : IRankedQueueService
     {
         private readonly bool rated;
-        public UgsRankedQueueService(bool rated = true) { this.rated = rated; }
+        private readonly IBuildIdentitySource buildIdentity;
+
+        public UgsRankedQueueService(IBuildIdentitySource buildIdentity, bool rated = true)
+        {
+            this.buildIdentity = buildIdentity ?? throw new ArgumentNullException(nameof(buildIdentity));
+            this.rated = rated;
+        }
 
         public async Task<string> EnqueueAsync()
         {
@@ -29,7 +35,7 @@ namespace NodeWar.Backend
                     "Cannot join the ranked queue: player records could not be prepared. Please try again.", exception);
             }
 
-            var build = LocalBuildIdentity.Current;
+            var build = buildIdentity.Current;
             var players = new List<Player>
             {
                 new Player(AuthenticationService.Instance.PlayerId, new Dictionary<string, object>

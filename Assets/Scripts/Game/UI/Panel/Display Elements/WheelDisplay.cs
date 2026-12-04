@@ -4,12 +4,6 @@ using DG.Tweening;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Odometer-style scroll animation for a single integer value.
-    /// 3 TMP texts stacked inside a clipping mask. Strip slides up/down on value change.
-    /// Increasing values scroll upward (new value enters from below).
-    /// Decreasing values scroll downward (new value enters from above).
-    /// </summary>
     public class WheelDisplay : MonoBehaviour
     {
         [Header("References (assign in prefab)")]
@@ -27,11 +21,6 @@ namespace NodeWar.UI
         private int targetValue = 0;
         private bool isAnimating = false;
         private Tween activeTween;
-
-        /// <summary>
-        /// Sets the display immediately with no animation.
-        /// Call on first frame or when switching controlled player.
-        /// </summary>
         public void Initialize(int startValue)
         {
             activeTween?.Kill();
@@ -43,10 +32,6 @@ namespace NodeWar.UI
             strip.anchoredPosition = Vector2.zero;
             isAnimating = false;
         }
-
-        /// <summary>
-        /// Animate to a new value. If already animating, snaps current and starts fresh.
-        /// </summary>
         public void SetValue(int newValue)
         {
             if (newValue == targetValue) return;

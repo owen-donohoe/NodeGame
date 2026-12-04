@@ -9,6 +9,7 @@ using NodeWar.Backend.Editor;
 using NodeWar.Simulation;
 using NodeWar.Progression;
 using NUnit.Framework;
+using NodeWar.Contracts;
 namespace NodeWar.Cloud.Tests
 {
     public class ReleaseContentTests

@@ -1,6 +1,5 @@
 namespace NodeWar.UI
 {
-    /// <summary>Pure layout and value-feedback decisions for the sheet's resource stack.</summary>
     public static class SheetResourceMath
     {
         public static bool Expanded(ResourceKind resource, ResourceKind involved, bool visible)

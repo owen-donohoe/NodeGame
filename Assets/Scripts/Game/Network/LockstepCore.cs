@@ -1,6 +1,6 @@
 using NodeWar.Simulation;
-using NodeWar.Core;
 using System.Collections.Generic;
+using NodeWar.Contracts;
 
 namespace NodeWar.Network
 {
@@ -17,22 +17,7 @@ namespace NodeWar.Network
 
     public enum LockstepLogLevel { Info, Warning, Error }
 
-    /// <summary>
-    /// Replaces TickRunner for networked play.
-    /// Same accumulator loop, but stalls until both local and remote inputs
-    /// are available for the current tick before calling SimulateTick.
-    /// Enforces command processing order: P0 first, P1 second, then simulate.
-    /// Stamps local inputs for tick N+delay to hide network latency; the delay
-    /// starts at INITIAL_DELAY and follows what the peer asks for (see
-    /// <see cref="InputDelayController"/>).
-    ///
-    /// No UnityEngine in it: time is handed in by the caller on every entry
-    /// (<see cref="Update"/>, <see cref="Unpause"/>, <see cref="Initialize"/>)
-    /// and logging goes to a sink, so the whole loop runs under dotnet test
-    /// against a simulated link. GameManager owns it and drives Update and
-    /// Flush every frame.
-    /// </summary>
-    public sealed class LockstepCore : NodeWar.Core.ITickProvider, NodeWar.Core.IEmoteChannel
+    public sealed class LockstepCore : ITickDriver, NodeWar.Contracts.IEmoteChannel
     {
         // The delay a match starts at. Ticks below it are pre-seeded empty on both
         // sides and never sent, so it must be the same on both: it is not adaptive.
@@ -42,7 +27,7 @@ namespace NodeWar.Network
         // Nothing changes the delay more often than this, whatever is asked.
         private const float DELAY_CHANGE_MIN_INTERVAL = 1.0f;
         private const int DESYNC_CHECK_INTERVAL = 50;
-        // No tick for this long while unpaused starts a hold (8.2c, D15). Measured
+        // No tick for this long while unpaused starts a hold. Measured
         // on ticks, not packets: with one-way loss a side keeps receiving
         // heartbeats while it waits forever on an input that never comes.
         private const float HOLD_AFTER = 2.0f;
@@ -52,7 +37,7 @@ namespace NodeWar.Network
         private const float HOLD_RESEND_INTERVAL = 0.25f;
 
         // How far past a missing opponent input the match plays on, predicting
-        // the opponent idle, before rolling back and holding (8.2e, D16). 20
+        // the opponent idle, before rolling back and holding. 20
         // ticks is 2 s: a dropped text message or a tunnel, not a crash.
         private const int SPECULATION_WINDOW = 20;
 
@@ -79,19 +64,8 @@ namespace NodeWar.Network
         // one command per villager, and a player has at most 25.
         private const int MAX_COMMANDS_PER_TICK = 64;
 
-        // Every input goes out again with the next REDUNDANT_INPUTS, so a lost
-        // packet costs nothing: its tick arrives 100 ms later inside the next
-        // one's send, and a burst up to that many ticks long is bridged. Without
-        // this a lost input stalls us until the peer itself runs dry and starts
-        // resending, several hundred ms later. 6 from the lossy-link sweep
-        // (SweepTests, 6 seeds, per 60 s, adaptive delay on): 2 -> 4 -> 6 -> 8
-        // took random 30% loss from 9.2 s frozen to 2.1, 1.2, 1.2 and bursty
-        // 5%/0.1 loss from 12.1 s to 6.9, 3.4, 2.0, at 0.6, 1.0, 1.4 and 1.7 KB/s
-        // on a clean link. Redundancy and delay work together: the extra delay
-        // gives a late copy time to land before its tick is needed. Each copy is
-        // its own datagram today; bundling them into one per tick would keep the
-        // same time diversity at a seventh of the packets. Internal so the tests
-        // can state their copy budget.
+        // Redundant copies bridge losses before the peer exhausts its own inputs.
+        // Copies use separate datagrams so their arrival times remain independent.
         internal const int REDUNDANT_INPUTS = 6;
 
         // Peer inputs this many ticks past our own mean we are behind its
@@ -132,19 +106,17 @@ namespace NodeWar.Network
         private float tickInterval;
         private float accumulator;
 
-        // Dependencies
         private SimulationState simState;
         private InputBuffer inputBuffer;
         private ILockstepTransport transport;
         private int localPlayerID; // 0 for host, 1 for joiner
 
-        // Tick tracking
         private int simulationTick;  // next tick to simulate
         private int nextInputTick;   // next forTick value for local input generation
 
         // Input storage (keyed by forTick)
-        private Dictionary<int, TickInput> localInputs = new Dictionary<int, TickInput>();
-        private Dictionary<int, TickInput> remoteInputs = new Dictionary<int, TickInput>();
+        private readonly Dictionary<int, TickInput> localInputs = new Dictionary<int, TickInput>();
+        private readonly Dictionary<int, TickInput> remoteInputs = new Dictionary<int, TickInput>();
 
         // Adaptive input delay. inputDelay is what we stamp our own inputs with; it
         // starts at INITIAL_DELAY and moves only when the peer asks. peerDelay is
@@ -161,22 +133,16 @@ namespace NodeWar.Network
         private float lastLiveSlack;
         private bool lastLiveSlackValid;
 
-        /// <summary>Ticks ahead our own inputs are stamped. For tests and the stats line.</summary>
         internal int InputDelay => inputDelay;
 
-        /// <summary>The delay the peer says it stamps with.</summary>
         internal int PeerDelay => peerDelay;
 
-        /// <summary>The delay we are currently asking the peer for, or 0.</summary>
         internal int RequestedPeerDelay => delayController.Request;
 
-        /// <summary>Whether the peer's input for a tick has been accepted. For tests.</summary>
         internal bool HasRemoteInput(int tick) { return remoteInputs.ContainsKey(tick); }
 
-        /// <summary>The farthest tick past our own the core will accept a peer input for.</summary>
         internal const int InputAheadLimit = MAX_INPUT_AHEAD;
 
-        // Timing
         // When the resend loop last ran, and nothing else. Generating a new
         // input must not reset it: a speculating side generates one every tick,
         // so a clock shared with generation never reaches the resend interval
@@ -194,7 +160,7 @@ namespace NodeWar.Network
         private bool resendNow;
         private bool holding;
 
-        // Speculation (8.2e). The state as it stood before the first
+        // Speculation. The state as it stood before the first
         // unconfirmed tick, copied once per blip, and the tick it stood at.
         private readonly SimulationState confirmed = new SimulationState();
         private bool speculating;
@@ -207,49 +173,40 @@ namespace NodeWar.Network
         private enum TickMode { Live, Speculative, Replay }
         private float lastHeartbeatTime;
 
-        // Resend
         private byte[] lastSentPacket;
 
-        // Desync tracking
         private int pendingHash;
         private int pendingHashTick;
-        private Dictionary<int, int> localHashes = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> localHashes = new Dictionary<int, int>();
 
-        // Public events for LobbyUI / GameManager to hook
         public event System.Action<int> OnDesync; // tick number where desync detected
 
-        /// <summary>
-        /// No tick has advanced for HOLD_AFTER seconds. The core keeps the link
-        /// alive (packets, resends, heartbeats) and never ends the match itself:
-        /// GameManager's hold decides that, and calls EndMatch.
-        /// </summary>
+        // No tick has advanced for HOLD_AFTER seconds. The core keeps the link
+        // alive (packets, resends, heartbeats) and never ends the match itself:
+        // GameManager's hold decides that, and calls EndMatch.
         public event System.Action HoldStarted;
 
-        /// <summary>The missing input arrived and the match is advancing again.</summary>
+        // The missing input arrived and the match is advancing again.
         public event System.Action HoldEnded;
 
         public bool IsHolding => holding;
 
-        /// <summary>
-        /// The match is playing on past a missing opponent input (8.2e). True
-        /// while the ticks shown may still be rolled back.
-        /// </summary>
+        // The match is playing on past a missing opponent input. True
+        // while the ticks shown may still be rolled back.
         public bool IsSpeculating => speculating;
 
-        /// <summary>Raised when speculation starts or ends, for the HUD's banner.</summary>
+        // Raised when speculation starts or ends, for the HUD's banner.
         public event System.Action<bool> SpeculationChanged;
 
-        /// <summary>
-        /// The state was put back to the last confirmed tick, with the villager
-        /// count it had then. Views past that count may point at villagers that
-        /// no longer exist.
-        /// </summary>
+        // The state was put back to the last confirmed tick, with the villager
+        // count it had then. Views past that count may point at villagers that
+        // no longer exist.
         public event System.Action<int> RolledBack;
 
         private bool paused = true;
         private bool ended;
 
-        /// <summary>EndMatch was called: the core no longer ticks, resends or pumps packets.</summary>
+        // EndMatch was called: the core no longer ticks, resends or pumps packets.
         public bool IsEnded => ended;
 
         // One log for the life of the core, cleared before every tick.
@@ -257,30 +214,24 @@ namespace NodeWar.Network
 
         public event System.Action<TickEventLog> TickSimulated;
 
-        /// <summary>After every confirmed tick, including replay. Observers read the current state.</summary>
+        // After every confirmed tick, including replay. Observers read the current state.
         public event System.Action<int> ConfirmedTickSimulated;
 
-        /// <summary>
-        /// Every tick's commands in the order they were applied (all of P0's,
-        /// then all of P1's), with the tick count before them. For recording
-        /// only. Not raised for a tick with no commands.
-        /// </summary>
+        // Every tick's commands in the order they were applied (all of P0's,
+        // then all of P1's), with the tick count before them. For recording
+        // only. Not raised for a tick with no commands.
         public event System.Action<int, GameCommand[]> CommandsApplied;
 
-        /// <summary>
-        /// A desync-check hash, with the tick count it was taken after. That
-        /// count is one more than the tick index OnDesync reports.
-        /// </summary>
+        // A desync-check hash, with the tick count it was taken after. That
+        // count is one more than the tick index OnDesync reports.
         public event System.Action<int, int> HashComputed;
 
         public event System.Action<int, EmoteType> EmoteReceived;
 
-        /// <summary>
-        /// Raised with the forTick just before local commands are drained into
-        /// it. Nothing subscribes in the game; the test harness injects scripted
-        /// commands here so they are keyed to the tick they apply on, whatever
-        /// the timing of the run.
-        /// </summary>
+        // Raised with the forTick just before local commands are drained into
+        // it. Nothing subscribes in the game; the test harness injects scripted
+        // commands here so they are keyed to the tick they apply on, whatever
+        // the timing of the run.
         public event System.Action<int> LocalInputDue;
         private ushort emoteSequence;
         private readonly ushort[] lastEmoteSequence = new ushort[2];
@@ -288,7 +239,7 @@ namespace NodeWar.Network
 
         public void Send(EmoteType emote)
         {
-            if (transport == null) return;
+            RequireInitialized();
             byte[] packet = InputSerializer.SerializeEmote(localPlayerID, emote, emoteSequence);
             emoteSequence = unchecked((ushort)(emoteSequence + 1));
             transport.Send(packet);
@@ -313,11 +264,6 @@ namespace NodeWar.Network
             paused = false;
         }
 
-
-        /// <summary>
-        /// Normalized progress (0-1) between last tick and next tick.
-        /// Used by View layer for interpolation. Same contract as TickRunner.TickAlpha.
-        /// </summary>
         public float TickAlpha
         {
             get { return System.Math.Min(1f, System.Math.Max(0f, accumulator / tickInterval)); }
@@ -326,6 +272,10 @@ namespace NodeWar.Network
         public void Initialize(SimulationState state, InputBuffer buffer,
             ILockstepTransport netTransport, int playerID, int ticksPerSecond, float time, float realTime)
         {
+            if (state == null) throw new System.ArgumentNullException(nameof(state));
+            if (buffer == null) throw new System.ArgumentNullException(nameof(buffer));
+            if (netTransport == null) throw new System.ArgumentNullException(nameof(netTransport));
+            if (ticksPerSecond <= 0) throw new System.ArgumentOutOfRangeException(nameof(ticksPerSecond));
             simState = state;
             inputBuffer = buffer;
             transport = netTransport;
@@ -377,7 +327,7 @@ namespace NodeWar.Network
             }
         }
 
-        public void Update(float time, float realTime, float deltaTime, float unscaledDeltaTime)
+        public void Advance(float time, float realTime, float deltaTime, float unscaledDeltaTime)
         {
             clock = time;
             realClock = realTime;
@@ -385,7 +335,7 @@ namespace NodeWar.Network
             frameUnscaledDt = unscaledDeltaTime;
 
             if (ended) return;
-            if (simState == null || transport == null) return;
+            RequireInitialized();
             if (simState.gameOver)
             {
                 // The end card still carries emotes. Keep the link alive without
@@ -543,20 +493,17 @@ namespace NodeWar.Network
             LogStatsIfDue();
         }
 
-        /// <summary>
-        /// After every Update this frame (GameManager calls it from LateUpdate), so the inputs, resends and heartbeats
-        /// above and any emote the HUD sent all leave now, not next frame.
-        /// </summary>
+        // After every Update this frame (GameManager calls it from LateUpdate), so the inputs, resends and heartbeats
+        // above and any emote the HUD sent all leave now, not next frame.
         public void Flush()
         {
             if (ended) return;
-            if (transport != null) transport.Flush();
+            RequireInitialized();
+            transport.Flush();
         }
 
-        /// <summary>
-        /// Stops the core for good: a hold resolved, or the player surrendered.
-        /// The match is over on this side; the peer learns it from the server.
-        /// </summary>
+        // Stops the core for good: a hold resolved, or the player surrendered.
+        // The match is over on this side; the peer learns it from the server.
         public void EndMatch()
         {
             ended = true;
@@ -564,18 +511,14 @@ namespace NodeWar.Network
             if (speculating) AbandonSpeculation();
         }
 
-        // ===== SPECULATION (8.2e) =====
-
-        /// <summary>
-        /// A peer's input as this side will apply it. Every command is stamped
-        /// with the peer's own slot, whatever the wire said: the slot is decided
-        /// by who sent the packet, not by its contents. An honest peer's commands
-        /// already carry it, so both sides apply the same thing. A modified
-        /// client issuing commands for the other player's villagers now has them
-        /// applied on its side only, which desyncs, is caught by the hash check,
-        /// and leaves two disagreeing logs (Disputed) instead of an accepted
-        /// result. Also capped at MAX_COMMANDS_PER_TICK, as local input is.
-        /// </summary>
+        // A peer's input as this side will apply it. Every command is stamped
+        // with the peer's own slot, whatever the wire said: the slot is decided
+        // by who sent the packet, not by its contents. An honest peer's commands
+        // already carry it, so both sides apply the same thing. A modified
+        // client issuing commands for the other player's villagers now has them
+        // applied on its side only, which desyncs, is caught by the hash check,
+        // and leaves two disagreeing logs (Disputed) instead of an accepted
+        // result. Also capped at MAX_COMMANDS_PER_TICK, as local input is.
         private TickInput FromPeer(TickInput input)
         {
             GameCommand[] commands = input.commands ?? new GameCommand[0];
@@ -637,13 +580,11 @@ namespace NodeWar.Network
             return true;
         }
 
-        /// <summary>
-        /// The opponent's inputs for the whole blip arrived. Always roll back
-        /// and replay, even when they turn out empty, so this path runs on every
-        /// blip instead of hiding until a rare one. The replay is the only pass
-        /// that records and hashes; it raises no TickSimulated, so no cue plays
-        /// twice.
-        /// </summary>
+        // The opponent's inputs for the whole blip arrived. Always roll back
+        // and replay, even when they turn out empty, so this path runs on every
+        // blip instead of hiding until a rare one. The replay is the only pass
+        // that records and hashes; it raises no TickSimulated, so no cue plays
+        // twice.
         private void ReplaySpan()
         {
             int from = speculateFrom;
@@ -667,11 +608,9 @@ namespace NodeWar.Network
             HideBanner();
         }
 
-        /// <summary>
-        /// Puts the board back to the last confirmed tick. The local inputs
-        /// generated meanwhile stay: they were sent, and the peer will apply
-        /// them on those ticks too.
-        /// </summary>
+        // Puts the board back to the last confirmed tick. The local inputs
+        // generated meanwhile stay: they were sent, and the peer will apply
+        // them on those ticks too.
         private void AbandonSpeculation()
         {
             simState.CopyFrom(confirmed);
@@ -682,14 +621,10 @@ namespace NodeWar.Network
             HideBanner();
         }
 
-        // ===== ADAPTIVE INPUT DELAY =====
-
-        /// <summary>
-        /// Serialises an input with the delay fields as they stand now, not as
-        /// they stood when the input was made: the redundant copies and the
-        /// resends go out long after, and the peer should act on our current
-        /// delay and our current request, not a stale one.
-        /// </summary>
+        // Serialises an input with the delay fields as they stand now, not as
+        // they stood when the input was made: the redundant copies and the
+        // resends go out long after, and the peer should act on our current
+        // delay and our current request, not a stale one.
         private byte[] Pack(TickInput input)
         {
             input.senderDelay = (byte)inputDelay;
@@ -697,12 +632,10 @@ namespace NodeWar.Network
             return InputSerializer.Serialize(input);
         }
 
-        /// <summary>
-        /// A live tick has run. Tell the controller whether it had to wait for
-        /// the peer's input, and how early that input had been, unless the tick
-        /// says nothing about the delay: during a speculation, a hold, a catch-up
-        /// or a silent peer the lateness is an outage, not a slow link.
-        /// </summary>
+        // A live tick has run. Tell the controller whether it had to wait for
+        // the peer's input, and how early that input had been, unless the tick
+        // says nothing about the delay: during a speculation, a hold, a catch-up
+        // or a silent peer the lateness is an outage, not a slow link.
         private void FeedDelayController()
         {
             bool late = stallPending;
@@ -715,15 +648,13 @@ namespace NodeWar.Network
             delayController.OnLiveTick(clock, late, slack, disturbed, peerDelay);
         }
 
-        /// <summary>
-        /// Reads the delay fields of a peer input. Only from an input at least as
-        /// new as any already read: an old copy delayed on the wire carries old
-        /// values and must not undo a newer request. A request outside the
-        /// allowed range is ignored, not clamped, so a hostile or broken peer
-        /// cannot push our delay anywhere it could not have honestly asked for.
-        /// Changes are rate-limited; raising takes effect on the next generated
-        /// input, lowering as the inputs already sent run out.
-        /// </summary>
+        // Reads the delay fields of a peer input. Only from an input at least as
+        // new as any already read: an old copy delayed on the wire carries old
+        // values and must not undo a newer request. A request outside the
+        // allowed range is ignored, not clamped, so a hostile or broken peer
+        // cannot push our delay anywhere it could not have honestly asked for.
+        // Changes are rate-limited; raising takes effect on the next generated
+        // input, lowering as the inputs already sent run out.
         private void ReadPeerDelays(TickInput remote)
         {
             if (remote.forTick < delayInfoTick) return;
@@ -742,15 +673,11 @@ namespace NodeWar.Network
             lastDelayChangeTime = clock;
         }
 
-        // ===== INPUT GENERATION =====
-
-        /// <summary>
-        /// Generates the input for tick simulationTick + inputDelay unless it
-        /// already exists. After an abandoned speculation, inputs for up to
-        /// SPECULATION_WINDOW ticks ahead were already generated and sent;
-        /// generating one per tick anyway would push every later command about
-        /// 2 s back for the rest of the match.
-        /// </summary>
+        // Generates the input for tick simulationTick + inputDelay unless it
+        // already exists. After an abandoned speculation, inputs for up to
+        // SPECULATION_WINDOW ticks ahead were already generated and sent;
+        // generating one per tick anyway would push every later command about
+        // 2 s back for the rest of the match.
         private void GenerateLocalInputIfDue()
         {
             // A loop, not an if: raising the delay by k leaves k more ticks due at
@@ -808,8 +735,6 @@ namespace NodeWar.Network
 
             nextInputTick++;
         }
-
-        // ===== TICK EXECUTION =====
 
         private void ExecuteTick(int tick, TickMode mode)
         {
@@ -887,8 +812,6 @@ namespace NodeWar.Network
             TickSimulated?.Invoke(tickEvents);
         }
 
-        // ===== NETWORK RECEIVE =====
-
         private void ProcessIncomingPackets()
         {
             byte[][] packets = transport.ReceiveAll();
@@ -962,13 +885,9 @@ namespace NodeWar.Network
             }
         }
 
-        // ===== DESYNC =====
-
-        /// <summary>
-        /// Compare a received hash against our most recent local hash.
-        /// Both machines compute hashes at the same simulation tick (lockstep guarantees this).
-        /// The remote's hash was computed after the same tick our most recent hash was.
-        /// </summary>
+        // Compare a received hash against our most recent local hash.
+        // Both machines compute hashes at the same simulation tick (lockstep guarantees this).
+        // The remote's hash was computed after the same tick our most recent hash was.
         private void CompareHash(int remoteHash)
         {
             // Find the most recent local hash to compare against.
@@ -986,20 +905,16 @@ namespace NodeWar.Network
             }
         }
 
-        // ===== RESEND / HEARTBEAT =====
-
-        /// <summary>
-        /// Re-sends every local input the peer may still be missing, not just
-        /// the newest. Resending only the last packet deadlocks on one loss:
-        /// if our input for tick N is dropped after N+1 has gone out, the peer
-        /// stalls on N while we stall on its N and keep resending N+1 - both
-        /// clocks stop, heartbeats keep the link "alive". With speculation
-        /// (8.2e) the peer can be up to PEER_LAG_TICKS behind our confirmed
-        /// tick, so the reach runs from there up to the newest input we
-        /// generated. Called only while stalled, speculating, holding or on the
-        /// end card, never per live tick. Duplicates are ignored on receipt. No
-        /// layout change.
-        /// </summary>
+        // Re-sends every local input the peer may still be missing, not just
+        // the newest. Resending only the last packet deadlocks on one loss:
+        // if our input for tick N is dropped after N+1 has gone out, the peer
+        // stalls on N while we stall on its N and keep resending N+1 - both
+        // clocks stop, heartbeats keep the link "alive". With speculation
+        // the peer can be up to PEER_LAG_TICKS behind our confirmed
+        // tick, so the reach runs from there up to the newest input we
+        // generated. Called only while stalled, speculating, holding or on the
+        // end card, never per live tick. Duplicates are ignored on receipt. No
+        // layout change.
         private void ResendIfNeeded(bool force = false)
         {
             if (lastSentPacket == null) return;
@@ -1042,8 +957,6 @@ namespace NodeWar.Network
             lastHeartbeatTime = clock;
         }
 
-        // ===== NET STATS (diagnostics, logged as [NETSTAT]) =====
-        //
         // lead: when the peer's input for tick T arrived, minus when we
         // generated ours for T. Both sides generate T's input at their own tick
         // T - INITIAL_DELAY, so lead = clock offset + one-way latency, and the two
@@ -1185,16 +1098,18 @@ namespace NodeWar.Network
 
         private static string Ms(float seconds) => ((int)System.Math.Round(seconds * 1000f)).ToString();
 
-        // ===== HELPERS =====
+        private void RequireInitialized()
+        {
+            if (simState == null) throw new System.InvalidOperationException("LockstepCore.Initialize must be called first.");
+        }
+
+        private readonly List<int> keysToRemove = new List<int>();
 
         private bool HasBothInputs(int tick)
         {
             return localInputs.ContainsKey(tick) && remoteInputs.ContainsKey(tick);
         }
 
-        /// <summary>
-        /// Remove stored inputs older than 10 ticks to prevent unbounded memory growth.
-        /// </summary>
         private void CleanupOldInputs(int completedTick)
         {
             // Keep what a lagging peer may still need resent, and checkpoint
@@ -1202,8 +1117,7 @@ namespace NodeWar.Network
             int cutoff = completedTick - PEER_LAG_TICKS - 10;
             if (cutoff < 0) return;
 
-            // Collect keys to remove (cannot modify during enumeration)
-            List<int> keysToRemove = new List<int>();
+            keysToRemove.Clear();
 
             foreach (int key in localInputs.Keys)
                 if (key <= cutoff) keysToRemove.Add(key);

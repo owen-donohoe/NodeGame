@@ -1,5 +1,7 @@
 using UnityEngine;
 using System.IO;
+using NodeWar.Contracts;
+using NodeWar.Settings;
 
 namespace NodeWar.Lobby
 {
@@ -7,7 +9,7 @@ namespace NodeWar.Lobby
     /// Persistent player data singleton. Survives scene transitions.
     /// Local JSON persistence now, server-swappable later.
     /// </summary>
-    public class PlayerProfile : MonoBehaviour
+    public class PlayerProfile : MonoBehaviour, NodeWar.Settings.IGameSettingsStore, NodeWar.Contracts.ILocalLoadoutSource
     {
         private static PlayerProfile instance;
         public static PlayerProfile Instance => instance;

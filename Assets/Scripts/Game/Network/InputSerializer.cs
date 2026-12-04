@@ -1,5 +1,5 @@
 using NodeWar.Simulation;
-using NodeWar.Core;
+using NodeWar.Contracts;
 
 namespace NodeWar.Network
 {
@@ -19,26 +19,6 @@ namespace NodeWar.Network
         MatchSetupAck = 11
     }
 
-    /// <summary>
-    /// What a build is, for deciding whether two builds may play each other.
-    /// See <see cref="InputSerializer.ProtocolVersion"/>,
-    /// <see cref="NodeWar.Simulation.SimulationVersion"/> and
-    /// <see cref="NodeWar.Simulation.BalanceHasher"/>.
-    /// </summary>
-    public struct BuildIdentity
-    {
-        public ushort protocol;
-        public ushort sim;
-        public int content;
-
-        public BuildIdentity(ushort protocol, ushort sim, int content)
-        {
-            this.protocol = protocol;
-            this.sim = sim;
-            this.content = content;
-        }
-    }
-
     public enum HandshakeVerdict
     {
         Compatible,
@@ -49,9 +29,6 @@ namespace NodeWar.Network
         ContentMismatch
     }
 
-    /// <summary>
-    /// What goes over the wire each tick for one player.
-    /// </summary>
     public struct TickInput
     {
         public int forTick;
@@ -95,7 +72,7 @@ namespace NodeWar.Network
         /// 2: DraftLoadout carries era tables and skin IDs.
         /// 4: TickInput carries senderDelay and requestedDelay (adaptive input delay).
         /// </summary>
-        public const ushort ProtocolVersion = NodeWar.Backend.ProtocolVersion.Current;
+        public const ushort ProtocolVersion = NodeWar.Contracts.ProtocolVersion.Current;
 
         // Keep in step with GameCommand; a change here is a ProtocolVersion bump.
         private const int BYTES_PER_COMMAND = 24;
@@ -205,10 +182,9 @@ namespace NodeWar.Network
             return true;
         }
 
-        // ===== HANDSHAKE =====
         // Handshake, HandshakeAck and HandshakeReject share one layout, each
         // carrying the sender's own identity:
-        //   [type:1][protocol:2][sim:2][content:4] = 9 bytes, little-endian.
+        // [type:1][protocol:2][sim:2][content:4] = 9 bytes, little-endian.
         // Bytes 0-2 (type and protocol) never change meaning, so any later build
         // can still tell which protocol a peer speaks, whatever follows. A reject
         // carries no reason code: the receiver compares identities itself, so
@@ -292,7 +268,6 @@ namespace NodeWar.Network
             return new byte[] { (byte)PacketType.Heartbeat };
         }
 
-        // ===== DRAFT ACK =====
         // A control packet, like the handshake ack and the heartbeat, so it sits
         // with them. DraftSerializer holds the packets it acknowledges.
 
@@ -347,8 +322,6 @@ namespace NodeWar.Network
                 return PacketType.Heartbeat; // safe fallback
             return (PacketType)data[0];
         }
-
-        // --- Little-endian int read/write (platform-independent) ---
 
         private static void WriteInt(byte[] buffer, ref int offset, int value)
         {

@@ -10,8 +10,6 @@ using UnityEngine;
 
 namespace NodeWar.Backend.EditorTools
 {
-    // Uses Unity's predefined Assembly-CSharp-Editor: an asmdef here could not
-    // reference CatalogDefinition in the predefined runtime assembly.
     public static class CatalogTools
     {
         private const string ExportPath = "dotnet/NodeWarCloud/NodeWarCloud/Catalog/catalog.json";

@@ -1,7 +1,6 @@
 using UnityEngine.UIElements;
 namespace NodeWar.UI
 {
-    /// <summary>Bank controls embedded in both production and Forge sheets.</summary>
     public sealed class BankContent : NodeSheetContent
     {
         private readonly BankActionModel model=new BankActionModel();

@@ -27,18 +27,17 @@ $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $errors = New-Object System.Collections.Generic.List[string]
 
-$CardWords = 1100
+$CardWords = 700
 $Budgets = [ordered]@{
-    'CLAUDE.md'                    = 1100
+    'CLAUDE.md'                    = 900
     'AGENTS.md'                    = 900
     'docs/README.md'               = 600
-    'docs/map.md'                  = 2000
-    'docs/game.md'                 = 3200
+    'docs/map.md'                  = 1500
+    'docs/game.md'                 = 2000
     'docs/contracts/determinism.md'= 2600
     'docs/roles/engineer.md'       = 700
 }
-$Headings = @('Purpose', 'Interface', 'Connects to', 'Invariants', 'How it works',
-              'Decisions', 'Pressure points', 'Change recipes', 'Tests')
+$Headings = @('Purpose', 'Owns', 'Inputs', 'Outputs', 'Files', 'Invariants', 'Status', 'Pressure points', 'Tests')
 
 function Read-Text([string]$rel) { [IO.File]::ReadAllText((Join-Path $RepoRoot $rel)) }
 

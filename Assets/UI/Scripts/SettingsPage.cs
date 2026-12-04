@@ -4,6 +4,7 @@ using NodeWar.Backend;
 using UnityEngine;
 using UnityEngine.UIElements;
 using NodeWar.UI;
+using NodeWar.Settings;
 namespace NodeWar.Lobby
 {
     public sealed class SettingsPage

@@ -3,20 +3,6 @@ using NodeWar.Simulation;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Forge. The only district SetAllocation accepts, so the only content that
-    /// issues one.
-    ///
-    /// Shows a dial per working smelter - how far through its cycle it is - and
-    /// a dial for workers against the cap, then the allocation stepper in the
-    /// action bar. What a forge is doing is public, so an enemy forge shows its
-    /// dials too; only the stepper is withheld.
-    ///
-    /// Allocation is unbounded upward in the simulation: ProcessSetAllocation
-    /// refuses a negative value and accepts anything else. The minus button
-    /// stops at zero for that reason and nothing else - there is no maximum to
-    /// clamp to, so inventing one here would be a rule this UI made up.
-    /// </summary>
     public class ForgeContent : NodeSheetContent
     {
         private VisualElement gauges;
@@ -158,12 +144,10 @@ namespace NodeWar.UI
             decrease.SetEnabled(CommandEligibility.Allocation(State, ControlledPID, NodeID, allocation - 1) == AllocationRefusal.None);
         }
 
-        /// <summary>
-        /// One dial per working villager of the node's owner, filled by how far
-        /// through its production cycle it is. TickAlpha carries the fraction of
-        /// the way to the next tick, so the ring moves smoothly over a
-        /// simulation that only steps at 10Hz. Only as many dials as are working.
-        /// </summary>
+        // One dial per working villager of the node's owner, filled by how far
+        // through its production cycle it is. TickAlpha carries the fraction of
+        // the way to the next tick, so the ring moves smoothly over a
+        // simulation that only steps at 10Hz. Only as many dials as are working.
         private int RefreshDials()
         {
             int nodeOwner = State.nodes[NodeID].ownerID;

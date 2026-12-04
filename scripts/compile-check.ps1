@@ -1,215 +1,290 @@
-<#
+﻿<#
 .SYNOPSIS
     Type-checks the Unity-side C# without opening Unity.
-
 .DESCRIPTION
-    Compiles the real sources under Assets/ against the real Unity assemblies
-    and the project's already-built package assemblies, then throws the output
-    away. Nothing is written into Assets/ and Unity never has to be running.
-
-    Why this exists: dotnet/NodeWar.sln covers Assets/Scripts/Game/Simulation and
-    the lobby's loadout logic, because those are the assemblies with no
-    UnityEngine references. Everything else - the HUD, the networking layer, the
-    view, Assets/UI - could previously only be compiled by opening the editor.
-    During the UI Toolkit migration that is most of the code being changed, so
-    "it compiles" was an assumption rather than a fact.
-
-    What it is NOT: a faithful reproduction of Unity's assembly graph. Runtime
-    and editor code are compiled into one assembly here, so it will not catch an
-    editor-only API used from runtime code, and it does not run any tests. It
-    catches syntax errors, missing usings, wrong API names and broken call sites,
-    which is the great majority of what goes wrong when editing blind.
-
-    Assembly-CSharp.dll from Library/ScriptAssemblies is deliberately excluded:
-    it is the stale output of the very code being compiled, and referencing it
-    makes every type in the project ambiguous with itself.
-
+    Builds every Assets asmdef from current sources with its declared references,
+    then the predefined runtime and editor assemblies. Package binaries still
+    require an imported Library. This is a type check, not a test run or a
+    substitute for opening the editor; it cannot see prefab or scene wiring.
 .PARAMETER ShowAll
     Show the full compiler output rather than just errors.
-
-.EXAMPLE
-    powershell -File scripts/compile-check.ps1
+.PARAMETER RepoRoot
+    Project to check; defaults to this script's repository.
 #>
-
 [CmdletBinding()]
 param(
-    [switch]$ShowAll
+    [switch]$ShowAll,
+    [string]$RepoRoot
 )
 
 $ErrorActionPreference = 'Stop'
-
-$RepoRoot = Split-Path -Parent $PSScriptRoot
+if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
+$RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
 $AssetsDir = Join-Path $RepoRoot 'Assets'
 
+# Unity defines these from Player Settings > Active Input Handling (0 legacy, 1 new, 2 both).
+$inputHandler = 1
+$projectSettings = Join-Path $RepoRoot "ProjectSettings/ProjectSettings.asset"
+if ((Get-Content -LiteralPath $projectSettings -Raw) -match 'activeInputHandler: (\d)') { $inputHandler = [int]$Matches[1] }
+$inputDefines = @()
+if ($inputHandler -ne 0) { $inputDefines += "ENABLE_INPUT_SYSTEM" }
+if ($inputHandler -ne 1) { $inputDefines += "ENABLE_LEGACY_INPUT_MANAGER" }
 Write-Host '=============================='
 Write-Host ' Unity compile check'
 Write-Host '=============================='
 
-# --- Locate the editor that matches this project -------------------------
-
-$versionFile = Join-Path $RepoRoot 'ProjectSettings/ProjectVersion.txt'
-if (-not (Test-Path $versionFile)) {
-    Write-Host "ProjectVersion.txt not found; is this the repo root?" -ForegroundColor Red
-    exit 1
-}
-
-$versionLine = Get-Content $versionFile | Where-Object { $_ -match '^m_EditorVersion:' }
-$unityVersion = ($versionLine -split ':\s*')[1].Trim()
-
-$managed = "C:/Program Files/Unity/Hub/Editor/$unityVersion/Editor/Data/Managed"
-if (-not (Test-Path $managed)) {
-    Write-Host "Unity $unityVersion not found at:" -ForegroundColor Red
-    Write-Host "  $managed" -ForegroundColor Red
-    Write-Host "Install it through Unity Hub, or edit the path in this script."
-    exit 1
-}
-
-Write-Host "Unity:   $unityVersion"
-
-# --- Sources -------------------------------------------------------------
-#
-# Anything inside a folder carrying an .asmdef compiles into its own assembly,
-# so it is excluded here and referenced as a built DLL instead. Assets/Plugins
-# is excluded for the same reason: it becomes Assembly-CSharp-firstpass.
-
-$asmdefDirs = @(
-    Get-ChildItem -Path $AssetsDir -Recurse -Filter '*.asmdef' -File |
-        ForEach-Object { $_.DirectoryName }
-)
-
-$pluginsDir = Join-Path $AssetsDir 'Plugins'
-$backendSharedDir = Join-Path $AssetsDir 'Scripts/Backend/Shared'
-
-# Compared with a trailing separator, so a directory only excludes files that
-# are actually inside it. Without one, any sibling whose name merely starts with
-# an asmdef folder's name is silently dropped -- Assets/Scripts/Game/View/
-# Outline is an asmdef folder, so OutlineDriver.cs beside it disappeared from
-# the check while Unity, which scopes by directory, compiled it fine. A source
-# that vanishes from a type check reads as a missing type at its call site, and
-# sends you looking at the wrong file.
-$sep = [System.IO.Path]::DirectorySeparatorChar
-
-$sources = Get-ChildItem -Path $AssetsDir -Recurse -Filter '*.cs' -File | Where-Object {
-    $path = $_.FullName
-    # Backend DTOs/services change alongside their callers. Compile their current
-    # source, not the older Shared DLL from the main worktree's Library junction.
-    if ($path.StartsWith($backendSharedDir + $sep, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
-    if ($path.StartsWith($pluginsDir + $sep, [System.StringComparison]::OrdinalIgnoreCase)) { return $false }
-    foreach ($dir in $asmdefDirs) {
-        if ($path.StartsWith($dir + $sep, [System.StringComparison]::OrdinalIgnoreCase)) { return $false }
-    }
-    return $true
-}
-
-Write-Host "Sources: $($sources.Count) .cs file(s)"
-
-if ($sources.Count -eq 0) {
-    Write-Host "Nothing to compile." -ForegroundColor Yellow
-    exit 0
-}
-
-# --- References ----------------------------------------------------------
-#
-# Collected most-specific first and de-duplicated by file name. Two assemblies
-# with the same name are a guaranteed CS0433 ("type exists in both"), and the
-# package cache holds several duplicates of what ScriptAssemblies already has.
-
 function Add-Refs {
     param($Table, $Files)
     foreach ($f in $Files) {
-        # OrderedDictionary exposes Contains, not ContainsKey.
         if (-not $Table.Contains($f.Name)) { $Table[$f.Name] = $f.FullName }
     }
 }
 
-$refs = [ordered]@{}
-
-$scriptAssemblies = Join-Path $RepoRoot 'Library/ScriptAssemblies'
-if (Test-Path $scriptAssemblies) {
-    Add-Refs $refs (Get-ChildItem $scriptAssemblies -Filter '*.dll' -File |
-        Where-Object { $_.Name -ne 'Assembly-CSharp.dll' -and $_.Name -ne 'NodeWar.Backend.Shared.dll' })
+function Visit-Assembly {
+    param([string]$Name, [string[]]$Trail)
+    if ($visit[$Name] -eq 'done') { return }
+    if ($visit[$Name] -eq 'active') {
+        throw "Assembly dependency cycle: $(($Trail + $Name) -join ' -> ')"
+    }
+    $visit[$Name] = 'active'
+    foreach ($dependency in $assemblies[$Name].References) {
+        if ($assemblies.Contains($dependency)) {
+            Visit-Assembly $dependency ($Trail + $Name)
+        } elseif (-not $external.Contains($dependency + '.dll')) {
+            throw "${Name}: declared reference '$dependency' could not be resolved."
+        }
+    }
+    $visit[$Name] = 'done'
+    $order.Add($Name)
 }
 
-Add-Refs $refs (Get-ChildItem (Join-Path $managed 'UnityEngine') -Filter '*.dll' -File)
-
-if (Test-Path $pluginsDir) {
-    Add-Refs $refs (Get-ChildItem $pluginsDir -Recurse -Filter '*.dll' -File)
+function Build-Assembly {
+    param($Assembly, $References)
+    $name = $Assembly.Name
+    $dir = Join-Path $workDir $name
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    $escapedName = [System.Security.SecurityElement]::Escape($name)
+    $defines = 'UNITY_6000_0_OR_NEWER'
+    foreach ($d in $inputDefines) { $defines += ";$d" }
+    if ($Assembly.Editor) { $defines += ';UNITY_EDITOR' }
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.AppendLine(@"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <AssemblyName>$escapedName</AssemblyName>
+    <DefineConstants>$defines</DefineConstants>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <FindDependenciesOfExternallyResolvedReferences>false</FindDependenciesOfExternallyResolvedReferences>
+    <NoWarn>CS0169;CS0414;CS0649;CS0108;CS0114;CS0162;CS0219;CS1591;CS0436;CS0067</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+"@)
+    foreach ($source in $Assembly.Sources) {
+        $escaped = [System.Security.SecurityElement]::Escape($source)
+        [void]$sb.AppendLine("    <Compile Include=`"$escaped`" />")
+    }
+    foreach ($ref in $References.Keys) {
+        $escaped = [System.Security.SecurityElement]::Escape($References[$ref])
+        $alias = [System.Security.SecurityElement]::Escape([IO.Path]::GetFileNameWithoutExtension($ref))
+        # Do not let MSBuild discover undeclared dependencies beside a fresh DLL.
+        [void]$sb.AppendLine("    <Reference Include=`"$alias`"><HintPath>$escaped</HintPath><Private>false</Private><ExternallyResolved>true</ExternallyResolved></Reference>")
+    }
+    [void]$sb.AppendLine('  </ItemGroup></Project>')
+    $project = Join-Path $dir 'CompileCheck.csproj'
+    Set-Content -LiteralPath $project -Value $sb.ToString() -Encoding UTF8
+    $output = & dotnet build $project -v q --nologo 2>&1
+    $succeeded = $LASTEXITCODE -eq 0
+    if ($ShowAll) { $output | ForEach-Object { Write-Host $_ } }
+    if ($succeeded) {
+        Write-Host "${name}: clean" -ForegroundColor Green
+        $built[$name] = Join-Path $dir "bin/Debug/netstandard2.1/$name.dll"
+    } else {
+        Write-Host "${name}: failed" -ForegroundColor Red
+        $errors = @($output | Where-Object { $_ -match ': error ' } | Sort-Object -Unique)
+        if ($errors.Count -eq 0 -and -not $ShowAll) { $output | ForEach-Object { Write-Host $_ } }
+        foreach ($errorLine in $errors) {
+            $line = "$errorLine" -replace [regex]::Escape($RepoRoot + '\'), ''
+            Write-Host ($line -replace '\s+\[[^\r\n]*\.csproj\]$', '') -ForegroundColor Red
+        }
+    }
+    return $succeeded
 }
 
-$packageCache = Join-Path $RepoRoot 'Library/PackageCache'
-if (Test-Path $packageCache) {
-    Add-Refs $refs (Get-ChildItem $packageCache -Recurse -Filter '*.dll' -File)
-}
+$workDir = Join-Path ([IO.Path]::GetTempPath()) ('NodeWarCompileCheck-' + [guid]::NewGuid().ToString('N'))
+$failed = $false
+try {
+    $versionFile = Join-Path $RepoRoot 'ProjectSettings/ProjectVersion.txt'
+    $versionLine = Get-Content -LiteralPath $versionFile | Where-Object { $_ -match '^m_EditorVersion:' }
+    $unityVersion = ($versionLine -split ':\s*')[1].Trim()
+    $managed = "C:/Program Files/Unity/Hub/Editor/$unityVersion/Editor/Data/Managed"
+    if (-not (Test-Path $managed)) { throw "Unity $unityVersion not found at $managed" }
+    Write-Host "Unity:   $unityVersion"
 
-Write-Host "Refs:    $($refs.Count) assembly/assemblies"
-Write-Host ''
+    $assemblies = [ordered]@{}
+    $guids = @{}
+    $asmdefs = @(Get-ChildItem $AssetsDir -Recurse -Filter '*.asmdef' -File | Sort-Object FullName)
+    foreach ($file in $asmdefs) {
+        $definition = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+        $name = $definition.name
+        if ($assemblies.Contains($name)) { throw "Duplicate assembly name: $name" }
+        $assemblies[$name] = [pscustomobject]@{
+            Name = $name
+            Directory = $file.DirectoryName
+            References = @($definition.references)
+            PrecompiledReferences = @(if ($definition.overrideReferences) { $definition.precompiledReferences })
+            NoEngine = [bool]$definition.noEngineReferences
+            Editor = ($definition.includePlatforms -contains 'Editor' -and @($definition.includePlatforms).Count -eq 1)
+            TestAssembly = @($definition.optionalUnityReferences) -contains 'TestAssemblies'
+            Sources = New-Object 'System.Collections.Generic.List[string]'
+        }
+        if (Test-Path ($file.FullName + '.meta')) {
+            $guidLine = Get-Content -LiteralPath ($file.FullName + '.meta') | Where-Object { $_ -match '^guid:' }
+            if ($guidLine) { $guids[($guidLine -split ':\s*')[1].Trim()] = $name }
+        }
+    }
+    foreach ($assembly in $assemblies.Values) {
+        $assembly.References = @(foreach ($reference in $assembly.References) {
+            if (-not $reference) { continue }
+            if ($reference.StartsWith('GUID:')) {
+                $guid = $reference.Substring(5)
+                if (-not $guids.ContainsKey($guid)) { throw "$($assembly.Name): unresolved asmdef GUID $guid" }
+                $guids[$guid]
+            } else { $reference }
+        })
+    }
 
-# --- Generate the project and build --------------------------------------
+    $runtime = [pscustomobject]@{ Name = 'Assembly-CSharp'; Editor = $false; Sources = New-Object 'System.Collections.Generic.List[string]' }
+    $editor = [pscustomobject]@{ Name = 'Assembly-CSharp-Editor'; Editor = $true; Sources = New-Object 'System.Collections.Generic.List[string]' }
+    $sep = [IO.Path]::DirectorySeparatorChar
+    $pluginsDir = Join-Path $AssetsDir 'Plugins'
+    $sourceRoots = @($assemblies.Values | ForEach-Object {
+        [pscustomobject]@{ Directory = $_.Directory; Assembly = $_ }
+    })
+    foreach ($file in @(Get-ChildItem $AssetsDir -Recurse -Filter '*.asmref' -File)) {
+        $reference = (Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json).reference
+        if ($reference -and $reference.StartsWith('GUID:')) {
+            $guid = $reference.Substring(5)
+            if (-not $guids.ContainsKey($guid)) { throw "$($file.FullName): unresolved asmref GUID $guid" }
+            $reference = $guids[$guid]
+        }
+        if (-not $reference -or -not $assemblies.Contains($reference)) {
+            throw "$($file.FullName): asmref target '$reference' could not be resolved."
+        }
+        $sourceRoots += [pscustomobject]@{ Directory = $file.DirectoryName; Assembly = $assemblies[$reference] }
+    }
+    $owners = @($sourceRoots | Sort-Object { $_.Directory.Length } -Descending)
+    $sources = @(Get-ChildItem $AssetsDir -Recurse -Filter '*.cs' -File)
+    foreach ($source in $sources) {
+        $owner = $null
+        foreach ($candidate in $owners) {
+            if ($source.FullName.StartsWith($candidate.Directory + $sep, [StringComparison]::OrdinalIgnoreCase)) {
+                $owner = $candidate.Assembly
+                break
+            }
+        }
+        if ($owner) { $owner.Sources.Add($source.FullName) }
+        elseif ($source.FullName.StartsWith($pluginsDir + $sep, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        elseif ($source.FullName -match '[\\/]Editor[\\/]') { $editor.Sources.Add($source.FullName) }
+        else { $runtime.Sources.Add($source.FullName) }
+    }
+    Write-Host "Sources: $($sources.Count) .cs file(s)"
 
-$workDir = Join-Path $RepoRoot 'Library/CompileCheck'
-New-Item -ItemType Directory -Force -Path $workDir | Out-Null
+    $external = [ordered]@{}
+    $scriptAssemblies = Join-Path $RepoRoot 'Library/ScriptAssemblies'
+    if (Test-Path $scriptAssemblies) {
+        Add-Refs $external (Get-ChildItem $scriptAssemblies -Filter '*.dll' -File)
+    }
+    if (Test-Path $pluginsDir) { Add-Refs $external (Get-ChildItem $pluginsDir -Recurse -Filter '*.dll' -File) }
+    $packageCache = Join-Path $RepoRoot 'Library/PackageCache'
+    if (Test-Path $packageCache) { Add-Refs $external (Get-ChildItem $packageCache -Recurse -Filter '*.dll' -File) }
+    $precompiled = [ordered]@{}
+    Add-Refs $precompiled (Get-ChildItem $AssetsDir -Recurse -Filter '*.dll' -File)
+    if (Test-Path $packageCache) { Add-Refs $precompiled (Get-ChildItem $packageCache -Recurse -Filter '*.dll' -File) }
+    # Even stale project assemblies absent from this branch must never become package references.
+    foreach ($key in @($external.Keys)) {
+        if ($key -like 'Assembly-CSharp*.dll' -or $key -like 'NodeWar.*' -or $assemblies.Contains([IO.Path]::GetFileNameWithoutExtension($key))) {
+            $external.Remove($key)
+        }
+    }
+    $engine = [ordered]@{}
+    $editorEngine = [ordered]@{}
+    Add-Refs $engine (Get-ChildItem (Join-Path $managed 'UnityEngine') -Filter 'UnityEngine*.dll' -File)
+    Add-Refs $engine (Get-Item (Join-Path $managed 'UnityEngine.dll'))
+    Add-Refs $editorEngine (Get-ChildItem (Join-Path $managed 'UnityEngine') -Filter 'UnityEditor*.dll' -File)
+    Add-Refs $editorEngine (Get-ChildItem $managed -Filter 'UnityEditor*.dll' -File)
+    foreach ($table in @($engine, $editorEngine)) {
+        foreach ($key in $table.Keys) { if (-not $external.Contains($key)) { $external[$key] = $table[$key] } }
+    }
+    Write-Host "Refs:    $($external.Count) assembly/assemblies"
+    Write-Host ''
 
-$sb = New-Object System.Text.StringBuilder
-[void]$sb.AppendLine('<Project Sdk="Microsoft.NET.Sdk">')
-[void]$sb.AppendLine('  <PropertyGroup>')
-[void]$sb.AppendLine('    <TargetFramework>netstandard2.1</TargetFramework>')
-# Unity pins C# 9; matching it means this build cannot accept syntax Unity rejects.
-[void]$sb.AppendLine('    <LangVersion>9.0</LangVersion>')
-[void]$sb.AppendLine('    <Nullable>disable</Nullable>')
-[void]$sb.AppendLine('    <ImplicitUsings>disable</ImplicitUsings>')
-[void]$sb.AppendLine('    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>')
-[void]$sb.AppendLine('    <AssemblyName>CompileCheck</AssemblyName>')
-[void]$sb.AppendLine('    <EnableDefaultItems>false</EnableDefaultItems>')
-[void]$sb.AppendLine('    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>')
-# Unused fields and hidden members are Unity idioms, not defects worth failing on.
-[void]$sb.AppendLine('    <NoWarn>CS0169;CS0414;CS0649;CS0108;CS0114;CS0162;CS0219;CS1591;CS0436;CS0067</NoWarn>')
-[void]$sb.AppendLine('  </PropertyGroup>')
-[void]$sb.AppendLine('  <ItemGroup>')
-
-foreach ($s in $sources) {
-    $escaped = [System.Security.SecurityElement]::Escape($s.FullName)
-    [void]$sb.AppendLine("    <Compile Include=`"$escaped`" />")
-}
-
-[void]$sb.AppendLine('  </ItemGroup>')
-[void]$sb.AppendLine('  <ItemGroup>')
-
-foreach ($name in $refs.Keys) {
-    $escaped = [System.Security.SecurityElement]::Escape($refs[$name])
-    $alias = [System.Security.SecurityElement]::Escape([System.IO.Path]::GetFileNameWithoutExtension($name))
-    [void]$sb.AppendLine("    <Reference Include=`"$alias`"><HintPath>$escaped</HintPath><Private>false</Private></Reference>")
-}
-
-[void]$sb.AppendLine('  </ItemGroup>')
-[void]$sb.AppendLine('</Project>')
-
-$projPath = Join-Path $workDir 'CompileCheck.csproj'
-Set-Content -Path $projPath -Value $sb.ToString() -Encoding utf8
-
-$output = & dotnet build $projPath -v q --nologo 2>&1
-$exitCode = $LASTEXITCODE
-
-if ($ShowAll) {
-    $output | ForEach-Object { Write-Host $_ }
-} else {
-    $errors = $output | Where-Object { $_ -match ': error ' } | Sort-Object -Unique
-    foreach ($e in $errors) {
-        # Trim the absolute repo prefix and the trailing [project] noise.
-        $line = $e -replace [regex]::Escape($RepoRoot + '\'), ''
-        $line = $line -replace '\s*\[.*\.csproj\]$', ''
-        Write-Host $line -ForegroundColor Red
+    $visit = @{}
+    $order = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($name in $assemblies.Keys) { Visit-Assembly $name @() }
+    $built = @{}
+    foreach ($name in $order) {
+        $assembly = $assemblies[$name]
+        $refs = [ordered]@{}
+        foreach ($reference in $assembly.PrecompiledReferences) {
+            if (-not $precompiled.Contains($reference)) {
+                throw "${name}: declared precompiled reference '$reference' could not be resolved under Assets or Library/PackageCache."
+            }
+            $refs[$reference] = $precompiled[$reference]
+        }
+        if (-not $assembly.NoEngine) {
+            foreach ($key in $engine.Keys) { $refs[$key] = $engine[$key] }
+            if ($assembly.Editor) { foreach ($key in $editorEngine.Keys) { $refs[$key] = $editorEngine[$key] } }
+        }
+        $blocked = @($assembly.References | Where-Object { $assemblies.Contains($_) -and -not $built.ContainsKey($_) })
+        if ($blocked.Count) {
+            Write-Host "${name}: failed (dependency failed: $($blocked -join ', '))" -ForegroundColor Red
+            $failed = $true
+            continue
+        }
+        foreach ($reference in $assembly.References) {
+            if ($assemblies.Contains($reference)) { $refs[$reference + '.dll'] = $built[$reference] }
+            else { $refs[$reference + '.dll'] = $external[$reference + '.dll'] }
+        }
+        if ($assembly.TestAssembly) {
+            foreach ($reference in @('nunit.framework', 'UnityEngine.TestRunner', 'UnityEditor.TestRunner')) {
+                if (-not $external.Contains($reference + '.dll')) { throw "${name}: missing test assembly $reference" }
+                $refs[$reference + '.dll'] = $external[$reference + '.dll']
+            }
+        }
+        if (-not (Build-Assembly $assembly $refs)) { $failed = $true }
+    }
+    foreach ($assembly in @($runtime, $editor)) {
+        $refs = [ordered]@{}
+        foreach ($key in $external.Keys) {
+            if (-not $assembly.Editor -and ($key -match 'Editor' -or $editorEngine.Contains($key))) { continue }
+            $refs[$key] = $external[$key]
+        }
+        foreach ($name in $built.Keys) {
+            if ($name -eq 'Assembly-CSharp-Editor') { continue }
+            if (-not $assembly.Editor -and $assemblies.Contains($name) -and $assemblies[$name].Editor) { continue }
+            $refs[$name + '.dll'] = $built[$name]
+        }
+        if (-not (Build-Assembly $assembly $refs)) { $failed = $true }
+    }
+} catch {
+    Write-Host $_ -ForegroundColor Red
+    $failed = $true
+} finally {
+    if (Test-Path -LiteralPath $workDir) {
+        # This path is created above from the temp root plus a unique run ID.
+        Remove-Item -LiteralPath $workDir -Recurse -Force
     }
 }
-
 Write-Host ''
-if ($exitCode -eq 0) {
-    Write-Host 'Compiles clean.' -ForegroundColor Green
-    Write-Host ''
-    Write-Host 'This is a type check, not a test run and not a substitute for'
-    Write-Host 'opening the editor. It cannot see prefab or scene wiring, and it'
-    Write-Host 'compiles editor and runtime code together.'
-} else {
-    Write-Host 'Compile errors above.' -ForegroundColor Red
-}
-
-exit $exitCode
+if ($failed) { Write-Host 'Compile errors above.' -ForegroundColor Red }
+else { Write-Host 'Compiles clean.' -ForegroundColor Green }
+Write-Host ''
+Write-Host 'This is a type check, not a test run and not a substitute for'
+Write-Host 'opening the editor. It cannot see prefab or scene wiring.'
+if ($failed) { exit 1 }
+exit 0

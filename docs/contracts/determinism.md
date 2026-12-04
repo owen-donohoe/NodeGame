@@ -9,11 +9,11 @@ verified: d0fa993c
 
 ## Boundary and arithmetic
 
-Simulation is shared by live peers, local play and replay. Identical setup and ordered commands must produce identical state. All gameplay mutations belong in Simulation, through commands and ticks; views, UI and input only read state and enqueue `GameCommand`s through `InputBuffer`.
+Simulation is shared by live peers, local play and replay. Identical setup and ordered commands must produce identical state. All gameplay mutations follow `GameCommand` -> `InputBuffer` -> `CommandProcessor` -> `SimulateTick`. `LocalTickDriver` drives local play; `LockstepCore` drives networked play. Views, UI and input only read state and enqueue commands.
 
 - No `UnityEngine` references anywhere in `Simulation/`, including tuning types. `GameBalance` and `BoardConfig` assets remain in Config; plain `GameBalanceData`/`BoardConfigData` cross the boundary.
 - Integer-only math: no float, double or decimal. Positions, timers, weights and stats use integers; express fractions as scaled integers. Use `long` intermediates where percentage products require them.
-- No wall-clock/frame APIs, including `DateTime`, `Time.time` or `Time.deltaTime`. Only tick count and entity counters measure time. Core/network drivers decide when to call ticks.
+- No wall-clock/frame APIs, including `DateTime`, `Time.time` or `Time.deltaTime`. Only tick count and entity counters measure time. Tick drivers decide when to call ticks.
 - Arrays or `List<T>` only, processed in index order. Never iterate dictionaries/hash sets to decide simulation results. Network-local tick-keyed bookkeeping is outside state and this restriction.
 - Every sort has a total-order comparator with an ID tiebreaker. Combat targets sort descending fight priority, then ascending villager ID; distinct entities cannot compare equal.
 - Never use Unity random, wall-clock seeds or machine-local randomness. Derive seeds from replicated values. Draft timeout fallback uses `turnNumber * 7919 + playerID * 31`, after preferring a valid parked placement, and transmits the selected legal placement. There is no stored match RNG today; any future RNG state belongs on `SimulationState`, is hashed/copied, and advances only inside `SimulateTick`.
@@ -46,11 +46,11 @@ Neutral extensions may hash conditionally only with explicit neutral defaults an
 
 Required extension state includes breach progress, paid respawns and `nextBreacherID` (neutral -1, not implicit zero); recruit count/readiness/repeat; Town entitlement mask; Fortress level; district health; bank stock/timer/resource alternation/collection; and latched leg duration. `Breaching` follows `Dead` without renumbering earlier states. Removed fields leave hash/copy guards together.
 
-Hash registrations include indexed zero/false-neutral bank tags 2020–2024 and 2026–2027, district health 2028, Town mask 4012 and Fortress level 4013. Town masks never reset on capture. Ownership loss resets node recruit fields and Fortress level, never player recruit count. District health starts at zero; latched leg duration is unconditional. Balance tags cover Fortress arrays (3008–3010), Town bonus (3007), health (3021/3022), minion globals/Workshop cooldown (3023–3026); absent/zero extension values preserve neutral contributions. Historical `bonusVillagersOnClaim` remains balance data but no rule reads it.
+Bank/health/Town/Fortress extensions use indexed neutral tags; latched leg duration hashes unconditionally. Town masks never reset on capture. Ownership loss resets node recruit fields and Fortress level, never player recruit count. District health starts at zero. Absent/zero balance extension values preserve neutral contributions.
 
 Every new field must also round-trip through `SimulationState.CopyFrom`. Restore into the same instance because views retain its reference. Clone all mutable arrays, including nested paths and player tables; only immutable node links are shared. `SimulationStateCopyTests` populates every state/entity field by reflection and rejects missing copies, aliased mutable data and unsupported field types.
 
-Core's rollback restore is the sole state write outside construction/commands/ticks: it restores a simulation-produced agreed state, never applies gameplay decisions. Lockstep speculates up to 20 ticks beyond missing input, then restores the last confirmed copy and replays real input or holds. Speculative ticks are neither recorded nor checkpoint-hashed; confirmed replay is.
+`LockstepCore` rollback restore is the sole state write outside construction/commands/ticks: it restores a simulation-produced agreed state, never applies gameplay decisions. Lockstep speculates up to 20 ticks beyond missing input, then restores the last confirmed copy and replays real input or holds. Speculative ticks are neither recorded nor checkpoint-hashed; confirmed replay is.
 
 ## Gameplay rules that protect ordering
 
@@ -80,7 +80,7 @@ With a valid breach channel, loss requires a new breach this tick at/above `Brea
 
 ## Commands, identifiers and formats
 
-Preserve explicit persisted district numbers: active 0–6 and 14–19; retired 7–13 remain reserved. Runtime placement, boards, draft/loadouts and current logs reject inactive values without aliases; saved-data migration alone canonicalises retired numbers. Older-version log parsing preserves its historical identifiers but cannot bypass replay version refusal.
+Preserve explicit persisted district numbers: active 0–6 and 14–19; retired 7–13 remain reserved. Runtime placement, boards, draft/loadouts and current logs reject inactive values without aliases; saved-data migration alone canonicalises retired numbers. Older-version log parsing preserves its version-specific identifiers but cannot bypass replay version refusal.
 
 New commands require processor case plus serializer/log acceptance in the same commit. `CommandTypes.IsKnown` is the acceptance list; unknown values are refused. Payload remains six fields/24 bytes. Recruit=5, SetAutoRecruit=6, UpgradeFortress=7, ForgeMinion=8, Collect=9. Node actions use villager -1; Recruit/ForgeMinion value 0, repeat absolute 0/1, Fortress currency 0 materials/1 metal, Collect 1 start/0 cancel. Validate before spending. Wire changes bump protocol in the same commit; command field changes need a new TICKS tag and coordinated serializer, log and round-trip/refusal tests.
 

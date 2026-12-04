@@ -4,14 +4,6 @@ using DG.Tweening;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Self-contained confirm button for draft placement.
-    /// Handles its own show/hide animation. Fires OnConfirmed when clicked.
-    /// Lives on the confirm button GameObject within the DraftUI prefab hierarchy.
-    ///
-    /// Can be swapped for a different prefab/child as long as this component
-    /// is present and wired to DraftPlacementController.
-    /// </summary>
     public class DraftConfirmPresenter : MonoBehaviour
     {
         [Header("References")]
@@ -42,10 +34,6 @@ namespace NodeWar.UI
             // button invisible for the first placement of every match. The initial hidden state
             // is owned by DraftPlacementController.Initialize(), which calls Hide() during setup.
         }
-
-        /// <summary>
-        /// Animates in at screen position above the given world point.
-        /// </summary>
         public void Show(Vector3 screenPosition)
         {
             // Position while inactive so layout system sees the correct position on first activation.

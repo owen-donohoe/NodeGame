@@ -12,7 +12,7 @@ namespace NodeWar.Lobby
         private readonly VisualElement pageHost, track;
         private readonly LobbyPage[] pages = new LobbyPage[5];
         private readonly bool[] live = new bool[5];
-        private readonly Dictionary<LobbyPageID, Button> navButtons = new Dictionary<LobbyPageID, Button>();
+        private readonly Button[] navButtons = new Button[5];
         private readonly LobbyMotion.PageStrip strip = new LobbyMotion.PageStrip();
         private readonly VisualElement indicator = new VisualElement { name = "pill-progress", pickingMode = PickingMode.Ignore };
         private Func<bool> overlayOpen;
@@ -35,7 +35,7 @@ namespace NodeWar.Lobby
 
         public NavigationController(VisualElement pageHost)
         {
-            this.pageHost = pageHost;
+            this.pageHost = pageHost ?? throw new ArgumentNullException(nameof(pageHost));
             pageHost.pickingMode = PickingMode.Position;
             track = new VisualElement { name = "page-track", pickingMode = PickingMode.Ignore };
             track.AddToClassList("lb-page-track"); pageHost.Add(track);
@@ -55,7 +55,7 @@ namespace NodeWar.Lobby
         public void BindNavButton(LobbyPageID id, Button button)
         {
             if (button == null) return;
-            navButtons[id] = button; button.clicked += () => Show(id);
+            navButtons[LobbyPageMotion.PillIndex(id)] = button; button.clicked += () => Show(id);
             if (indicator.parent == null)
             {
                 button.parent.AddToClassList("mk-tabs--sliding");
@@ -64,18 +64,18 @@ namespace NodeWar.Lobby
         }
         public void Register(LobbyPage page)
         {
-            if (page == null) return;
-            int i = LobbyMotion.PillIndex(page.ID); pages[i] = page; track.Add(page.Root);
+            if (page == null) throw new ArgumentNullException(nameof(page));
+            int i = LobbyPageMotion.PillIndex(page.ID); pages[i] = page; track.Add(page.Root);
             page.Root.style.position = Position.Absolute;
             page.Root.style.left = page.Root.style.right = page.Root.style.top = page.Root.style.bottom = 0;
             page.Root.style.display = DisplayStyle.None;
             // Never inherit a USS transition on the physical strip.
             page.Root.style.transitionDuration = new List<TimeValue> { new TimeValue(0) };
         }
-        public bool Has(LobbyPageID id) => pages[LobbyMotion.PillIndex(id)] != null;
+        public bool Has(LobbyPageID id) => pages[LobbyPageMotion.PillIndex(id)] != null;
         public void Show(LobbyPageID id)
         {
-            int i = LobbyMotion.PillIndex(id);
+            int i = LobbyPageMotion.PillIndex(id);
             if (pages[i] == null) return;
             if (initialized && strip.Current == i && !strip.Dragging) return;
             ReleasePointer();
@@ -89,8 +89,9 @@ namespace NodeWar.Lobby
             if (!initialized) return;
             strip.Step(seconds);
             bool settled = !strip.Moving && !strip.Dragging;
+            Button current = navButtons[strip.Current];
             if (settled && !appliedMoving && Mathf.Approximately(pageHost.layout.width, appliedWidth) &&
-                (!navButtons.TryGetValue(Order[strip.Current], out var current) || current.worldBound == appliedPill)) return;
+                (current == null || current.worldBound == appliedPill)) return;
             Apply();
         }
         private void Apply()
@@ -112,7 +113,8 @@ namespace NodeWar.Lobby
             UpdatePills(from, to, progress);
             bool moving = strip.Moving || strip.Dragging;
             appliedMoving = moving; appliedWidth = pageHost.layout.width;
-            if (navButtons.TryGetValue(Order[strip.Current], out var pill)) appliedPill = pill.worldBound;
+            Button pill = navButtons[strip.Current];
+            if (pill != null) appliedPill = pill.worldBound;
             // Raise only when the sample changed; the settled shell stays silent.
             if (hasSample && sampleFrom == Order[from] && sampleTo == Order[to] &&
                 Mathf.Approximately(sampleProgress, progress) && sampleMoving == moving) return;
@@ -122,8 +124,10 @@ namespace NodeWar.Lobby
         private void UpdatePills(int from, int to, float progress)
         {
             int highlighted = Mathf.Clamp(Mathf.RoundToInt(Mathf.LerpUnclamped(from, to, progress)), 0, 4);
-            foreach (var entry in navButtons) entry.Value.EnableInClassList("mk-tab--on", entry.Key == Order[highlighted]);
-            if (!navButtons.TryGetValue(Order[from], out var a) || !navButtons.TryGetValue(Order[to], out var b) || indicator.parent == null) return;
+            for (int i = 0; i < navButtons.Length; i++)
+                if (navButtons[i] != null) navButtons[i].EnableInClassList("mk-tab--on", i == highlighted);
+            Button a = navButtons[from], b = navButtons[to];
+            if (a == null || b == null || indicator.parent == null) return;
             Rect ar = indicator.parent.WorldToLocal(a.worldBound), br = indicator.parent.WorldToLocal(b.worldBound);
             indicator.style.left = Mathf.LerpUnclamped(ar.x, br.x, progress);
             indicator.style.top = Mathf.LerpUnclamped(ar.y, br.y, progress);

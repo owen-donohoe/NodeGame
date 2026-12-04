@@ -2,12 +2,6 @@ using UnityEngine.UIElements;
 
 namespace NodeWar.Lobby
 {
-    /// <summary>
-    /// One short message over the lobby, gone after a moment.
-    ///
-    /// This is how a control that cannot act yet says why, instead of doing
-    /// nothing. A second message replaces the first rather than queueing.
-    /// </summary>
     public class LobbyToast
     {
         private const long DefaultVisibleMs = 1700;
@@ -18,13 +12,12 @@ namespace NodeWar.Lobby
 
         public LobbyToast(Label label, long visibleMs = DefaultVisibleMs)
         {
-            this.label = label; this.visibleMs = visibleMs;
+            this.label = label ?? throw new System.ArgumentNullException(nameof(label));
+            this.visibleMs = visibleMs;
         }
 
         public void Show(string message)
         {
-            if (label == null) return;
-
             label.text = message;
             label.AddToClassList("ui-toast--on");
 

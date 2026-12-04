@@ -1,25 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 using NodeWar.Config;
-using NodeWar.Lobby;
+using NodeWar.Settings;
 using NodeWar.Simulation;
 
 namespace NodeWar.View
 {
-    /// <summary>
-    /// The board's terrain as plain runtime geometry, so the map reads before any art exists:
-    /// land plinths and shore-driven water, a draft-only cue on the empty pier slot, a highlight on
-    /// every cell the piece in hand may legally take, and a bridge where a Pier stands.
-    ///
-    /// Every decision comes from <see cref="TerrainPresentation"/>, which asks
-    /// <see cref="PlacementLegality"/>; this class only draws what it says. A legal cell is
-    /// marked twice - a tint AND an outline - so the cue never depends on colour alone.
-    /// Ocean and open lake get no collider and no node: nothing can be tapped there.
-    ///
-    /// Code-only on purpose. Real terrain art and prefab wiring replace the fallback shapes
-    /// later; this view stays the owner of what is highlighted.
-    /// </summary>
-    public sealed class BoardTerrainView : MonoBehaviour
+    public sealed class BoardTerrainView : MonoBehaviour, IShoreReadiness
     {
         private static readonly Color LandColor = new Color(0.38f, 0.43f, 0.29f, 1f);
         private static readonly Color LegalTint = new Color(0.30f, 0.90f, 0.45f, 0.38f);
@@ -47,21 +34,19 @@ namespace NodeWar.View
         private PlinthFactory plinthFactory;
         private bool hasShown;
         private float WaterY => GroundY - 0.45f;
-        private static bool ReducedMotion => PlayerProfile.Instance != null && PlayerProfile.Instance.Settings.reducedMotion;
+        private IGameSettingsStore settingsStore;
+        private bool ReducedMotion => settingsStore != null && settingsStore.Settings.reducedMotion;
         private bool[] targetByCell;
         private bool[] bridgeByCell;
         private readonly List<Mesh> ownedMeshes = new List<Mesh>();
-
-        /// <summary>Builds the terrain for a board and returns the view that owns it.</summary>
-        public static BoardTerrainView Create(BoardConfig config)
+        public static BoardTerrainView Create(BoardConfig config, IGameSettingsStore settingsStore = null)
         {
             var go = new GameObject("BoardTerrainView");
             BoardTerrainView view = go.AddComponent<BoardTerrainView>();
+            view.settingsStore = settingsStore;
             view.Build(config.Data, config.nodeScale);
             return view;
         }
-
-        /// <summary>A tappable bridge deck when no Pier art is assigned. Never uses land art.</summary>
         public static GameObject CreatePierNode(BoardTerrainView terrain, int x, int z, Transform parent)
         {
             var root = new GameObject("PierFallback");
@@ -110,7 +95,7 @@ namespace NodeWar.View
             tiles = NewChild("Tiles");
             bridges = NewChild("Bridges");
             water = NewChild("Water").gameObject.AddComponent<WaterSurfaceView>();
-            water.Initialize(board.gridCols, board.gridRows, nodeScale, WaterY);
+            water.Initialize(this, board.gridCols, board.gridRows, nodeScale, WaterY);
             plinthFactory = new PlinthFactory(LandColor, WaterY);
 
             int cells = board.gridCols * board.gridRows;
@@ -124,11 +109,6 @@ namespace NodeWar.View
             bridgeByCell = new bool[cells];
             ShowDraft(null, false, DistrictType.None);
         }
-
-        /// <summary>
-        /// Shows what the draft looks like now: the placements so far (a Pier becomes a
-        /// bridge), and, with a piece in hand, every cell it may legally take.
-        /// </summary>
         public void ShowDraft(DraftPlacement[] placed, bool hasPick, DistrictType pick)
         {
             Show(placed, hasPick, pick, false);
@@ -157,8 +137,6 @@ namespace NodeWar.View
             }
             if (changed) RebuildBridges(cells);
         }
-
-        /// <summary>The bridges for a built match: the same shapes, with no piece in hand.</summary>
         public void ShowMatch(DraftPlacement[] placed)
         {
             Show(placed, false, DistrictType.None, true);
@@ -178,8 +156,6 @@ namespace NodeWar.View
             landByCell[i] = land;
             if (plinthByCell[i] != null) plinthByCell[i].SetActive(land);
         }
-
-        /// <summary>Publish the shoreline when each rising top breaks the surface.</summary>
         public bool ShoreReady
         {
             get

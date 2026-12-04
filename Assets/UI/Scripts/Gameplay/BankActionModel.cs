@@ -6,7 +6,6 @@ namespace NodeWar.UI
         public bool Visible, ShowActions, CanCollect, Requested, Workers;
         public string Information, Status, Refusal, CollectLabel;
     }
-    /// <summary>Both node sheets use this binding and the simulation's eligibility queries.</summary>
     public sealed class BankActionModel
     {
         private SimulationState boundState;

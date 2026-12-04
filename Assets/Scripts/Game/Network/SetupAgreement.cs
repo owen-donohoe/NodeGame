@@ -49,6 +49,7 @@ namespace NodeWar.Network
         public static SetupAgreement Guest(IBoardCatalog catalog, ushort simulationVersion, int balanceHash,
             string expectedMapId = null)
         {
+            if (catalog == null) throw new System.ArgumentNullException(nameof(catalog));
             return new SetupAgreement(false, null, catalog, simulationVersion, balanceHash, expectedMapId);
         }
 

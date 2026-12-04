@@ -1,0 +1,5 @@
+{
+    "name": "NodeWar.Net",
+    "references": ["NodeWar.Simulation", "NodeWar.Contracts"],
+    "noEngineReferences": true
+}

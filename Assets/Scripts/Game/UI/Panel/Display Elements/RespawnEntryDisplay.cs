@@ -2,12 +2,10 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 
 namespace NodeWar.UI
 {
-    /// <summary>
-    /// Single respawn entry: horizontal bar showing timer progress + skip button.
-    /// </summary>
     public class RespawnEntryDisplay : MonoBehaviour
     {
         [Header("References (assign in prefab)")]
@@ -48,7 +46,7 @@ namespace NodeWar.UI
             skipButton.onClick.AddListener(OnSkipClicked);
         }
 
-        public void Refresh(SimulationState state, NodeWar.Core.ITickProvider provider)
+        public void Refresh(SimulationState state, NodeWar.Contracts.ITickProvider provider)
         {
             if (villagerID >= state.villagers.Length) return;
             VillagerData v = state.villagers[villagerID];

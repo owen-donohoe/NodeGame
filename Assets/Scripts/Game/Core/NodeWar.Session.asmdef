@@ -1,0 +1,29 @@
+{
+    "name": "NodeWar.Session",
+    "references": [
+        "NodeWar.Simulation",
+        "NodeWar.Contracts",
+        "NodeWar.Settings",
+        "NodeWar.Config",
+        "NodeWar.MatchLog",
+        "NodeWar.Net",
+        "NodeWar.Net.Unity",
+        "NodeWar.Backend.Shared",
+        "NodeWar.Backend",
+        "NodeWar.Input",
+        "NodeWar.Bots",
+        "NodeWar.View.Water",
+        "NodeWar.View.Outline",
+        "NodeWar.View",
+        "NodeWar.UIArt",
+        "NodeWar.MatchUI",
+        "NodeWar.Lobby",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "DOTween.Modules"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "DOTween.dll"
+    ]
+}

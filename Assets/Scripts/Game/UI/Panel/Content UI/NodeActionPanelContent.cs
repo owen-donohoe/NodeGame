@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using NodeWar.Simulation;
+using NodeWar.Contracts;
 namespace NodeWar.UI
 {
-    /// <summary>Runtime controls for districts without an authored content prefab.</summary>
     public sealed class NodeActionPanelContent : MonoBehaviour
     {
         private readonly NodeActionModel model=new NodeActionModel();
@@ -20,7 +20,7 @@ namespace NodeWar.UI
         private TextMeshProUGUI information;
         private Button recruit,forgeMinion,repeat,materials,metal;
         public void Unbind() { input=null; enabled=false; }
-        public void Initialize(SimulationState s,InputBuffer buffer,NodeWar.Core.ITickProvider ticks,GameBalanceData b,int nodeID,System.Func<int> controlledPlayer)
+        public void Initialize(SimulationState s,InputBuffer buffer,NodeWar.Contracts.ITickProvider ticks,GameBalanceData b,int nodeID,System.Func<int> controlledPlayer)
         {
             state=s; input=buffer; balance=b; node=nodeID; viewer=controlledPlayer;
             var layout=gameObject.AddComponent<VerticalLayoutGroup>(); layout.childControlHeight=true; layout.childForceExpandHeight=false;

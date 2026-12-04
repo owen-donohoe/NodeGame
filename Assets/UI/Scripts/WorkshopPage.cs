@@ -5,6 +5,7 @@ using NodeWar.Backend;
 using NodeWar.Simulation;
 using UnityEngine;
 using UnityEngine.UIElements;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {

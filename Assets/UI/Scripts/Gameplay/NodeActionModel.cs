@@ -7,9 +7,6 @@ namespace NodeWar.UI
         public bool AutoRecruit, CanRecruit, CanForge, CanRepeat, CanMaterials, CanMetal;
         public string Refusal, Information;
     }
-
-    /// <summary>Read-only node actions. Describe binds a presentation; CopyFrom rollback replaces
-    /// the node array, invalidating that binding even if replay reaches the same tick.</summary>
     public sealed class NodeActionModel
     {
         private SimulationState boundState;

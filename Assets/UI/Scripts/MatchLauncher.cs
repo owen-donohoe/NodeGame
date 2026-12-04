@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using NodeWar.Core;
 using NodeWar.Network;
+using NodeWar.Contracts;
 
 namespace NodeWar.Lobby
 {
@@ -581,6 +582,7 @@ namespace NodeWar.Lobby
         {
             networkManagerGO = new GameObject("NetworkManager");
             networkManager = networkManagerGO.AddComponent<NetworkManager>();
+            networkManager.UseServices(new NodeWar.Backend.NetworkServicesAdapter());
         }
 
         private void EnterPhase(Phase phase)
