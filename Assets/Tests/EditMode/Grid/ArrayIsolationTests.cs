@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using NUnit.Framework;
+
 namespace NodeWar.Grid.Tests
 {
     public class ArrayIsolationTests
@@ -9,7 +10,14 @@ namespace NodeWar.Grid.Tests
         public void CallerMapMutationDoesNotChangeBoardHash()
         {
             var map = Fixtures.Map();
-            map.Neutrals = new[] { new NeutralDistrict { X = 3, Z = 3 } };
+            map.Neutrals = new[]
+            {
+                new NeutralDistrict
+                {
+                    X = 3,
+                    Z = 3
+                }
+            };
             var board = GridBoard.Create(map, Fixtures.Rules());
             int hash = GridBoardHasher.Hash(board);
             map.Terrain[1] = TerrainLevel.Ocean;
@@ -37,12 +45,26 @@ namespace NodeWar.Grid.Tests
                 Assert.That(field.FieldType.IsArray, Is.False, field.Name);
                 Assert.That(field.IsInitOnly, Is.True, field.Name);
             }
+
             foreach (PropertyInfo property in typeof(Link).GetProperties(flags))
+            {
                 Assert.That(property.PropertyType.IsArray, Is.False, property.Name);
+            }
+
             foreach (MethodInfo method in typeof(Link).GetMethods(flags))
+            {
                 Assert.That(method.ReturnType.IsArray, Is.False, method.Name);
+            }
+
             var map = Fixtures.Map();
-            map.Neutrals = new[] { new NeutralDistrict { X = 3, Z = 0 } };
+            map.Neutrals = new[]
+            {
+                new NeutralDistrict
+                {
+                    X = 3,
+                    Z = 0
+                }
+            };
             var board = GridBoard.Create(map, Fixtures.Rules());
             Link link = board.Graph.GetLink(0);
             Assert.That(link.Tiles, Is.EqualTo(link.RouteLength));

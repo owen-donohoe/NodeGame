@@ -11,6 +11,14 @@ namespace NodeWar.Grid
         public Home[] Homes;
         public NeutralDistrict[] Neutrals;
     }
-    public struct Home { public int Seat, Team, TypeId, X, Z; }
-    public struct NeutralDistrict { public int TypeId, X, Z; }
+
+    public struct Home
+    {
+        public int Seat, Team, TypeId, X, Z;
+    }
+
+    public struct NeutralDistrict
+    {
+        public int TypeId, X, Z;
+    }
 }
