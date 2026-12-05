@@ -34,6 +34,7 @@ Running a match:
 - [systems/match-flow.md](systems/match-flow.md): `GameManager` lifecycle, tick drivers, scenes.
 - [systems/netcode.md](systems/netcode.md): lockstep transport, delay, rollback, holds, emotes.
 - [systems/input.md](systems/input.md): gestures, selection, orders, camera.
+- [systems/map-builder.md](systems/map-builder.md): desktop terrain authoring and Editor launch.
 - [systems/world-view.md](systems/world-view.md): world presentation of nodes and villagers.
 - [systems/match-ui.md](systems/match-ui.md): in-match HUD, node sheet, draft screen, end card.
 - [systems/bots.md](systems/bots.md): the bot and the headless balance rig.

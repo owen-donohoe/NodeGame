@@ -1,0 +1,1 @@
+{"name":"NodeWar.MapEditing.Tests","references":["NodeWar.MapEditing","NodeWar.Grid"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"]}

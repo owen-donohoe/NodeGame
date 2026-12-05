@@ -2,7 +2,7 @@
 summary: Every Node War module, its assembly and allowed references, the three flows, versions, trust boundaries and the top pressure points.
 sources:
   - docs/systems/
-verified: 7138a532
+verified: 258a15e4
 ---
 
 # Module map
@@ -33,24 +33,25 @@ carries commands and hashes, never state.
 
 | Card | Assembly (target) | Status | Role |
 |---|---|---|---|
-| `grid` | `NodeWar.Grid` | assembly exists | Tile maps, district footprints, placement and deterministic neighbour routes |
-| `simulation` | `NodeWar.Simulation` | assembly exists | Match state, tick loop, movement, combat, claiming, win, state hash |
-| `economy` | `NodeWar.Simulation` | assembly exists | Resources, production, district behaviours, banks, recruiting, minions |
-| `commands` | `NodeWar.Simulation` | assembly exists | Command vocabulary, `InputBuffer`, `CommandProcessor`, eligibility |
-| `board` | `NodeWar.Simulation`, `NodeWar.Config` | assembly exists | Terrain, tick-0 construction, balance assets, content hash |
-| `draft` | `NodeWar.Simulation`, `NodeWar.Session` | assembly exists | Placement rules and turn orchestration |
-| `match-flow` | `NodeWar.Session` | assembly exists | Composition root, lifecycle, local ticking wiring |
-| `netcode` | `NodeWar.Net`, `NodeWar.Net.Unity` | assembly exists | Lockstep, transports, setup agreement, speculation, emotes |
-| `input` | `NodeWar.Input` | assembly exists | Gestures, selection, camera input, command production |
-| `world-view` | `NodeWar.View`, `NodeWar.View.Water` | assembly exists | World art, units, paths, outlines, water |
-| `match-ui` | `NodeWar.MatchUI` | assembly exists | HUD, node sheet, draft screen, end card |
-| `bots` | `NodeWar.Bots` | assembly exists | Scripted opponent; balance rig |
-| `match-log` | `NodeWar.MatchLog` | assembly exists | Log format, recorder, replay, consistency check |
-| `backend-client` | `NodeWar.Backend`, `NodeWar.Backend.Shared` | assembly exists | Service ports, UGS implementations, fakes |
-| `cloud` | `dotnet/NodeWarCloud` | assembly exists | Cloud Code, settlement, matchmaking; the referee runs `match-log` |
-| `progression` | `dotnet/NodeWar.Progression`, `NodeWar.Backend.Shared` | assembly exists | Rating, settlement rules, catalog, inventory policies |
-| `lobby-ui` | `NodeWar.Lobby` | assembly exists | Lobby pages, launch and account flows, local profile |
-| `ui-art` | `NodeWar.UIArt` | assembly exists | Theme, icons, art lookup |
+| `grid` | `NodeWar.Grid` | exists | Tile maps, placement and deterministic routing |
+| `simulation` | `NodeWar.Simulation` | exists | Match state, tick loop and state hash |
+| `economy` | `NodeWar.Simulation` | exists | Resources, production and district behaviours |
+| `commands` | `NodeWar.Simulation` | exists | Command vocabulary, `InputBuffer`, `CommandProcessor`, eligibility |
+| `board` | `NodeWar.Simulation`, `NodeWar.Config` | exists | Terrain, tick-0 setup, balance, hashing |
+| `draft` | `NodeWar.Simulation`, `NodeWar.Session` | exists | Placement rules and turns |
+| `match-flow` | `NodeWar.Session` | exists | Composition, lifecycle and ticking |
+| `netcode` | `NodeWar.Net`, `NodeWar.Net.Unity` | exists | Lockstep, transport, setup and emotes |
+| `input` | `NodeWar.Input` | exists | Gestures, selection, camera and commands |
+| `world-view` | `NodeWar.View`, `NodeWar.View.Water`, `NodeWar.View.Grid` | exists | Boards, units, paths, outlines, water |
+| `map-builder` | `NodeWar.MapEditing`, `NodeWar.MapBuilder` | exists | Terrain authoring and Editor launch |
+| `match-ui` | `NodeWar.MatchUI` | exists | HUD, node sheet, draft screen, end card |
+| `bots` | `NodeWar.Bots` | exists | Scripted opponent and balance rig |
+| `match-log` | `NodeWar.MatchLog` | exists | Logs, replay, consistency |
+| `backend-client` | `NodeWar.Backend`, `NodeWar.Backend.Shared` | exists | UGS ports, adapters and fakes |
+| `cloud` | `dotnet/NodeWarCloud` | exists | Cloud Code, settlement, matchmaking; the referee runs `match-log` |
+| `progression` | `dotnet/NodeWar.Progression`, `NodeWar.Backend.Shared` | exists | Rating, settlement rules, catalog, inventory policies |
+| `lobby-ui` | `NodeWar.Lobby` | exists | Lobby pages, launch and account flows, local profile |
+| `ui-art` | `NodeWar.UIArt` | exists | Theme, icons, art lookup |
 | `tooling` | `dotnet/`, `scripts/`, CI | available | Test projects, guards, compile check, doc scripts |
 
 Folders are under `Assets/Scripts/` unless they start with `Assets/`.
@@ -62,6 +63,7 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 | Assembly | Folder | Pure | May reference |
 |---|---|---|---|
 | `NodeWar.Grid` | `Game/Grid/` | yes | nothing |
+| `NodeWar.MapEditing` | `Game/MapEditing/` | yes | Grid |
 | `NodeWar.Simulation` | `Game/Simulation/` | yes | nothing |
 | `NodeWar.Contracts` | `Contracts/` | yes | Simulation |
 | `NodeWar.Settings` | `Settings/` | yes | nothing |
@@ -74,6 +76,7 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 | `NodeWar.Input` | `Game/Input/` | no | Simulation, Contracts, Settings |
 | `NodeWar.Bots` | `Game/Bots/` | yes | Simulation, Contracts |
 | `NodeWar.View.Water` | `Game/View/Water/` | no | Simulation, Settings |
+| `NodeWar.View.Grid` | `Game/View/Grid/` | no | Grid, View.Water, Simulation, Settings |
 | `NodeWar.View.Outline` | `Game/View/Outline/` | no | nothing (Unity pipeline only) |
 | `NodeWar.View` | `Game/View/` | no | Simulation, Contracts, Settings, Config, Input, View.Water, View.Outline, UIArt |
 | `NodeWar.UIArt` | `Assets/UI/Scripts/Art/` | no | Simulation, Contracts, Settings (never View) |
@@ -81,6 +84,7 @@ Folders are under `Assets/Scripts/` unless they start with `Assets/`.
 | `NodeWar.Lobby` | `Lobby/`, `Assets/UI/Scripts/`, `Assets/Legacy/Lobby/` (asmref) | no | Simulation, Contracts, Settings, Config, Input, View, View.Water, UIArt, Net, Net.Unity, Backend.Shared, Backend |
 | `NodeWar.Session` | `Game/Core/` | no | everything above |
 | `NodeWar.DebugTools` | `Game/Debug/` | no | Session and below |
+| `NodeWar.MapBuilder` | `Game/MapBuilder/` | no | MapEditing, Grid, View.Grid, View.Water, Settings, UIArt |
 
 Never allowed:
 - View, MatchUI or Input reaching Net, Backend or Session.
@@ -161,9 +165,9 @@ Roadmap tracks progress.
 | Wave | Work |
 |---|---|
 | 1 | `NodeWar.Grid` beside `NodeWar.Simulation`: tiles, map format, footprints, neighbour graph, link routes. Border tiles are doors; blocking types declare gates. N seats with teams; configuration is an instance, never a static. |
-| 2 | Map builder on the map format |
+| 2 | 2a: shared 3D grid board view and builder terrain tools; 2b: districts, validation, save, admin publish, entry points |
 | 3 | Units, capacity and combat, plus the `IMatchModel` interface. The grid `GameCommand` carries destinations, never paths. Team rules, per-seat commands, no overkill. Protocol bump; new log chunk; emotes logged as a cosmetic chunk. |
-| 4 | Intent sources (desktop, touch), the resolver and the tile view, which reads state by ID. Match UI is feel-first: a feel spec (immediate, confirmed and refused feedback per interaction, plus tunables) before code; interaction logic in plain C# presenters; greybox visuals with art layered later through UIArt; UI Toolkit only. A sandbox scene live-edits `GridRules` crowding knobs against the bot. |
+| 4 | Desktop and touch intent sources and resolver. Specify immediate, confirmed and refused feedback and tunables first. Use plain C# presenters, greybox art via UIArt and UI Toolkit. Sandbox live-edits `GridRules` crowding against the bot. |
 | 5 | Grid bot and the balance rig |
 | 6 | Cutover: Session and the referee run on Grid; the node model and villager views are deleted. The RL training environment follows. |
 | Later | Log player (replay viewer), then live spectating by command chunks, then TV over a CDN, then 2v2 and free-for-all. |

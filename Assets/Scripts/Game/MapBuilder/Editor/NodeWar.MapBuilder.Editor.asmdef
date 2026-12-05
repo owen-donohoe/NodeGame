@@ -1,0 +1,5 @@
+{
+    "name": "NodeWar.MapBuilder.Editor",
+    "references": ["NodeWar.MapBuilder"],
+    "includePlatforms": ["Editor"]
+}

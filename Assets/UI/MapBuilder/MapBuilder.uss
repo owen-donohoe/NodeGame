@@ -1,0 +1,104 @@
+.builder-layout {
+    flex-grow: 1;
+    color: var(--mk-ink);
+    -unity-font-definition: var(--font-body);
+    letter-spacing: 0.6px;
+}
+
+.builder-top {
+    flex-direction: row;
+    align-items: flex-start;
+    margin: 12px;
+}
+
+.builder-workspace {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin: 0 12px 12px;
+}
+
+.builder-panel {
+    flex-shrink: 0;
+    padding: 12px;
+    background-color: var(--mk-card);
+    background-image: url("project://database/Assets/UI/Resources/Lobby/paper-grain.png");
+    border-width: 2px;
+    border-bottom-width: 7px;
+    border-color: var(--line-outer);
+    border-radius: 14px;
+}
+
+.builder-row {
+    flex-direction: row;
+}
+
+.builder-terrain {
+    width: 264px;
+    max-height: 100%;
+}
+
+.builder-display {
+    align-self: flex-end;
+}
+
+.builder-heading {
+    margin: 0 0 8px 0;
+    min-height: 22px;
+    font-size: 17px;
+    -unity-font-definition: var(--font-display);
+}
+
+.builder-tool-row {
+    margin-bottom: 8px;
+}
+
+.builder-tool-row .builder-button {
+    flex-grow: 1;
+}
+
+.builder-button {
+    min-height: 44px;
+    min-width: 44px;
+    margin: 0 8px 0 0;
+    padding: 4px 8px;
+    border-width: 2px;
+    border-bottom-width: 5px;
+    border-color: var(--line-inner);
+    border-radius: 8px;
+    background-color: var(--mk-sheet);
+    color: var(--mk-ink);
+    font-size: 15px;
+    -unity-font-definition: var(--font-body);
+}
+
+.builder-button.builder-button-last {
+    margin-right: 0;
+}
+
+.builder-button:hover {
+    background-color: var(--mk-pressed);
+}
+
+.builder-button.builder-selected {
+    background-color: var(--mk-action);
+}
+
+.builder-button:active {
+    border-bottom-width: 2px;
+}
+
+.builder-button:disabled {
+    opacity: 0.45;
+}
+
+.builder-hint {
+    display: none;
+    margin: 8px 0 0 8px;
+    padding: 4px 8px;
+    background-color: var(--mk-card);
+    color: var(--mk-ink);
+    border-radius: 8px;
+    font-size: 13px;
+}

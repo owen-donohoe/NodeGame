@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><AssemblyName>NodeWar.MapEditing</AssemblyName><RootNamespace>NodeWar.MapEditing</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Game/MapEditing/**/*.cs" Link="MapEditing/%(RecursiveDir)%(Filename)%(Extension)" />
+    <ProjectReference Include="../NodeWar.Grid/NodeWar.Grid.csproj" />
+  </ItemGroup>
+</Project>

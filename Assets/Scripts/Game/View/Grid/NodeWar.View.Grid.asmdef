@@ -1,0 +1,4 @@
+{
+    "name": "NodeWar.View.Grid",
+    "references": ["NodeWar.Grid", "NodeWar.View.Water", "NodeWar.Simulation", "NodeWar.Settings", "Unity.InputSystem"]
+}

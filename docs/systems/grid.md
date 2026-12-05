@@ -6,13 +6,13 @@ sources:
   - Assets/Tests/EditMode/Grid/
   - dotnet/NodeWar.Grid/
   - dotnet/NodeWar.Grid.Tests/
-verified: adb31edb
+verified: 09932ff9
 ---
 
 # Grid
 
 ## Purpose
-Build the same tile board, district graph and routes from a map and ordered placements on every platform. No game module consumes this assembly yet.
+Build the same tile board, district graph and routes from a map and ordered placements on every platform.
 
 ## Owns
 - `Assets/Scripts/Game/Grid/`, assembly `NodeWar.Grid` (pure, references nothing).
@@ -25,11 +25,12 @@ Build the same tile board, district graph and routes from a map and ordered plac
 ## Outputs
 - `GridBoard.Create`, `Check` and `Place`: homes have seat-ordered IDs; neutrals follow file order; construction copies map arrays; legal placements flatten land tiles, write footprints and rebuild the graph.
 - `NeighbourGraph` and `Link`: ascending neighbours, pair-sorted links, fixed door choices and readonly links with `RouteLength` and `RouteTile`; third districts end search branches.
+- `IGridTerrain` to `map-builder` and `world-view`: read-only dimensions and heights indexed by row-major tile ID. The board and map document implement it.
 - `GridMapFormat.Write` and `TryRead`: versioned little-endian bytes, validated dimensions, terrain, types, seats, teams and board legality.
 - `GridMapHasher.Hash` and `GridBoardHasher.Hash`: integer FNV fingerprints, distinguishing null and empty arrays.
 
 ## Files
-- `TerrainLevel.cs`, `Gate.cs`, `DistrictLayout.cs`, `GridRules.cs`: terrain, door layouts and instance configuration.
+- `IGridTerrain.cs`, `TerrainLevel.cs`, `Gate.cs`, `DistrictLayout.cs`, `GridRules.cs`: terrain, door layouts and instance configuration.
 - `GridMap.cs`, `GridMapFormat.cs`, `GridMapHasher.cs`: map data, wire format and identity.
 - `PlacedDistrict.cs`, `GridBoard.cs`, `GridBoardHasher.cs`: footprints, ordered refusals, flattening, trial reachability and board identity.
 - `Link.cs`, `NeighbourGraph.cs`: deterministic integer Dijkstra and adjacency queries.
@@ -44,7 +45,8 @@ Build the same tile board, district graph and routes from a map and ordered plac
 
 ## Status
 - Done: W1 delivers maps, layouts, placement, neighbour routes, hashing and headless tests beside `simulation` and `board`.
-- Expected: W2 map builder; W3 adds `IMatchModel`, units and commands.
+- Done: wave 2a exposes terrain to the shared grid view and builder.
+- Expected: wave 2b adds district authoring; wave 3 adds `IMatchModel`, units and commands.
 
 ## Pressure points
 - The cheapest route may exceed the tile cap while a costlier route fits; W1 refuses that link.

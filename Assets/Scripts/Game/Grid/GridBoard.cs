@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace NodeWar.Grid
 {
-    public sealed class GridBoard
+    public sealed class GridBoard : IGridTerrain
     {
         private readonly int[] heights, districtLayer;
         private readonly List<PlacedDistrict> districts = new List<PlacedDistrict>();
